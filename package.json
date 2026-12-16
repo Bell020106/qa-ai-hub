@@ -1,0 +1,30 @@
+{
+  "name": "qa-ai-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "기획서에서 결함까지 — AI가 PM 문의표·테스트 설계·TC를 만들고, 워커가 실행해 결함 초안까지 남기는 QA 플랫폼",
+  "scripts": {
+    "dev": "concurrently -n web,worker -c magenta,cyan \"next dev -p 3000\" \"node worker/worker.mjs\"",
+    "web": "next dev -p 3000",
+    "worker": "node worker/worker.mjs",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "setup": "playwright install chromium"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "concurrently": "^10.1.0",
+    "next": "^15.5.31",
+    "playwright": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
+  }
+}
