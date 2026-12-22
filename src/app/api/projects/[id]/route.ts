@@ -133,7 +133,7 @@ function guard(now: object, was: Record<string, unknown> | undefined, patch: Rec
 }
 
 const BY_ANALYSIS = ["reviseSpec", "addQuestion", "updateQuestion", "answerQuestion", "answerQuestions"];
-const BY_TC = ["decideReq", "updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
+const BY_TC = ["bulkTcs", "decideReq", "updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
 
 /** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
 function checkSeen(id: string, b: Body) {
@@ -318,6 +318,22 @@ export async function POST(req: Request, { params }: Ctx) {
           p.tcs.forEach((t) => ids.includes(t.id) && (t.status = status));
           regate(p);
         }, b.tcId === "*" ? `TC 일괄 검수 완료${b.tcIds ? ` (${b.tcIds.length}건 선택)` : ""}` : undefined));
+
+      // 고른 TC를 한꺼번에 바꾼다
+      case "bulkTcs":
+        return view(updateProject(id, (p) => {
+          const picked = p.tcs.filter((t) => b.tcIds?.includes(t.id));
+          if (!picked.length) throw new HttpError(400, "TC를 고르세요.");
+          const status = (["draft", "reviewed", "deleted"] as const).find((x) => x === b.patch?.status);
+          const priority = (["High", "Medium", "Low"] as const).find((x) => x === b.patch?.priority);
+          if (!status && !priority) throw new HttpError(400, "바꿀 내용을 고르세요.");
+          for (const t of picked) {
+            // 절차나 기대 결과가 빈 TC는 검수할 수 없고, 지운 TC는 복구부터 해야 한다
+            if (status && !(status === "reviewed" && (!isReady(t) || t.status === "deleted"))) t.status = status;
+            if (priority) t.priority = priority;
+          }
+          regate(p);
+        }, `③ TC ${b.tcIds?.length ?? 0}건 ${b.patch?.status === "deleted" ? "삭제" : b.patch?.status === "reviewed" ? "검수 완료" : b.patch?.status === "draft" ? "초안으로" : `우선순위 ${b.patch?.priority}`}`));
 
       // ── ④ 실행 ──
       case "startRun":

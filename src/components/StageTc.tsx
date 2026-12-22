@@ -23,6 +23,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<string[]>([]);
 
   if (!p.design) return <Empty>먼저 ② 테스트 설계를 실행하세요.{p.carry && ` 이전 TC ${p.carry.tcs.filter((t) => t.status !== "deleted").length}건은 보관 중이며, 다시 생성할 때 바뀌지 않은 내용을 이어받습니다.`}</Empty>;
   const openP0 = p.analysis?.questions.filter((x) => x.priority === "P0" && x.status === "open").length ?? 0;
@@ -55,6 +56,12 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const drafts = rows.filter((t) => t.status === "draft").map((t) => t.id);
   const filtered = Boolean(q || type || state || onlyChanged);
   const shown = rows.filter((t) => t.status !== "deleted").map((t) => t.id);
+  // 보이지 않는 것까지 바꾸지 않도록 지금 목록에 있는 것만 고른 것으로 본다
+  const chosen = rows.filter((t) => picked.includes(t.id)).map((t) => t.id);
+  const bulk = async (patch: Record<string, string>, msg: string) => {
+    if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 바꿀까요?")) return;
+    if (await act({ type: "bulkTcs", tcIds: chosen, patch }, msg)) { setPicked([]); setDirty(false); setSel(null); }
+  };
   const showAll = () => {
     setQ("");
     setType("");
@@ -147,18 +154,27 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           <button className="btn sm" onClick={() => add()}>+ TC 추가</button>
           <button className="btn sm primary" disabled={!drafts.length} onClick={() => confirm(`${filtered ? "목록에 보이는 " : ""}초안 ${drafts.length}건을 검수 완료로 바꿀까요? 검수 완료한 TC는 다음 과제의 정답 예시로 쓰입니다.`) && act({ type: "setTcStatus", tcId: "*", tcIds: drafts, patch: { status: "reviewed" } }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>{filtered ? "보이는 " : ""}초안 {drafts.length}건 일괄 검수 완료</button>
         </div>
+        {chosen.length > 0 && (
+          <div className="row mb" role="group" aria-label="고른 TC">
+            <b className="small">{chosen.length}건 고름</b>
+            <button className="btn sm" disabled={!!busy} onClick={() => bulk({ status: "reviewed" }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>검수 완료</button>
+            <select aria-label="고른 TC 우선순위" style={{ width: 150 }} value="" disabled={!!busy} onChange={(e) => bulk({ priority: e.target.value }, `${chosen.length}건의 우선순위를 바꿨습니다`)}><option value="">우선순위 바꾸기…</option>{["High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select>
+            <button className="btn sm danger" disabled={!!busy} onClick={() => confirm(`고른 ${chosen.length}건을 삭제할까요? [삭제된 TC 보기]에서 복구할 수 있습니다.`) && bulk({ status: "deleted" }, `${chosen.length}건을 삭제했습니다`)}>삭제</button>
+            <button className="btn sm ghost" onClick={() => setPicked([])}>고르기 취소</button>
+          </div>
+        )}
         <div className="table-wrap" style={{ maxHeight: 620 }}>
           <table>
             <thead>
-              <tr><th>TC-ID</th><th>REQ</th><th>분류</th><th>유형</th><th>우선</th><th>테스트 데이터</th><th style={{ width: "26%" }}>기대 결과</th><th>실행</th><th>상태</th></tr>
+              <tr><th className="nowrap"><input type="checkbox" aria-label="보이는 TC 모두 고르기" checked={shown.length > 0 && shown.every((x) => picked.includes(x))} onChange={(e) => setPicked(e.target.checked ? shown : [])} /> TC-ID</th><th>REQ</th><th>분류</th><th>유형</th><th>우선</th><th>테스트 데이터</th><th style={{ width: "26%" }}>기대 결과</th><th>실행</th><th>상태</th></tr>
             </thead>
             <tbody>
               {!rows.length && (
                 <tr><td colSpan={9}><div className="empty">{filtered ? <>조건에 맞는 TC가 없습니다. <button className="btn sm" onClick={showAll}>전체 보기</button></> : "남은 TC가 없습니다. [삭제된 TC 보기]에서 복구하거나 새로 추가하세요."}</div></td></tr>
               )}
               {rows.map((t) => (
-                <tr key={t.id} id={`row-${t.id}`} tabIndex={0} aria-label={`${t.id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leave(t.id); } }} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => leave(t.id)}>
-                  <td className="nowrap"><b>{t.id}</b></td>
+                <tr key={t.id} id={`row-${t.id}`} tabIndex={0} aria-label={`${t.id} 열기`} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leave(t.id); } }} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => leave(t.id)}>
+                  <td className="nowrap"><input type="checkbox" aria-label={`${t.id} 고르기`} checked={picked.includes(t.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} /> <b>{t.id}</b></td>
                   <td className="nowrap small">{t.reqId}</td>
                   <td className="small">{t.depth1} › {t.depth2} › <b>{t.depth3}</b></td>
                   <td><Badge k={t.type === "경계값" || t.type === "예외" ? "P1" : ""}>{t.type}</Badge></td>

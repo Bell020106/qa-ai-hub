@@ -1032,6 +1032,20 @@ async function dating() {
     await page.getByRole("dialog", { name: `${t3} 편집` }).waitFor();
     const done = (await state()).filter((t) => t.status === "reviewed").map((t) => t.id);
     check("[검수] Ctrl+S로 저장하고 Ctrl+Enter로 이어서 검수한다", done.join() === [t1, t2].join() && (await state())[0].note === "키보드로 고침", done.join());
+    await open();
+    const [a, b, c] = (await state()).slice(5, 8).map((t) => t.id);
+    for (const x of [a, b]) await page.getByLabel(`${x} 고르기`).check();
+    const closed = await page.getByRole("dialog").count();
+    await page.getByLabel("고른 TC 우선순위").selectOption("Low");
+    await page.getByText("우선순위를 바꿨습니다").first().waitFor();
+    // 골라 둔 것이 걸러져 안 보이면 바꾸지 않는다
+    for (const x of [b, c]) await page.getByLabel(`${x} 고르기`).check();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    await page.getByLabel("TC 검색").fill(b);
+    await page.getByRole("group", { name: "고른 TC" }).getByRole("button", { name: "삭제" }).click();
+    await page.getByText("1건을 삭제했습니다").first().waitFor();
+    const now2 = Object.fromEntries((await state()).map((t) => [t.id, `${t.priority} ${t.status}`]));
+    check("[검수] 여러 TC를 골라 우선순위를 바꾸고 지운다. 안 보이는 것은 그대로", closed === 0 && now2[a] === "Low draft" && now2[b] === "Low deleted" && now2[c].endsWith("draft"), `${now2[a]} / ${now2[b]} / ${now2[c]}`);
     // (소개팅 화면 끝)
   } finally {
     await browser.close();
