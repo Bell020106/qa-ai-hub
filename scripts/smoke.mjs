@@ -997,6 +997,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function locker() {
+  // ── 무인 사물함과 결과 리포트 ──
+  const p = await create({ name: "사물함 시험", domain: "custom", domainName: "사물함", platforms: ["기기"], targetUrl: "", spec: "# 무인 사물함\n1. 처음 4시간은 2,000원이고 이후 1시간마다 500원이 추가된다.\n2. 빈 칸은 초록색, 사용 중인 칸은 회색으로 표시한다.\n3. 결제가 끝나면 문이 자동으로 열린다.\n4. 문을 닫으면 자동으로 잠긴다.\n5. 큰 칸이 모두 차면 큰 칸을 고를 수 없다.\n6. 짐을 찾으면 영수증을 문자로 보낸다.\n7. 비밀번호를 잊으면 휴대폰 인증으로 찾을 수 있다.\n8. 정전이 되어도 문이 잠긴 상태를 유지한다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[사물함] 기본 요금과 추가 요금을 직접 계산해 확인", want(1, "5시간").startsWith("2,500원") && want(1, "7시간").startsWith("3,500원") && want(1, "4시간 1분").includes("PM에게"), data(1));
+  // (사물함 점검 끝)
+}
+
 async function ebook() {
   // ── 전자책과 수동 실행 ──
   const p = await create({ name: "전자책 시험", domain: "custom", domainName: "전자책", platforms: ["Android"], targetUrl: "", spec: "# 전자책\n1. 글자 크기를 바꾸면 쪽수가 다시 계산된다.\n2. 책을 다시 열면 마지막으로 읽던 쪽이 열린다.\n3. 화면 오른쪽을 누르면 다음 쪽으로 넘어간다.\n4. 다른 기기에서 읽던 위치를 이어서 볼 수 있다.\n5. 대여한 책은 기간이 끝나면 책장에서 사라진다.\n6. 책 전체에서 단어를 검색할 수 있다.\n7. 책을 다 읽으면 별점을 남기라는 창이 뜬다.\n8. 어두운 곳에서는 자동으로 배경이 검은색으로 바뀐다." });
@@ -2808,7 +2819,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

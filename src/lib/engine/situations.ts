@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2041,6 +2041,25 @@ function bySensor(text: string): Situations | undefined {
     { label: "잠깐 가림", value: "손으로 1초 가렸다 뗌", applies: false, expected: "깜빡이듯 바뀌지 않는다" },
     { label: "직접 고른 사람", value: "설정에서 직접 골라 둔 상태", applies: false, open: true, expected: "직접 고른 것이 앞서는지 기록해 PM에게 확인한다" },
     { label: "센서를 못 씀", value: "센서가 없는 기기이거나 권한을 거절함", applies: false, expected: "오류 없이 원래 화면을 쓸 수 있고, 직접 바꿀 수 있다" },
+  ] };
+}
+
+/** "처음 4시간은 2,000원이고 이후 1시간마다 500원이 추가된다" */
+function baseThenStep(text: string): Situations | undefined {
+  const m = text.match(/(?:처음|최초|기본)\s*(\d+)\s*(시간|분|일|km|개|장|건)(?:까지)?[은는]?\s*([\d,]+)\s*원[^.]*?(?:이후|그 뒤|초과|넘으면|추가)[^.\d]*?(\d+)\s*(시간|분|일|km|개|장|건)\s*(?:마다|당)\s*([\d,]+)\s*원/);
+  if (!m || m[2] !== m[5]) return undefined;
+  const num = (s: string) => Number(s.replace(/,/g, ""));
+  const [first, base, step, more] = [num(m[1]), num(m[3]), num(m[4]), num(m[6])];
+  const unit = m[2];
+  if (!first || !step) return undefined;
+  const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+  const fine = unit === "시간" ? "1분" : unit === "일" ? "1시간" : unit === "분" && step > 1 ? "1분" : undefined;
+  return { axis: "경계값", note: `기본 ${first}${unit} ${won(base)}, 이후 ${step}${unit}마다 ${won(more)}`, points: [
+    { label: `기본 끝 (${first}${unit})`, value: `${first}${unit}`, applies: true, expected: `${won(base)}이다. 추가 요금이 없다` },
+    { label: "한 번 추가", value: `${first + step}${unit}`, applies: true, expected: `${won(base + more)}이다 (${won(base)} + ${won(more)})` },
+    { label: "세 번 추가", value: `${first + step * 3}${unit}`, applies: true, expected: `${won(base + more * 3)}이다 (${won(base)} + ${won(more)} × 3)` },
+    { label: "바로 끝냄", value: unit === "시간" || unit === "분" || unit === "일" ? "시작하고 바로 끝냄" : `1${unit}`, applies: true, expected: `${won(base)}이다` },
+    ...(fine ? [{ label: "조금 넘김", value: `${first}${unit} ${fine}`, applies: true, open: true, expected: `${josa(won(base + more), "을", "를")} 받는지 ${josa(won(base), "을", "를")} 받는지 기록해 PM에게 확인한다` }] : []),
   ] };
 }
 
