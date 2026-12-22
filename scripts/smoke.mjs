@@ -1836,6 +1836,17 @@ async function careHome() {
     await tab.reload();
     const again = await on("② 테스트 설계");
     check("[요양원] 뒤로·앞으로 가기와 새로고침이 보던 단계로 간다", back && forth && again && at() === "#design", `${back} ${forth} ${again} ${at()}`);
+    await step(0);
+    await tab.getByRole("button", { name: "기획서 수정" }).click();
+    await tab.locator("textarea").first().fill("# 고치던 글");
+    tab.once("dialog", (d) => d.dismiss());
+    await tab.goBack();
+    await tab.waitForTimeout(300);
+    const stay = (await on("기획서")) && (await tab.locator("textarea").first().inputValue()) === "# 고치던 글" && at() === "#spec";
+    tab.once("dialog", (d) => d.accept());
+    await tab.goBack();
+    const left = await on("② 테스트 설계");
+    check("[요양원] 고치던 글이 있으면 뒤로 가기 전에 묻고, 취소하면 그대로 남는다", stay && left, `${stay} ${left}`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
