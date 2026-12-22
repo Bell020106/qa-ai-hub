@@ -1317,6 +1317,16 @@ async function kidsCafe() {
   // (키즈 점검 끝)
   const browser = await chromium.launch();
   try {
+    const phone = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+    const pg = await phone.newPage();
+    pg.on("dialog", (d) => d.accept());
+    await pg.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await pg.locator(".step").nth(4).tap();
+    await pg.getByRole("button", { name: /수동 실행$/ }).tap();
+    const pass = pg.getByRole("button", { name: "PASS", exact: true });
+    await pass.waitFor();
+    check("[키즈] 휴대폰에서는 Alt와 Ctrl+V 안내를 보이지 않는다", !(await pg.getByText("Alt+1·2·3으로도").isVisible()) && !(await pg.getByText("Ctrl+V로 붙여도").isVisible()), "감춤");
+    const inside = async (el) => { const b = await el.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 780; };
     // (키즈 화면 끝)
   } finally { await browser.close(); }
 }

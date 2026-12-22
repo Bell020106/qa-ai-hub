@@ -228,6 +228,9 @@ body:has(.drawer) .toast { bottom: 84px; }
 .action-row { display: grid; grid-template-columns: 132px 1fr 1fr auto; gap: 6px; margin-bottom: 6px; }
 .action-row input, .action-row select { padding: 5px 8px; font-size: 12.5px; }
 
+/* 휴대폰에는 없는 단축키는 알리지 않는다 */
+@media (hover: none) and (pointer: coarse) { .keys { display: none; } }
+
 /* TC 수정 창 위에서도 누를 수 있어야 한다 */
 .stale { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 100; max-width: 760px; margin: 0 auto; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
 
