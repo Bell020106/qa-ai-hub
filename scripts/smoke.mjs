@@ -1014,6 +1014,7 @@ async function watch() {
   check("[과제 파일] 같은 이름의 과제가 있으면 가져온 과제를 구분할 수 있다", one.name === "워치 시험 (가져옴)" && two.name === "워치 시험 (가져옴 2)", `${one.name} / ${two.name}`);
   check("[워치] 차지 않은 동안을 흔듦, 느슨함, 충전 중으로 확인", want(2, "흔듦").includes("늘지") && want(2, "다시 참").includes("이어서") && want(2, "느슨하게 참").includes("PM에게") && want(2, "충전기").includes("걸음 수가"), data(2));
   check("[워치] 연결이 끊긴 기록을 다시 이어짐, 옮기다 또 끊김, 꺼짐으로 확인", want(3, "다시 연결됨").includes("두 번") && want(3, "도중").includes("빠진 것") && want(3, "꺼졌다").includes("남아 있다"), data(3));
+  check("[워치] 자정 초기화를 화면을 켠 채, 어제 기록, 걸쳐 움직임으로 확인", want(4, "화면을 켠 채").includes("0이 된다") && want(4, "어제 기록").includes("남아 있다") && want(4, "걸쳐").includes("나뉜다"), data(4));
   // (워치 점검 끝)
 }
 

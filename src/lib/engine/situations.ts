@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2837,6 +2837,20 @@ function keptApart(text: string): Situations | undefined {
     { label: "옮기다 또 끊김", value: `${josa(what, "을", "를")} 옮기는 도중 연결이 또 끊김`, applies: true, expected: "다음에 이어질 때 빠진 것 없이 옮겨진다" },
     { label: "오래 끊김", value: "일주일 동안 연결하지 않음", applies: true, open: true, expected: "며칠까지 남는지 기록해 PM에게 확인한다" },
     { label: "꺼짐", value: `연결이 끊긴 채 ${josa(gear, "이", "가")} 꺼졌다 켜짐`, applies: true, expected: `그때까지의 ${josa(what, "이", "가")} 남아 있다` },
+  ] };
+}
+
+/** "자정에 걸음 수가 0으로 초기화된다" */
+function zeroAtNight(text: string): Situations | undefined {
+  const m = text.match(/^(?:매일\s*)?(?:밤\s*)?(?:자정|0시|12시|00:00)(?:에|마다|이 되면)\s+([가-힣 ]{1,12}?)[이가은는을를]\s*(?:0으로|처음으로|다시)\s*(?:초기화|돌아|시작|바뀐|되돌)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `자정에 ${what} 0`, ask: `다른 나라로 가서 시간대가 바뀌면`, points: [
+    { label: "자정 바로 전", value: "23:59", applies: false, expected: `${josa(what, "이", "가")} 그대로다` },
+    { label: "자정", value: "화면을 켠 채 00:00이 됨", applies: true, expected: `화면을 다시 열지 않아도 ${josa(what, "이", "가")} 0이 된다` },
+    { label: "지난날 것", value: "자정이 지난 뒤 어제 기록을 엶", applies: false, expected: "어제 것은 지워지지 않고 남아 있다" },
+    { label: "자정에 하는 중", value: "자정을 걸쳐 계속 움직임", applies: true, expected: "자정 앞의 것은 어제로, 뒤의 것은 오늘로 나뉜다" },
+    { label: "꺼져 있었음", value: "꺼진 채 자정을 넘기고 아침에 켬", applies: true, expected: "어제 값에 이어지지 않고 0부터 센다" },
   ] };
 }
 
