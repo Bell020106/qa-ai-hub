@@ -259,9 +259,16 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     try { localStorage.setItem(deviceKey, JSON.stringify(next)); } catch {}
   };
 
+  // 휴대폰에서는 판정 버튼 줄이 아래를 가리므로, 적을 칸과 안내를 화면 가운데로 옮긴다
+  function askNote() {
+    setNeed(cur);
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView({ block: "center" });
+  }
+
   async function record(status: RunStatus) {
     if (!tc) return;
-    if (status !== "PASS" && !note.trim()) { setNeed(cur); box.current?.focus(); return; }
+    if (status !== "PASS" && !note.trim()) return askNote();
     setNeed(null);
     if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
     // 앞서 적힌 실패 내용이 PASS의 설명으로 남지 않게, PASS에는 새로 적은 것만 보낸다
@@ -285,7 +292,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
 
   const waiting = shown.filter((id) => !doneIds.includes(id));
   async function holdRest() {
-    if (!note.trim()) { setNeed(cur); box.current?.focus(); return; }
+    if (!note.trim()) return askNote();
     // 다른 TC에 적던 내용은 지우지 않고 알린다
     const typed = waiting.filter((id) => id !== cur && (notes[id]?.trim() || shotOf(id)));
     const ids = waiting.filter((id) => !typed.includes(id));

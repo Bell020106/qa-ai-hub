@@ -1349,6 +1349,12 @@ async function kidsCafe() {
     await pass.waitFor();
     await pg.waitForTimeout(500);
     check("[키즈] 휴대폰에서 수동 실행을 시작하면 바로 첫 TC가 보인다", (await inside(title(0))) && (await inside(pass)), "보임");
+    await pg.getByRole("button", { name: "FAIL", exact: true }).tap();
+    const ask = pg.getByText("무엇이 달랐는지, 왜 진행하지 못했는지");
+    await ask.waitFor();
+    await pg.waitForTimeout(300);
+    const [told, below] = [await ask.boundingBox(), await pass.boundingBox()];
+    check("[키즈] 휴대폰에서 이유 없이 FAIL을 누르면 적을 칸과 안내가 버튼에 가리지 않는다", told.y > 100 && told.y + told.height < below.y && (await inside(pg.getByLabel("실제 결과"))), `안내 ${Math.round(told.y)} / 버튼 ${Math.round(below.y)}`);
     // (키즈 화면 끝)
   } finally { await browser.close(); }
 }
