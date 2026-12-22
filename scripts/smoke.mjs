@@ -997,6 +997,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function remit() {
+  // ── 송금과 기획서 이력 ──
+  const spec = "# 송금\n1. 하루에 최대 200만 원까지 보낼 수 있다.\n2. 잔액이 부족하면 연결된 계좌에서 만 원 단위로 충전한다.\n3. 같은 사람에게 같은 금액을 1분 안에 다시 보내면 한 번 더 묻는다.\n4. 연락처로 보낸 돈은 24시간 안에 받지 않으면 돌려준다.\n5. 송금 내역은 최근 3개월을 먼저 보여 준다.\n6. 자주 보내는 사람을 맨 위에 고정할 수 있다.";
+  const p = await create({ name: "송금 시험", domain: "finance", platforms: ["iOS"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[송금] 하루 한도를 나눠 보낸 합계와 날이 바뀐 때로 확인", want(1, "뒤 500,000원").includes("0원이 된다") && want(1, "뒤 500,001원").startsWith("막히고") && want(1, "다음 날 00:00").includes("다시 시작"), data(1));
+  // (송금 점검 끝)
+}
+
 async function dating() {
   // ── 소개팅과 TC 검수 ──
   const p = await create({ name: "소개팅 시험", domain: "custom", domainName: "소개팅", platforms: ["Android"], targetUrl: "", spec: "# 소개팅\n1. 하루에 추천 상대를 5명까지 보여 주고, 다음 날 낮 12시에 새로 채운다.\n2. 서로 좋아요를 누르면 대화방이 열린다.\n3. 마지막 접속이 1시간 이내면 접속 중으로 표시한다.\n4. 차단한 상대에게는 내 프로필이 보이지 않는다.\n5. 프로필 사진은 심사를 통과해야 공개된다.\n6. 누가 좋아요를 보냈는지는 유료 회원만 볼 수 있다." });
@@ -2470,7 +2482,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

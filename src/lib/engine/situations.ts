@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1356,6 +1356,24 @@ function paidOnly(text: string): Situations | undefined {
     { label: "방금 가입", value: "화면을 연 채 결제를 마침", applies: true, expected: "다시 로그인하지 않아도 된다" },
     { label: "해지했지만 기간이 남음", value: "해지한 뒤 이용 기간이 하루 남음", applies: true, expected: "남은 기간까지는 된다" },
     { label: "기간이 끝남", value: "이용 기간이 끝난 다음 날", applies: false, expected: "더는 되지 않는다" },
+  ] };
+}
+
+/** "하루에 최대 200만 원까지 보낼 수 있다": 한 번에 보내는 금액이 아니라 그날 합계로 확인한다 */
+function sumPerDay(text: string): Situations | undefined {
+  const m = text.match(/(하루|한 달|일주일)에?\s+(?:최대 |총 |모두 |합쳐서? )*([\d,]+)\s*(만|천)?\s*원까지(?:만)?\s*([가-힣]+)\s*수 있/);
+  if (!m || /"/.test(text) || /(한 번에|1회|건당)/.test(text)) return undefined;
+  const [, span, num, unit, verb] = m;
+  const max = Number(num.replaceAll(",", "")) * (unit === "만" ? 10000 : unit === "천" ? 1000 : 1);
+  const won = (n: number) => `${n.toLocaleString("en-US")}원`;
+  const used = Math.floor((max * 3) / 4);
+  const next = span === "하루" ? "다음 날 00:00" : span === "한 달" ? "다음 달 1일 00:00" : "다음 주가 시작된 때";
+  return { axis: "경계값", note: `${span} 합계 ${won(max)}`, ask: `${span} 남은 한도보다 큰 금액을 넣으면`, points: [
+    { label: "한 번에 한도만큼", value: `처음으로 ${won(max)}`, applies: true, expected: `${verb} 수 있다` },
+    { label: "나눠서 한도까지", value: `이미 ${won(used)}을 쓴 뒤 ${won(max - used)}`, applies: true, expected: `${verb} 수 있고, 남은 한도가 0원이 된다` },
+    { label: "나눠서 1원 넘김", value: `이미 ${won(used)}을 쓴 뒤 ${won(max - used + 1)}`, applies: false, expected: "막히고, 더 쓸 수 있는 금액을 알 수 있다" },
+    { label: "실패한 것", value: `${won(max)}을 넣었다가 실패한 뒤 다시 ${won(max)}`, applies: true, expected: "실패한 금액은 합계에 들어가지 않아 다시 할 수 있다" },
+    { label: "한도가 새로 시작됨", value: `한도를 다 쓰고 ${next}`, applies: true, expected: "합계가 0원부터 다시 시작된다" },
   ] };
 }
 
