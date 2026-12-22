@@ -1070,6 +1070,7 @@ async function calendar() {
   } finally {
     await browser.close();
   }
+  check("[캘린더] 절차에 '답함으로 수행한다'처럼 적지 않는다", of(1)[0].steps.includes("다음과 같이 한다: 수락으로 답함") && of(5)[0].steps.includes("10:59~12:00으로 수행한다") && !project.tcs.some((t) => /[함됨봄김남]으로 수행/.test(t.steps)), of(1)[0].steps.split("\n")[1]);
   // (캘린더 점검 끝)
 }
 

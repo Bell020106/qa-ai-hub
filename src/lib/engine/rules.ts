@@ -19,6 +19,8 @@ const UI_ONLY = /(노출|표시|문구|버튼|화면|레이아웃|색상|아이�
 // "배송비 제외 금액"처럼 규칙에 쓰인 '제외'는 해당하지 않는다
 /** "수락, 거절, 미정 중 하나로 답한다"의 미정은 고를 수 있는 답이지 정하지 않은 것이 아니다 */
 const noChoice = (text: string) => text.replace(/([가-힣]+\s*[,·/]\s*)미정(?=(?:\s*[,·/]\s*[가-힣]+)*\s*(?:중|가운데|으로 (?:답|표시|나뉘|고)|[을를] (?:고르|선택)))/g, "$1보류 답변");
+/** 값이면 "19명으로 수행한다", 한 일이면 "다음과 같이 한다: 앱을 껐다 켬" */
+const doing = (v: string) => (/[함됨감봄김짐엶옴남둠켬끔씀음움힘림킴뀜름눔]$/.test(v) && !/(이름|여름|처음|다음|마음|그림|알림)$/.test(v) ? `다음과 같이 한다: ${v}` : `${v}${ro(v)} 수행한다`);
 const OUT_OF_SCOPE = /(별도 진행|별도 과제|범위 외|제외 범위|범위에서 제외|(이번|금번|본 과제|1차).{0,14}제외|차기|추후 진행)/;
 
 export const splitRequirements = (spec: string): string[] => parseSpec(spec).reqs;
@@ -337,7 +339,8 @@ const YES = /^(?:네|예|넵|넹)(?=$|[\s,.!~])|^(맞|적용|그렇|동일)/;
 /** "적용하지 않습니다", "해당 없음", "이번엔 제외" */
 const NO = /^(?!네|예[,. ]|넵)(?:아니|안 |.*(?:적용|해당|맞|필요)[가-힣]{0,2} ?(?:않|안|없)|.{0,12}제외)/;
 /** "3시간 전으로", "정장으로", "19벌로" */
-const ro = (word: string) => { if (/[A-Za-z]$/.test(word)) return " 값으로"; const c = word.charCodeAt(word.length - 1) - 0xac00; return c < 0 || c > 11171 ? "(으)로" : c % 28 === 0 || c % 28 === 8 ? "로" : "으로"; };
+// 숫자는 읽는 소리로 고른다: 영·십·백, 삼, 육 뒤에만 "으로"
+const ro = (word: string) => { if (/[A-Za-z]$/.test(word)) return " 값으로"; if (/\d$/.test(word)) return /[036]$/.test(word) ? "으로" : "로"; const c = word.charCodeAt(word.length - 1) - 0xac00; return c < 0 || c > 11171 ? "(으)로" : c % 28 === 0 || c % 28 === 8 ? "로" : "으로"; };
 /** 값을 넣어 보는 대신 여러 번 해 보고 확인할 것: 걸리는 시간, 보장된 결과, 확률 */
 function measureOf(text: string): { name: string; data: string; step: string; expected: string; pre?: string } | undefined {
   const rule = text.replace(/\.$/, "");
@@ -615,7 +618,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
         precondition: pt ? `적용 조건: ${conditions}` : perf?.pre ?? r.conditions[0] ?? "기본 조건",
         testData: (pt && joint ? `${pt.value} (${bounds.filter((b) => !pt.label.startsWith(b.text)).map((b) => b.text).join(", ")} 조건은 맞춰 둔다)` : pt?.value) ?? kase?.value ?? ex?.data ?? (perf ? perf.data : cause ? `${m.axis === "예외" ? "오류 상황" : "상황"}: ${cause}` : m.axis === "예외" ? "요구사항에 적힌 오류 상황" : "유효한 값"),
         steps:
-          `1. ${START[m.platform]}: ${r.title}\n2. ${pt || kase ? `${(pt ?? kase)!.value}${ro((pt ?? kase)!.value)} 수행한다` : ex ? ex.step : perf ? perf.step : cause ? `"${cause}"에 해당하는 상황을 만든다` : m.axis === "예외" ? "요구사항에 적힌 오류 상황을 만든다" : "유효한 값으로 수행한다"}\n3. 결과를 기대 결과와 비교한다`,
+          `1. ${START[m.platform]}: ${r.title}\n2. ${pt || kase ? doing((pt ?? kase)!.value) : ex ? ex.step : perf ? perf.step : cause ? `"${cause}"에 해당하는 상황을 만든다` : m.axis === "예외" ? "요구사항에 적힌 오류 상황을 만든다" : "유효한 값으로 수행한다"}\n3. 결과를 기대 결과와 비교한다`,
         expected: rest || boundExpected || caseExpected || perf?.expected || (ex && r.failure) || ex?.expected || r.expected,
         automatable: false,
         status: "draft",
