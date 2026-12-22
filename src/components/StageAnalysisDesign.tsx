@@ -224,7 +224,7 @@ function AnswerImport({ questions, act }: { questions: Question[]; act: StagePro
   };
   return (
     <>
-      <input ref={input} type="file" accept=".csv,.xlsx,.tsv" hidden aria-label="답변 파일" onChange={(e) => { load(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={input} type="file" accept=".csv,.xlsx,.tsv,.txt" hidden aria-label="답변 파일" onChange={(e) => { load(e.target.files?.[0]); e.target.value = ""; }} />
       <button className="btn sm" onClick={() => input.current?.click()}>답변 가져오기</button>
     </>
   );
