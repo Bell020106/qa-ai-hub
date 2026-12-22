@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? lateFee(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -419,6 +419,20 @@ function lateFee(text: string): Situations | undefined {
     { label: "하루 늦음", value: `낼 돈 100,000원을 ${day + 1}일에 냄`, applies: true, expected: `하루치 ${name} ${josa(won(1), "이", "가")} 붙는다` },
     { label: "이틀 늦음", value: `낼 돈 100,000원을 ${day + 2}일에 냄`, applies: true, expected: `이틀치 ${name} ${josa(won(2), "이", "가")} 붙는다. ${name}에 다시 ${josa(name, "이", "가")} 붙지 않는지도 확인한다` },
     { label: "마감일이 쉬는 날", value: `${day}일이 일요일인 달에 다음 날 냄`, applies: true, open: true, expected: `${josa(name, "이", "가")} 붙는지 기록해 PM에게 확인한다` },
+  ] };
+}
+
+/** "한 달 60시간까지 무료로 주차할 수 있다": 넘으면 막히는지 돈을 받는지는 적혀 있지 않다 */
+function freeUpTo(text: string): Situations | undefined {
+  const m = text.match(/(?:(한 달|하루|매달|매월|매일|일주일|1년)[에]?\s*(?:최대 )?)?(\d+)\s*(시간|분)까지(?:는|만)?\s*무료(?:로|이다|입니다|다)/);
+  if (!m || /이후|초과|넘으면|지나면|\d\s*원|%/.test(text)) return undefined;
+  const [, period, n, unit] = m;
+  const at = (v: number) => `${v}${unit}`;
+  return { axis: "경계값", note: `${at(Number(n))}까지 무료`, ask: `무료 ${josa(at(Number(n)), "을", "를")} 넘기면(요금을 받는지, 막는지)`, points: [
+    { label: "무료 안쪽", value: at(Number(n) - 1), applies: true, expected: "무료이다" },
+    { label: "무료 끝", value: at(Number(n)), applies: true, expected: "무료이다" },
+    { label: "무료를 넘김", value: at(Number(n) + 1), applies: false, open: true, expected: "무료가 아니다. 넘은 만큼 요금을 받는지, 막히는지 기록해 PM에게 확인한다" },
+    ...(period ? [{ label: "기간이 바뀜", value: `${at(Number(n))} 다 쓰고 ${/달|월/.test(period) ? "다음 달" : /하루|매일/.test(period) ? "다음 날" : "다음 기간"}이 된 때`, applies: true, expected: `다시 ${at(Number(n))}까지 무료이다` }] : []),
   ] };
 }
 
