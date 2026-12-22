@@ -1775,6 +1775,8 @@ async function repairVisit() {
   try {
     const paper = await browser.newPage({ viewport: { width: 800, height: 1000 } });
     await paper.setContent(await report());
+    await paper.emulateMedia({ media: "print" });
+    check("[출장수리] 인쇄한 표가 다음 쪽으로 넘어가도 제목줄이 다시 나온다", await paper.evaluate(() => [...document.querySelectorAll("table.t")].every((t) => t.tHead && getComputedStyle(t.tHead).display === "table-header-group")), `표 ${await paper.locator("table.t").count()}개`);
     // (출장수리 화면 끝)
   } finally { await browser.close(); }
 }
