@@ -994,6 +994,28 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function support() {
+  // ── 고객센터 상담: 닫은 결함이 다시 실패할 때 ──
+  const p = await create({ domain: "saas", platforms: ["Android"], targetUrl: "", spec: "# 상담\n1. 욕설을 3번 하면 상담을 끝낼 수 있다.\n2. 대기 인원이 20명을 넘으면 예상 대기 시간을 보여 준다.\n3. 상담원이 3분 동안 답하지 않으면 다른 상담원에게 넘긴다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  const fail = async (message) => {
+    const run = (await p.act("startManualRun", { tcIds: [project.tcs[0].id] })).project.runs[0];
+    await p.act("recordManual", { runId: run.id, tcId: project.tcs[0].id, status: "FAIL", message });
+    return (await p.act("finishManualRun", { runId: run.id })).project;
+  };
+  const first = (await fail("상담이 끝나지 않음")).defects[0];
+  await p.act("updateDefect", { defectId: first.id, patch: { status: "resolved" } });
+  const again = await fail("상담이 끝나지 않음");
+  const report = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${again.runs[0].id}`)).text();
+  const closed = (await p.act("updateDefect", { defectId: first.id, patch: { status: "resolved" } })).project.defects[0];
+  check("[상담] 해결로 닫은 결함이 다시 실패하면 재발로 알린다", again.defects.length === 1 && again.defects[0].reopenedRunId === again.runs[0].id && report.includes("해결 뒤 다시 발생") && !closed.reopenedRunId, again.defects[0].status);
+  // (상담 점검 끝)
+}
+
 async function cafe() {
   // ── 카페 멤버십 + 정책 문서 ──
   const p = await create({ domain: "commerce", platforms: ["Android"], targetUrl: "", spec: "# 카페\n1. 쿠폰은 발급일로부터 30일 동안 쓸 수 있다.\n2. 1년 동안 30잔 이상 마시면 골드 등급이 된다.\n3. 스탬프 10개를 모으면 무료 음료 쿠폰을 준다.\n4. 생일 쿠폰은 생일 7일 전에 발급한다.\n5. 매장이 문을 닫으면 앱 주문을 받지 않는다.", policy: "- 쿠폰 유효기간은 발급일로부터 60일이다." });
@@ -1690,7 +1712,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

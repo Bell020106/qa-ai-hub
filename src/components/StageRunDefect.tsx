@@ -336,6 +336,7 @@ function DefectCard({ d, startOpen, onDirty, act, busy, jira, projectId }: { d: 
         <Badge k={d.severity === "Critical" || d.severity === "Major" ? "FAIL" : "P1"}>{d.severity}</Badge>
         <input className="grow" style={{ fontWeight: 700 }} value={f.title} onChange={set("title")} />
         {d.status === "registered" ? <Badge k="ok">Jira {d.jiraKey}</Badge> : d.status === "dismissed" ? <Badge>기각</Badge> : d.status === "resolved" ? <Badge k="ok">해결</Badge> : <Badge k="accent">초안</Badge>}
+        {d.reopenedRunId && isOpenDefect(d) && <Badge k="FAIL">다시 발생</Badge>}
         {!open && dirty && <Badge k="P1">저장 안 됨</Badge>}
         <button className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "접기" : "펼치기"}</button>
       </div>
@@ -344,6 +345,7 @@ function DefectCard({ d, startOpen, onDirty, act, busy, jira, projectId }: { d: 
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
           {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.</div>}
+          {d.reopenedRunId && isOpenDefect(d) && <div className="callout err small">해결로 닫았던 결함이 다시 실패했습니다. 고친 내용이 빠졌거나 다른 수정으로 되살아났는지 확인하세요.</div>}
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
           <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}추적: {d.reqId} · {d.tcId} · 실행 {d.runId}</div>
           <div className="grid2">

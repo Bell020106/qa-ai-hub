@@ -312,7 +312,10 @@ export async function POST(req: Request, { params }: Ctx) {
           if (!d) throw new HttpError(404, "결함을 찾을 수 없습니다.");
           guard(d, b.was, b.patch);
           Object.assign(d, pick<Defect>(b.patch, DEFECT_EDITABLE));
-          if (b.patch?.status === "dismissed" || b.patch?.status === "resolved") d.status = b.patch.status;
+          if (b.patch?.status === "dismissed" || b.patch?.status === "resolved") {
+            d.status = b.patch.status;
+            d.reopenedRunId = undefined;
+          }
           if (b.patch?.status === "draft") d.status = d.jiraKey ? "registered" : "draft";
         }));
       case "registerDefect": {

@@ -205,7 +205,7 @@ function moveDefects(p: Project, moved: Record<string, string>) {
 
 /** 실행 결과를 결함에 반영한다. 같은 TC의 열린 결함이 있으면 이어서 쓴다. */
 export function syncDefects(p: Project, run: Run) {
-  let added = 0;
+  let [added, reopened] = [0, 0];
   for (const r of run.results) {
     // 해결로 닫은 결함이 다시 실패하면 그 결함을 다시 연다
     const open = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.status !== "dismissed");
@@ -217,7 +217,11 @@ export function syncDefects(p: Project, run: Run) {
     if (open) {
       open.seen = (open.seen ?? 1) + 1;
       open.passedRunId = undefined;
-      if (open.status === "resolved") open.status = open.jiraKey ? "registered" : "draft";
+      if (open.status === "resolved") {
+        open.status = open.jiraKey ? "registered" : "draft";
+        open.reopenedRunId = run.id;
+        reopened++;
+      }
       // QA가 다듬은 제목·절차는 그대로 두고 증적만 최신으로
       Object.assign(open, { runId: run.id, actual: d.actual, screenshot: d.screenshot ?? open.screenshot });
     } else {
@@ -225,7 +229,7 @@ export function syncDefects(p: Project, run: Run) {
       added++;
     }
   }
-  return added;
+  return { added, reopened };
 }
 
 function mustGet(id: string) {
