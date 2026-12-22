@@ -203,6 +203,8 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
   const req = p.design?.requirements.find((x) => x.id === tc.reqId);
   const highRisk = tc.risk === "R1";
   // 직접 실행한 결함은 QA가 적은 내용이 가장 좋은 제목이다
+  // 앱이 꺼지거나 자료가 사라지는 결함은 요구사항의 리스크가 낮아도 가장 급하다
+  const fatal = /(?:앱|프로그램|브라우저|서버|화면)[이가은는]?\s*(?:갑자기 |저절로 |바로 )?(?:강제 ?종료|종료됨|종료된다|죽|튕)|(?:앱|프로그램)[이가은는]?\s*(?:갑자기 |저절로 |바로 )?꺼(?:짐|진|졌|져)|크래시|crash|먹통|하얀 화면만|(?:데이터|자료|기록|내용|저장한 [가-힣]+)[이가]?\s*(?:모두 |전부 |다 )?(?:사라|유실|날아)|(?:두 번|이중으로?|중복) 결제|다른 (?:사람|사용자|회원)의? [^.]*(?:보임|보인다|노출)/i.test(r.message);
   const seen = r.mode === "manual" ? r.message.split("\n")[0].trim().replace(/[.。]$/, "") : "";
   return {
     id: uid("DEF"),
@@ -210,8 +212,8 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
     tcId: tc.id,
     reqId: tc.reqId,
     title: seen ? `[${tc.depth1}] ${tc.depth2}: ${seen.length > 60 ? `${seen.slice(0, 60)}…` : seen}` : `[${tc.depth1}] ${tc.depth2} - ${tc.depth3}: 기대 결과와 다름`,
-    severity: highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
-    priority: highRisk ? "High" : "Medium",
+    severity: fatal ? "Critical" : highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
+    priority: fatal ? "Highest" : highRisk ? "High" : "Medium",
     environment: r.mode === "manual" ? `${tc.platform}${r.device ? ` / ${r.device}` : ""} / QA 수동 실행` : `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / ${p.runs.find((x) => x.id === runId)?.browser ?? "Chromium"} (Playwright)`,
     precondition: tc.precondition,
     // 절차에 값이 이미 적혀 있으면 되풀이하지 않고, 없으면 따라 하기 쉽게 맨 앞에 둔다

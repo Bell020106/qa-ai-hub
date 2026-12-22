@@ -1165,6 +1165,12 @@ async function golf() {
   check("[골프] '친 홀만큼만 요금'을 0홀, 9홀, 17홀, 18홀의 금액으로 확인한다", want("친 홀만큼", "9홀을").includes("90,000원") && want("친 홀만큼", "한 홀도").includes("0원") && want("친 홀만큼", "10번째").includes("PM에게"), data("친 홀만큼"));
   check("[골프] '파의 두 배까지'를 파 3과 파 5 홀에서 따로 확인한다", want("파의 두 배", "파 3 홀에 7타").includes("되지 않는다") && want("파의 두 배", "파 5 홀에 10타").startsWith("저장된다") && want("파의 두 배", "0타").includes("되지 않는다"), data("파의 두 배"));
   check("[골프] '최근 20라운드 중 좋은 8개 평균'을 밀려난 기록, 고친 기록, 모자란 기록으로 확인한다", want("최근 20라운드", "가장 오래된").includes("빠진다") && want("최근 20라운드", "기록 19라운드").includes("PM에게"), data("최근 20라운드"));
+  const run = (await p.act("startManualRun")).project.runs[0];
+  const SEEN = ["앱이 꺼짐", "위약금이 0원으로 나옴", "저장한 이름이 모두 사라짐", "화면이 꺼지지 않음"];
+  for (const [i, message] of SEEN.entries()) await p.act("recordManual", { runId: run.id, tcId: run.tcIds[i], status: "FAIL", message });
+  const drafts = (await p.act("finishManualRun", { runId: run.id })).project.defects;
+  const draft = (m) => drafts.find((d) => d.actual === m);
+  check("[골프] 앱이 꺼지거나 자료가 사라진 결함은 Critical로 적는다", draft(SEEN[0]).severity === "Critical" && draft(SEEN[0]).priority === "Highest" && draft(SEEN[2]).severity === "Critical" && draft(SEEN[1]).severity === "Major" && draft(SEEN[3]).severity === "Major", drafts.map((d) => `${d.actual}: ${d.severity}`).join(" / "));
   // (골프 점검 끝)
 }
 
