@@ -1108,6 +1108,7 @@ async function museum() {
   check("[박물관] '입장은 마감 1시간 전까지'를 17:00과 17:01로 확인하고 18:00 입장을 허용하지 않는다", want("입장은 마감", "17:00에").includes("할 수 있고") && want("입장은 마감", "17:01에").includes("할 수 없다") && !data("입장은 마감").includes("18:00에 입장"), data("입장은 마감"));
   check("[박물관] '월요일 휴관, 공휴일이면 다음 날'을 공휴일인 월요일과 그다음 화요일로 확인한다", by("매주 월요일").find((x) => x.testData === "공휴일인 월요일").expected.startsWith("문을 연다") && want("매주 월요일", "다음 날(화요일)").includes("대신 문을 닫고") && want("매주 월요일", "모두 공휴일").includes("PM에게"), data("매주 월요일"));
   check("[박물관] '번호 세 자리'를 0으로 시작, 두 자리, 네 자리, 없는 번호로 확인한다", want("번호 세 자리", "012처럼").includes("앞의 0을") && want("번호 세 자리", "2자리만").includes("엉뚱한") && want("번호 세 자리", "없는 전시물 번호").includes("PM에게"), data("번호 세 자리"));
+  check("[박물관] 언어 대체를 언어마다, 없는 항목, 다시 있는 항목, 휴대폰의 다른 언어, 모두 없음으로 확인한다", want("해당 언어", "한국어가 없는").includes("영어로 나오고") && want("해당 언어", "프랑스어").startsWith("영어로") && want("해당 언어", "모두 없는").includes("PM에게"), data("해당 언어"));
   // (박물관 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {
