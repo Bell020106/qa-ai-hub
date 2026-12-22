@@ -999,6 +999,29 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function trip() {
+  // ── 여행 일정: 팀에 보내는 결과 리포트 ──
+  const p = await create({ name: "여행 시험", domain: "custom", domainName: "여행 일정", platforms: ["Android"], targetUrl: "", spec: "# 여행\n1. 일정을 함께 여행하는 사람과 공유할 수 있다.\n2. 경비를 사람 수로 나누어 정산한다.\n3. 여러 통화로 적은 경비를 원화로 합쳐 보여 준다.\n4. 인터넷이 없어도 저장한 일정을 볼 수 있다.\n5. 항공편이 지연되면 뒤의 일정을 뒤로 미룬다.\n6. 여권 만료일이 6개월 미만이면 경고한다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const manual = await p.act("startManualRun", { tcIds: project.tcs.map((t) => t.id) });
+  const runId = manual.project.runs[0].id;
+  const last = of(6).at(-1).id;
+  const risky = of(2).at(-1).id;
+  await p.act("recordManual", { runId, tcId: project.tcs[0].id, status: "PASS" });
+  await p.act("recordManual", { runId, tcId: risky, status: "FAIL", message: "합계가 맞지 않음" });
+  await p.act("recordManual", { runId, tcId: last, status: "FAIL", message: "경고가 나옴" });
+  const report = async () => (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${runId}`)).text();
+  const html = await report();
+  // (여행 리포트)
+  await p.act("finishManualRun", { runId });
+  const ended = await report();
+  check("[리포트] 끝나지 않은 실행이면 어디까지 기록한 결과인지 알려 준다", html.includes("아직 진행 중인 실행입니다") && html.includes("가운데 3건까지") && !ended.includes("아직 진행 중"));
+  // (여행 점검 끝)
+}
+
 async function study() {
   // ── 스터디카페: 기획서를 고친 뒤 ──
   const server = http.createServer((_, res) => {
@@ -3146,7 +3169,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
