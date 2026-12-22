@@ -1135,6 +1135,8 @@ async function museum() {
     await page.reload({ waitUntil: "networkidle" });
     await page.getByRole("button", { name: /②/ }).first().click();
     check("[박물관] 제외한 줄에서도 범위와 이유 칸은 흐려지지 않는다", await page.getByLabel("REQ-003 범위").evaluate((e) => getComputedStyle(e.closest("tr")).opacity) === "1", "opacity");
+    const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=trace-csv`)).text();
+    check("[박물관] 추적표에 제외한 이유가 실린다", csv.split("\r\n")[3].endsWith("위치 기능은 2차에 연다") && csv.split("\r\n")[0].endsWith("보류·제외 이유"), csv.split("\r\n")[3]);
     // (박물관 화면 끝)
   } finally {
     await browser.close();
