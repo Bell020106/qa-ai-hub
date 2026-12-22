@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -15,4 +16,5 @@ const nextConfig = {
   devIndicators: false,
 };
 
-export default nextConfig;
+// 개발 서버를 켜 둔 채 설치 파일을 만들어도 서로의 결과물을 덮어쓰지 않게 폴더를 나눈다
+export default (phase) => (phase === PHASE_DEVELOPMENT_SERVER ? { ...nextConfig, distDir: ".next-dev" } : nextConfig);
