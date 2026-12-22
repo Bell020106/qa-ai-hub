@@ -1028,6 +1028,7 @@ async function support() {
   }
   check("[상담] '3번 하면'을 2번과 3번으로 나눠 확인", want(1, "욕설을 2번").includes("아직") && want(1, "욕설을 3번").includes("끝낼 수 있다"), data(1));
   check("[상담] 보여 주지 않으면 그만인 값은 묻지 않는다", !asked(2).includes("20명") && data(2).includes("21명"), asked(2) || "묻지 않음");
+  check("[상담] 답하면 기다리는 시간을 다시 센다", want(3, "2분째에 한 번 답").includes("마지막 답부터 3분이"), data(3));
   // (상담 점검 끝)
 }
 

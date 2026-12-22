@@ -278,9 +278,10 @@ const alsoOf = (text: string) => {
 
 /** "60초 동안 화면을 만지지 않으면": 조작하면 시간을 처음부터 다시 세야 한다 */
 const idleOf = (text: string) => {
-  const m = text.match(/(\d+)\s*(초|분)\s*(?:동안|간|이상)\s[^.,"]{0,12}(?:만지|조작|입력|움직|움직임|사용|활동|터치)[가-힣]*\s?(?:않으면|없으면|안 하면)/);
+  const m = text.match(/(\d+)\s*(초|분)\s*(?:동안|간|이상)\s[^.,"]{0,12}(?:만지|조작|입력|움직|움직임|사용|활동|터치|답|응답|반응)[가-힣]*\s?(?:않으면|없으면|안 하면)/);
   if (!m || Number(m[1]) < 2) return undefined;
-  return { at: `${m[1]}${m[2]}`, before: `${Number(m[1]) - 1}${m[2]}` };
+  const reply = /(답|응답|반응)/.test(m[0]);
+  return { at: `${m[1]}${m[2]}${m[2] === "분" ? "이" : "가"}`, before: `${Number(m[1]) - 1}${m[2]}`, act: reply ? "답" : "조작" };
 };
 
 /** 요구사항 내용에 맞는 예외 상황 하나를 고른다 */
@@ -297,7 +298,7 @@ function exceptionOf(text: string, platform: Platform): { name: string; data: st
   const run = text.match(RUN_CAP);
   if (run) return { name: "중간에 끊고 다시", data: `${run[1]}${run[2]} 연속으로 한 뒤 한 번 쉬고 다시 ${run[1]}${run[2]}`, step: `한도까지 연속으로 하고, 한 번은 하지 않은 다음 다시 해 본다`, expected: `세던 횟수가 처음부터 다시 시작되어 다시 ${run[1]}${run[2]}까지 된다. 규칙: ${text.replace(/\.$/, "")}` };
   const idle = idleOf(text);
-  if (idle) return { name: "끝나기 직전에 다시 조작", data: `${idle.before}째에 한 번 조작`, step: `${idle.before} 동안 두었다가 한 번 조작하고, 다시 ${idle.before} 동안 둔다`, expected: `아무 일도 일어나지 않는다. 마지막 조작부터 ${idle.at}가 지나야 일어난다: ${text.replace(/\.$/, "")}` };
+  if (idle) return { name: `끝나기 직전에 다시 ${idle.act}`, data: `${idle.before}째에 한 번 ${idle.act}`, step: `${idle.before} 동안 두었다가 한 번 ${idle.act}하고, 다시 ${idle.before} 동안 둔다`, expected: `아무 일도 일어나지 않는다. 마지막 ${idle.act}부터 ${idle.at} 지나야 일어난다: ${text.replace(/\.$/, "")}` };
   const flow = flowOf(text);
   if (flow) return { name: "순서를 건너뛰거나 되돌리기", data: `"${flow[0]}"에서 바로 "${flow[2]}", "${flow.at(-1)}"에서 다시 "${flow[0]}"`, step: "중간 단계를 건너뛰거나 끝난 뒤 앞 단계로 되돌린다. 화면과 API 모두에서 시도한다", expected: `바뀌지 않고 원래 상태를 유지한다. 규칙: ${text.replace(/\.$/, "")}` };
   if (ONCE.test(text)) return { name: "두 번째 시도", data: "이미 한 번 완료한 계정", step: "완료한 뒤 같은 동작을 다시 한다. 다른 기기와 재설치 후에도 해 본다", expected: `두 번째는 처리되지 않고 ${fail}` };
