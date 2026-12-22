@@ -23,6 +23,7 @@ export default function ProjectView({ id }: { id: string }) {
   const [tab, setTab] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
+  const [name, setName] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const notify = (msg: string, isErr = false) => {
@@ -127,6 +128,9 @@ export default function ProjectView({ id }: { id: string }) {
     if (i !== current && unsaved.current && !confirm("저장하지 않은 수정이 있습니다. 버리고 이동할까요?")) return;
     setTab(i);
   };
+  const rename = async () => {
+    if (name !== null && (name.trim() === p.name || (await act({ type: "rename", fields: { name } }, "이름을 바꿨습니다")))) setName(null);
+  };
   const props = { view, act, busy, go };
 
   return (
@@ -139,7 +143,15 @@ export default function ProjectView({ id }: { id: string }) {
       </TopBar>
       <div className="container">
         <div className="row">
-          <h1>{p.name}</h1>
+          {name === null ? (
+            <><h1>{p.name}</h1><button className="btn sm ghost" onClick={() => setName(p.name)}>이름 바꾸기</button></>
+          ) : (
+            <form className="row" onSubmit={(e) => { e.preventDefault(); rename(); }}>
+              <input aria-label="과제 이름" autoFocus maxLength={100} style={{ width: 320 }} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.preventDefault(); setName(null); } }} />
+              <button className="btn sm primary" disabled={!name.trim() || !!busy}>저장</button>
+              <button type="button" className="btn sm" onClick={() => setName(null)}>취소</button>
+            </form>
+          )}
           <span className="badge accent">{view.domain.label}</span>
           <span className="grow" />
           <span className="muted small">최근 변경 {fmtTime(p.updatedAt)}</span>

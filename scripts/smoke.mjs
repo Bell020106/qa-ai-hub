@@ -1007,6 +1007,20 @@ async function meal() {
   check("[급식] '영양사만 고칠 수'는 다른 사람으로도 확인", !want(3, "맞지 않는 계정").includes("없음") && of(3).some((t) => t.type === "예외"), data(3));
   check("[급식] 매주 정해진 시각의 1분 전과 정각", want(4, "금요일 16:59").includes("아직") && want(4, "금요일 17:00").includes("한 번") && asked(4).includes("금요일이 공휴일이면"), data(4));
   check("[급식] 소수점 자리를 넘겨 적었을 때를 묻는다", want(5, "12.3").includes("그대로") && asked(5).includes("12.34처럼"), `${data(5)} | ${asked(5)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "이름 바꾸기" }).click();
+    await page.getByLabel("과제 이름").fill("급식 신청 v2");
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "급식 신청 v2" }).waitFor();
+    const list = await (await fetch(`${HUB}/api/projects`)).json();
+    check("[과제] 이름을 바꾸면 목록에도 바뀐다", list.some((x) => x.id === p.id && x.name === "급식 신청 v2"));
+    // (급식 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (급식 점검 끝)
 }
 

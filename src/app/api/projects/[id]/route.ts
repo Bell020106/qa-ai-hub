@@ -174,6 +174,12 @@ export async function POST(req: Request, { params }: Ctx) {
           }
         }, `PM 답변 가져오기 (${b.answers?.length ?? 0}건)`));
 
+      case "rename": {
+        const name = String(b.fields?.name ?? "").trim().slice(0, 100);
+        if (!name) throw new HttpError(400, "과제 이름을 입력하세요.");
+        return view(updateProject(id, (p) => { p.name = name; }, `과제 이름을 "${name}"(으)로 바꿈`));
+      }
+
       case "updateSettings":
         return view(updateProject(id, (p) => {
           applySettings(p, b.fields ?? {});
