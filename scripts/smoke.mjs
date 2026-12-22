@@ -1023,6 +1023,7 @@ async function subscription() {
   } finally {
     await browser.close();
   }
+  check("[정기배송] 3회 모두 실패와 마지막 성공을 나눠 확인", want(2, "2회 실패하고 3회째에 성공").includes("일어나지 않는다") && want(2, "3회 모두 실패").includes("일시정지"), data(2));
   // (정기배송 점검 끝)
 }
 

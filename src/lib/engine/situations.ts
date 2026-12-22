@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return retries(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -186,6 +186,19 @@ function sameDay(text: string): Situations | undefined {
     { label: "보통 날짜", value: `오늘이 ${now}`, applies: true, expected: `${then}까지의 값과 비교한다` },
     { label: `${m[1]}에 없는 날짜`, value: `오늘이 ${odd}`, applies: false },
     { label: `${m[1]} 기록이 없음`, value: `${m[1]}에 기록이 하나도 없는 상태`, applies: true, expected: "0으로 나눈 값이나 빈 화면이 나오지 않고, 비교할 기록이 없다고 알 수 있다" },
+  ] };
+}
+
+/** "3회 모두 실패하면 구독을 일시정지한다": 마지막에 성공한 경우와 모두 실패한 경우 */
+function retries(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(회|번)\s*(?:모두|다|전부|연속으로?)\s*실패하면\s*([^."]+)/);
+  if (!m || Number(m[1]) < 2) return undefined;
+  const [n, unit, act] = [Number(m[1]), m[2], m[3].trim()];
+  return { axis: "경계값", note: `${n}${unit} 모두 실패`, points: [
+    { label: "첫 시도에 성공", value: "처음부터 성공하는 상태", applies: false, expected: "한 번만 처리되고 다시 시도하지 않는다" },
+    { label: `${n - 1}${unit} 실패한 뒤 성공`, value: `${n - 1}${unit} 실패하고 ${n}${unit}째에 성공하는 상태`, applies: false, expected: `성공한 순간 멈추고 한 번만 처리된다. 다음은 일어나지 않는다: ${act}` },
+    { label: `${n}${unit} 모두 실패`, value: `${n}${unit} 모두 실패하는 상태`, applies: true, expected: `더 시도하지 않고 다음이 한 번 일어난다: ${act}. 첫 시도도 ${n}${unit}에 들어가는지 기록한다` },
+    { label: "기다리는 사이 직접 해결", value: "한 번 실패한 뒤 다음 시도 전에 사용자가 직접 처리한 상태", applies: false, expected: "남은 시도가 취소되어 두 번 처리되지 않는다" },
   ] };
 }
 
