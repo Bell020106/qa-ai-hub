@@ -1021,6 +1021,10 @@ async function plant() {
     const none = await page.getByText("맞는 과제가 없습니다").waitFor({ timeout: 5000 }).then(() => true, () => false);
     check("[첫 화면] 이름이 기억나지 않아도 기획서에 쓴 문장으로 과제를 찾는다", seen && only === 1 && none, `${only}개`);
     await page.getByLabel("과제 검색").fill("");
+    const top = async (l) => (await l.boundingBox()).y;
+    const [list, sample] = [await top(page.getByRole("heading", { name: "과제 목록" })), await top(page.getByRole("heading", { name: "샘플로 바로 시연" }))];
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    check("[첫 화면] 과제가 쌓이면 목록을 샘플보다 먼저 보여 준다", list < sample && list < 450, `${Math.round(list)} / ${Math.round(sample)}`);
     // (설비 화면 끝)
   } finally {
     await browser.close();

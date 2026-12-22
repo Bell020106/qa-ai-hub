@@ -130,6 +130,23 @@ export default function Home() {
   const withAi = rows?.filter((r) => r.metrics.aiTotal) ?? [];
   const avgUtil = withAi.length ? Math.round(withAi.reduce((s, r) => s + r.metrics.utilization, 0) / withAi.length) : 0;
 
+  // 과제가 쌓인 사람은 목록을 먼저 본다. 샘플은 목록 아래에 둔다
+  const many = (rows?.filter((r) => !r.archived).length ?? 0) > 5;
+  const samples = (
+    <section className="mb">
+      <div className="row" style={{ marginBottom: 8 }}><h2>샘플로 바로 시연</h2><span className="muted small">API 키 없이 분석부터 결함까지. 데모 화면마다 결함이 2개씩 숨어 있습니다.</span></div>
+      <div className="samples">
+        {SAMPLES.map((s) => (
+          <button key={s.id} className="sample" onClick={() => startSample(s.id)} disabled={!!busy}>
+            <span className="row"><span className="ic">{s.icon}</span><span className="badge accent">{DOMAINS.find((d) => d.id === s.domain)?.label}</span>{busy === s.id && <span className="spin" />}</span>
+            <b>{s.name}</b>
+            <span className="small muted">{s.tagline}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <>
       <TopBar />
@@ -160,18 +177,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mb">
-          <div className="row" style={{ marginBottom: 8 }}><h2>샘플로 바로 시연</h2><span className="muted small">API 키 없이 분석부터 결함까지. 데모 화면마다 결함이 2개씩 숨어 있습니다.</span></div>
-          <div className="samples">
-            {SAMPLES.map((s) => (
-              <button key={s.id} className="sample" onClick={() => startSample(s.id)} disabled={!!busy}>
-                <span className="row"><span className="ic">{s.icon}</span><span className="badge accent">{DOMAINS.find((d) => d.id === s.domain)?.label}</span>{busy === s.id && <span className="spin" />}</span>
-                <b>{s.name}</b>
-                <span className="small muted">{s.tagline}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        {(err || (rows && !many)) && samples}
 
         <div className="grid4 mb">
           <div className="stat"><div className="k">과제</div><div className="v">{rows?.length ?? "-"}</div><div className="d">등록된 기획서</div></div>
@@ -231,6 +237,8 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {!err && many && <div style={{ marginTop: 16 }}>{samples}</div>}
       </div>
     </>
   );
