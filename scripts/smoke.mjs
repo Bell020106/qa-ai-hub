@@ -1506,6 +1506,7 @@ async function store() {
   check("[편의점] '2시간 남은 도시락 30% 할인'을 3,500원과 2시간 1분으로 확인한다", want("도시락은", "꼭 2시간").includes("3,500원이다") && want("도시락은", "2시간 1분").includes("5,000원이다") && asked("도시락은").includes("모두 할인하는지"), `${data("도시락은")} | ${asked("도시락은")}`);
   check("[편의점] 폐기 이유를 비운 때와 저장한 뒤 지운 때로 확인한다", want("폐기한", "비워 둠").includes("저장되지 않는다") && want("폐기한", "지움").includes("지운 채로") && asked("폐기한").includes("고를 수 있는 것"), `${data("폐기한")} | ${asked("폐기한")}`);
   check("[편의점] 재고를 0에서 뺄 때와 두 기기에서 동시에 뺄 때로 확인한다", want("0보다 작아질", "0일 때").includes("0 그대로") && want("0보다 작아질", "동시에").includes("한 번만") && want("0보다 작아질", "-1을").includes("저장되지 않는다"), `${data("0보다 작아질")} | ${asked("0보다 작아질")}`);
+  check("[편의점] 고친 기록을 두 사람이 잇달아 고친 때로 확인한다", want("누가 언제", "두 사람이").includes("순서대로") && want("누가 언제", "10에서 7로").includes("시각이 남는다") && asked("누가 언제").includes("고치기 전 값"), `${data("누가 언제")} | ${asked("누가 언제")}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });
