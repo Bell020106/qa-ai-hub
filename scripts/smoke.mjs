@@ -1007,6 +1007,7 @@ async function dating() {
   check("[소개팅] 1시간 이내를 59분, 60분, 61분으로 확인", want(3, "59분 전").includes("해당한다") && want(3, "60분 전").includes("해당한다") && want(3, "61분 전").includes("일어나지 않는다"), data(3));
   check("[소개팅] 차단을 링크로 바로 열 때, 보던 중, 푼 뒤로 확인", want(4, "링크를").includes("보이지 않는다") && want(4, "보고 있는 동안").includes("다시 들어오면") && want(4, "풀고").includes("다시 보인다"), `${data(4)} | ${asked(4)}`);
   check("[소개팅] 심사 전, 통과, 떨어짐, 통과한 뒤 바꾼 때를 확인", want(5, "기다림").includes("남에게는") && want(5, "심사 통과").startsWith("공개된다") && want(5, "떨어짐").includes("이유") && want(5, "바꿈").includes("다시 심사를"), `${data(5)} | ${asked(5)}`);
+  check("[소개팅] 유료 회원만 되는 것을 무료, 방금 가입, 해지한 뒤로 확인", want(6, "무료 회원").includes("응답에 그대로") && want(6, "하루 남음").includes("남은 기간까지") && want(6, "끝난 다음 날").includes("더는"), `${data(6)} | ${asked(6)}`);
   // (소개팅 점검 끝)
 }
 
