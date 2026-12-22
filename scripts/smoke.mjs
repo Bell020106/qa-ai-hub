@@ -1033,6 +1033,8 @@ async function reading() {
   const can = (n) => tcs3.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData + (/^허용된다|제한을 받지 않는다/.test(t.expected) ? "된다" : /^조건에 해당한다.*수 없|허용되지 않고|벗어나 다음과 같이 동작한다.*수 없/.test(t.expected) ? "막힌다" : "?")).join(" ");
   const cans = [1, 2, 3, 4, 5].map(can);
   check("[읽기] 막는 문장에서 되는 값과 막히는 값이 뒤바뀌지 않는다", cans[0] === "7시간된다 8시간된다 9시간막힌다" && cans[1].startsWith("2회된다 3회된다 4회막힌다") && cans[2] === "3명된다 4명된다 5명막힌다" && cans[3] === cans[2] && cans[4] === "4개된다 5개된다 6개막힌다", cans.join(" / "));
+  const asks = (await p2.get()).project.analysis.questions.filter((q) => /^REQ-0(04|05|06|07|13)$/.test(q.reqRef ?? "") && q.question.includes("벗어나면(예"));
+  check("[읽기] 벗어나면 평소대로인 조건은 PM에게 묻지 않는다", !asks.length, asks.map((q) => q.reqRef).join());
   // (읽기 2차 끝)
 }
 
