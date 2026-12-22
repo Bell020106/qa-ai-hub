@@ -1942,7 +1942,7 @@ function reflow(text: string): Situations | undefined {
 
 /** "책을 다시 열면 마지막으로 읽던 쪽이 열린다" */
 function lastSeen(text: string): Situations | undefined {
-  const m = text.match(/([가-힣]+)[을를이가]?\s*다시\s*(?:열|켜|들어가|실행하|시작하)면\s+(?:마지막(?:으로|에)?|전에|이전에)\s*(보던|읽던|하던|듣던|작성하던|본|읽은)\s*([가-힣]+)[이가을를부에으]/);
+  const m = text.match(/([가-힣]+?)[을를이가]?\s*다시\s*(?:열|켜|들어가|실행하|시작하)면\s+(?:마지막(?:으로|에)?|전에|이전에)\s*(보던|읽던|하던|듣던|작성하던|본|읽은)\s*([가-힣]+)[이가을를부에으]/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, did, where] = m;
   const thing = `${did} ${where}`;
@@ -1957,7 +1957,7 @@ function lastSeen(text: string): Situations | undefined {
 
 /** "화면 오른쪽을 누르면 다음 쪽으로 넘어간다" */
 function tapSide(text: string): Situations | undefined {
-  const m = text.match(/(오른쪽|왼쪽|위쪽|아래쪽|가장자리)[을를]\s*(?:누르|탭하|두드리|터치하|두 번 누르)면\s+(다음|이전)\s*([가-힣]+)(?:으로|로|[이가을를])\s*(?:넘어|이동|나온|보여|바뀐|넘긴)/);
+  const m = text.match(/(오른쪽|왼쪽|위쪽|아래쪽|가장자리)[을를]\s*(?:누르|탭하|두드리|터치하|두 번 누르)면\s+(다음|이전)\s*([가-힣]+?)(?:으로|로|[이가을를])\s*(?:넘어|이동|나온|보여|바뀐|넘긴)/);
   if (!m || /"/.test(text)) return undefined;
   const [, side, dir, what] = m;
   const end = dir === "다음" ? "마지막" : "첫";
@@ -2015,7 +2015,7 @@ function findIn(text: string): Situations | undefined {
 
 /** "책을 다 읽으면 별점을 남기라는 창이 뜬다" */
 function askAfter(text: string): Situations | undefined {
-  const m = text.match(/([가-힣]+[을를이가])\s*((?:다|모두|끝까지)\s*[가-힣]+|완료하|마치|끝내|끝나)면\s+(?:([가-힣]+)[을를]\s*)?[^."]*?(?:라는|하는|묻는|요청하는|권하는)\s*(창|팝업|안내|화면)[이가]\s*(?:뜬|나온|열린|나타)/);
+  const m = text.match(/([가-힣]+[을를이가])\s*((?:다|모두|끝까지)\s*[가-힣]+?|완료하|마치|끝내|끝나)으?면\s+(?:([가-힣]+)[을를]\s*)?[^."]*?(?:라는|하는|묻는|요청하는|권하는)\s*(창|팝업|안내|화면)[이가]\s*(?:뜬|나온|열린|나타)/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, done, , box] = m;
   const did = `${what} ${done}`;

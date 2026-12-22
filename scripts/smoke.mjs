@@ -1064,6 +1064,8 @@ async function ebook() {
   } finally {
     await browser.close();
   }
+  const odd = [2, 3, 7].map(data).join(" / ").match(/을을|를를|으에서|으는 /);
+  check("[전자책] 문장에 조사가 겹치지 않는다", !odd && data(2).includes("않은 책을 엶") && data(3).includes("마지막 쪽에서") && data(7).includes("책을 다 읽는 순간"), odd?.[0]);
   // (전자책 점검 끝)
 }
 
