@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -546,6 +546,19 @@ function discountUpTo(text: string): Situations | undefined {
   return { axis: "경계값", note: `${n}${unit}까지 ${rate}% 할인`, points: [
     { label: "할인 끝", value: `${n}${unit}`, applies: true, expected: `${n === 1 ? "" : "모두 "}${rate}% 할인된다` },
     { label: "하나 더", value: `${n + 1}${unit}`, applies: false, expected: `막히지 않는다. ${n}${unit}만 ${rate}% 할인되고 나머지 1${unit}은 제값이다` },
+  ] };
+}
+
+/** "대기 시간은 5분마다 새로 고친다" */
+function everyFew(text: string): Situations | undefined {
+  const m = text.match(/([가-힣][가-힣 ]{0,14}?)[은는이가]\s+(\d+)\s*(초|분)마다\s*(?:자동으로 )?(?:새로 ?고친|새로 ?고침|업데이트)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, n, unit] = m;
+  const gap = `${n}${unit}`;
+  return { axis: "경계값", note: `${gap}마다 새로 고침`, points: [
+    { label: "화면을 켜 둠", value: `화면을 켜 둔 채 값이 바뀌고 ${gap} 지남`, applies: true, expected: `아무것도 누르지 않아도 ${josa(what.trim(), "이", "가")} 바뀐 값으로 보인다` },
+    { label: "다른 앱에 다녀옴", value: `${gap} 넘게 다른 앱을 쓰다 돌아옴`, applies: true, expected: "옛 값에 머물지 않고 바로 새 값을 보여 준다" },
+    { label: "인터넷이 끊김", value: "인터넷이 끊긴 채 새로 고칠 때가 됨", applies: true, expected: "마지막 값과 그 시각을 알 수 있고, 다시 이어지면 새 값으로 바뀐다" },
   ] };
 }
 
