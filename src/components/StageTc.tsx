@@ -15,9 +15,13 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const m = view.metrics;
   const [sel, setSel] = useState<string | null>(() => window.location.hash.match(/^#tc\/(TC-\d+)$/)?.[1] ?? null);
-  const [q, setQ] = useState("");
-  const [type, setType] = useState("");
-  const [state, setState] = useState("");
+  // 실행 화면에 다녀와도 걸러 보던 목록 그대로 이어서 본다
+  const listKey = `qa-hub:tc:${p.id}`;
+  const [was] = useState(() => { try { return JSON.parse(sessionStorage.getItem(listKey) ?? "{}") as Record<string, string>; } catch { return {}; } });
+  const [q, setQ] = useState(was.q ?? "");
+  const [type, setType] = useState(was.type ?? "");
+  const [state, setState] = useState(was.state ?? "");
+  useEffect(() => { try { sessionStorage.setItem(listKey, JSON.stringify({ q, type, state })); } catch {} }, [listKey, q, type, state]);
   const [dirty, setDirty] = useState(false);
   // 단계 탭으로 옮길 때도 물어볼 수 있게 알린다
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);

@@ -1893,6 +1893,14 @@ async function careHome() {
     const same9 = await tab.locator("#record h3").innerText();
     const memo9 = await tab.locator("#record textarea").inputValue();
     check("[요양원] 수동 실행을 새로고침해도 적던 TC와 글로 돌아온다", same9 === held9 && memo9 === "적다 만 글" && at().startsWith("#run/TC-"), `${same9} / ${memo9} / ${at()}`);
+    await step(3);
+    const find = tab.getByLabel("TC 검색");
+    await find.fill("면회");
+    const few = await tab.locator("tbody tr").count();
+    await step(4); await step(3);
+    const still = (await find.inputValue()) === "면회" && (await tab.locator("tbody tr").count()) === few;
+    await find.fill("");
+    check("[요양원] 다른 단계에 다녀와도 TC 검색 조건이 남는다", still && few < project.tcs.length, `면회 ${few}건`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
