@@ -1395,6 +1395,7 @@ async function lostFound() {
     await paper.emulateMedia({ media: "screen" });
     await paper.setViewportSize({ width: 390, height: 800 });
     check("[유실물] 휴대폰에서 연 리포트에는 표의 첫 TC가 빠지지 않는다", (await paper.locator("table.t").last().locator("tbody tr").first().isVisible()) && !(await paper.locator("thead").isVisible()), "보임");
+    check("[유실물] 리포트 첫 줄에서 가장 급한 결함이 몇 건인지 알린다", /실패 2건을 고쳐야 합니다\. 이 가운데 1건은 가장 급한\(Critical\) 결함입니다/.test(text), text.split("\n").find((l) => l.includes("고쳐야")));
     // (유실물 화면 끝)
   } finally { await browser.close(); }
 }

@@ -38,6 +38,7 @@ export function reportHtml(p: Project, run: Run) {
     .sort((a, b) => LEVEL.indexOf(a.severity) - LEVEL.indexOf(b.severity));
   const waived = [...failed].filter((id) => own(id).length && own(id).every((d) => d.status === "dismissed" && !d.duplicateOf));
   const toFix = failed.size - waived.length;
+  const worst = defects.filter((d) => d.severity === "Critical" && isOpenDefect(d) && failed.has(d.tcId)).length;
   const active = same ? (p.design?.requirements ?? []).filter((r) => r.scope === "진행" || r.scope === "회귀") : [];
   const skipped = same ? (p.design?.requirements ?? []).filter((r) => r.scope === "보류" || r.scope === "제외") : [];
   const statusOf = (reqId: string) => {
@@ -52,7 +53,7 @@ export function reportHtml(p: Project, run: Run) {
   const rest = [left && `실행하지 않은 TC ${left}건`, count("BLOCKED") && `확인하지 못한 TC ${count("BLOCKED")}건`].filter(Boolean).join("과 ");
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
   const devices = [...new Set(run.results.flatMap((r) => (r.device ? [r.device] : [])))];
-  const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
+  const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${worst ? ` 이 가운데 ${worst}건은 가장 급한(Critical) 결함입니다.` : ""}${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
   const rank = (id: string) => ["FAIL", "BLOCKED", undefined, "PASS"].indexOf(final(run.results.find((r) => r.tcId === id)));
   const sorted = [...run.tcIds].sort((a, b) => rank(a) - rank(b));
   const RISK: Record<string, string> = { R1: "높음", R2: "보통", R3: "낮음", R4: "아주 낮음" };
