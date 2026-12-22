@@ -1039,7 +1039,8 @@ async function bus() {
     const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];
     const got = filled.map((t) => run.results.find((r) => r.tcId === t.id)?.status).join();
     check("[문장 실행] AI 키 없이 실제로 실행해 맞는 것은 통과, 문구가 다른 것은 실패로 잡는다", got === "PASS,PASS,FAIL", got);
-    // (버스 점검 끝)
+      check("[버스] 즐겨찾기 맨 위를 여럿, 풀기, 두 번 나옴으로 확인", want(7, "셋을").includes("PM에게") && want(7, "즐겨찾기를 풂").includes("원래 자리") && want(7, "끝까지 내림").includes("또 나오지"), data(7));
+  // (버스 점검 끝)
   } finally {
     await browser.close();
     server.close();
