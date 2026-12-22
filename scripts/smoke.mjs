@@ -1005,6 +1005,7 @@ async function photos() {
   check("[SNS] 24시간 뒤에 사라지는 글을 직전과 정각, 공유 주소로 확인", want(1, "되기 1분 전").includes("아직 보인다") && want(1, "꼭 24시간이").includes("보이지 않는다") && want(1, "공유 주소").includes("보이지 않는다"), data(1));
   check("[SNS] 신고 5건을 4건과 5건, 한 사람이 여러 번으로 확인", want(2, "사람의 신고 4건").includes("아직") && want(2, "다른 사람의 신고 5건").includes("숨긴다") && asked(2).includes("한 사람이"), `${data(2)} | ${asked(2)}`);
   check("[SNS] 보관 기간이 끝나기 전에는 남고, 끝나면 지워지는지 확인", want(3, "되기 하루 전").includes("남아 있다") && want(3, "지난 다음 날").includes("모두 지워져") && asked(3).includes("탈퇴한 뒤"), `${data(3)} | ${asked(3)}`);
+  check("[SNS] 차단은 차단당한 쪽에서도 확인", want(4, "차단당한 계정").includes("보이지 않고") && want(4, "차단을 푼 뒤").includes("다시 보인다"), data(4));
   // (SNS 점검 끝)
 }
 

@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -660,6 +660,19 @@ function keepThenDelete(text: string): Situations | undefined {
     { label: "보관 끝나기 전", value: `${josa(span, "이", "가")} 되기 하루 전`, applies: false, expected: "다른 사람에게는 보이지 않지만 데이터는 남아 있다" },
     { label: "보관이 끝남", value: `${josa(span, "이", "가")} 지난 다음 날`, applies: true, expected: "모두 지워져 관리자 화면이나 주소로도 볼 수 없다" },
     { label: "보관 중에 되돌리기", value: `${span} 안에 다시 로그인하거나 되돌리기를 시도`, applies: false, open: true, expected: "되돌릴 수 있는지, 새로 시작하는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "차단하면 서로의 글과 댓글이 보이지 않는다" */
+function blockBoth(text: string): Situations | undefined {
+  const m = text.match(/^차단하면\s+서로의?\s+([가-힣, ]+?)[이가은는을를]\s+(?:[가-힣]+ )?(?:보이지|볼 수 없|안 보)/);
+  if (!m) return undefined;
+  const what = m[1].trim();
+  return { axis: "경계값", note: "서로 차단", points: [
+    { label: "차단한 사람", value: `차단한 계정으로 상대의 ${what} 찾기`, applies: true, expected: "보이지 않는다" },
+    { label: "차단당한 사람", value: `차단당한 계정으로 상대의 ${what} 찾기`, applies: true, expected: "보이지 않고, 차단당했다는 알림도 가지 않는다" },
+    { label: "다른 사람의 글에서", value: "두 사람이 함께 댓글을 단 다른 사람의 글", applies: true, expected: "서로의 댓글만 보이지 않는다" },
+    { label: "차단 해제", value: "차단을 푼 뒤", applies: false, expected: `${josa(what, "이", "가")} 다시 보인다` },
   ] };
 }
 
