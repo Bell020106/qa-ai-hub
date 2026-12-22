@@ -1378,6 +1378,7 @@ async function lostFound() {
   check("[유실물] 위임 번호를 다른 물건의 번호, 이미 쓴 번호, 0으로 시작하는 번호로 확인한다", want("위임 번호 6자리", "다른 물건").includes("없다") && want("위임 번호 6자리", "이미 한 번").includes("없다") && want("위임 번호 6자리", "0으로 시작").includes("6자리로 보이고") && asked("위임 번호 6자리").includes("여러 번 틀리면"), `${data("위임 번호 6자리")} | ${asked("위임 번호 6자리")}`);
   check("[유실물] '음식물은 당일에 버린다'를 늦은 밤과 가방 안에 든 때로 확인한다", want("음식물", "23:50").includes("PM에게") && want("음식물", "가방 안에").includes("가방은 보관") && want("음식물", "다음 날").includes("버렸다고"), `${data("음식물")} | ${asked("음식물")}`);
   check("[유실물] 택배비를 직접 받을 때와 방법을 바꾼 때로 확인한다", want("택배로", "직접 가서").includes("붙지 않는다") && want("택배로", "바꿈").includes("사라진다"), `${data("택배로")} | ${asked("택배로")}`);
+  check("[유실물] 절차에 '노선만 입력으로 수행한다' 대신 '노선만 입력한다'로 적는다", by("잃어버린 날").some((x) => x.steps.includes("노선만 입력한다")) && by("지갑과").some((x) => x.steps.includes("지갑 하나를 등록한다")) && !project.tcs.some((x) => /(입력|등록)으로 수행/.test(x.steps)), by("잃어버린 날")[1]?.steps.split("\n")[1]);
   // (유실물 점검 끝)
   const browser = await chromium.launch();
   try {
