@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -580,6 +580,20 @@ function tieBreak(text: string): Situations | undefined {
   return { axis: "경계값", note: "같을 때의 순서", ask: `${keys.join(", ")}까지 모두 같으면`, points: [
     ...keys.map((k, i) => ({ label: i ? `${josa(k, "으로", "로")} 가름` : `${josa(k, "이", "가")} 다름`, value: i ? `${josa(keys.slice(0, i).join(", "), "은", "는")} 같고 ${josa(k, "은", "는")} 다른 둘` : `${josa(k, "은", "는")} 다르고 나머지는 거꾸로인 둘`, applies: true, expected: `${josa(k, "이", "가")} 앞선 쪽이 먼저 나온다` })),
     { label: "모두 같음", value: `${josa(keys.join(", "), "이", "가")} 모두 같은 둘`, applies: true, open: true, expected: "볼 때마다 순서가 바뀌지 않는지, 같은 순위로 치는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "경기 시작 10분 전까지 7명이 모이지 않으면 몰수패로 처리한다": 시각과 인원을 함께 본다 */
+function gatherBy(text: string): Situations | undefined {
+  const m = text.match(/([가-힣 ]{0,14}?)\s*(\d+)\s*(분|시간|일) 전까지\s*(\d+)\s*(명|팀|건|개)[이가]?\s*(모이|차|채워지|신청하|참가하|들어오)지 않으면\s+([^."]+)/);
+  if (!m || Number(m[4]) < 2) return undefined;
+  const [, base, n, unit, need, count, , act] = m;
+  const at = `${base.trim()} ${n}${unit} 전`.trim();
+  return { axis: "경계값", note: `${at} ${need}${count}`, points: [
+    { label: "하나 모자람", value: `${at}에 ${Number(need) - 1}${count}`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
+    { label: "꼭 채움", value: `${at}에 ${need}${count}`, applies: false, expected: `다음이 일어나지 않는다: ${act.trim()}` },
+    { label: "아직 기한 전", value: `${at}이 되기 직전에 ${Number(need) - 1}${count}`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act.trim()}` },
+    { label: "기한 뒤에 채움", value: `${at}이 지난 뒤 ${need}번째가 도착`, applies: true, expected: "이미 처리된 결과를 되돌릴 수 있는지 기록해 PM에게 확인한다" },
   ] };
 }
 

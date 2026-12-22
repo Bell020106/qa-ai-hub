@@ -1005,6 +1005,7 @@ async function football() {
   check("[축구] 이길 때, 비길 때, 질 때를 따로 확인", of(1).length === 3 && want(1, "이기면").includes("3점") && want(1, "비기면").includes("1점") && want(1, "지면").includes("0점"), `${data(1)} | ${want(1, "비기면")}`);
   check("[축구] 승점이 같을 때 다음 기준과, 모두 같을 때를 확인", want(2, "승점은 같고 골득실은 다른").includes("골득실이 앞선") && asked(2).includes("모두 같으면"), `${data(2)} | ${asked(2)}`);
   check("[축구] '경고 2장을 받으면'을 1장과 2장으로 확인", want(3, "경고 1장").includes("아직") && want(3, "경고 2장").includes("나올 수 없다"), data(3));
+  check("[축구] 정한 시각의 인원을 6명과 7명으로 확인", want(4, "10분 전에 6명").includes("몰수패") && want(4, "10분 전에 7명").includes("일어나지 않는다"), data(4));
   // (축구 점검 끝)
 }
 
