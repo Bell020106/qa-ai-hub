@@ -74,6 +74,8 @@ export function readReply(text: string, questions: { id: string; question: strin
       quoted = questions.find((q) => q.id === id)!.question;
       line = line.slice(m[0].length);
     }
+    // "Q-04는 …", "Q4에 대한 답: …", "4번 질문은 …"에서 번호에 딸린 말을 뗀다
+    if (m || several) line = line.replace(/^(?:에 대한 (?:답변?|내용)(?:은|는)?|(?:질문|문의|항목)(?:은|는|(?=\s*[:：])))\s*[:：]?\s*/, "").replace(/^[은는]\s+/, "");
     if (!cur) continue;
     line = norm(line).replace(/^\[먼저\]\s*/, "");
     if (quoted && line.startsWith(norm(quoted))) line = line.slice(norm(quoted).length).trim();
