@@ -1729,6 +1729,7 @@ async function fanClub() {
   check("[팬클럽] 주문 취소를 일부만 취소한 때와 다른 주문으로 확인한다", want("응모권도 사라진다", "하나만 취소").includes("2개가 남는다") && want("응모권도 사라진다", "다른 주문").includes("그대로다") && asked("응모권도 사라진다").includes("이미 쓴"), `${data("응모권도 사라진다")} | ${asked("응모권도 사라진다")}`);
   check("[팬클럽] 새 글 알림을 지운 글, 잇달아 올린 글, 알림을 끈 사람으로 확인한다", want("바로 알림이", "글을 올림").includes("그 글이 열린다") && want("바로 알림이", "끈 사람").includes("오지 않는다") && asked("바로 알림이").includes("한밤중"), `${data("바로 알림이")} | ${asked("바로 알림이")}`);
   check("[팬클럽] 욕설 댓글을 피해서 쓴 말, 겹치는 평범한 말, 고쳐 넣은 때로 확인한다", want("욕설이", "평범한 말").includes("그대로 보인다") && want("욕설이", "올린 뒤 고쳐서").includes("가려져") && asked("욕설이").includes("잘못 가려졌을"), `${data("욕설이")} | ${asked("욕설이")}`);
+  check("[팬클럽] 출석 7일을 하루 빠진 때, 하루에 두 번, 자정 앞뒤로 확인한다", want("7일 이어서", "하루 빠진").includes("받지 않는다") && want("7일 이어서", "두 번").includes("하루로") && want("7일 이어서", "23:59").includes("이틀로") && asked("7일 이어서").includes("8일째"), `${data("7일 이어서")} | ${asked("7일 이어서")}`);
   // (팬클럽 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "PASS" });
