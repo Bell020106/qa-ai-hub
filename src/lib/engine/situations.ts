@@ -1219,6 +1219,13 @@ function untilEvent(text: string): Situations | undefined {
 /** "이미 신청한 날짜와 겹치면 신청할 수 없다" */
 function overlap(text: string): Situations | undefined {
   if (!/(날짜|기간|시간|일정|예약)[^.]*겹치(면|는)/.test(text)) return undefined;
+  // 하루 안의 시각이 겹치는 것은 기간이 아니라 시각으로 적어야 따라 할 수 있다
+  if (/시간(?:에|이|대)/.test(text) && !/날짜|기간/.test(text)) return { axis: "경계값", note: "겹침 · 맞닿음 (이미 10:00~11:00이 있음)", points: [
+    { label: "1분만 겹침", value: "10:59~12:00", applies: true },
+    { label: "안에 들어감", value: "10:15~10:45", applies: true },
+    { label: "똑같은 시간", value: "10:00~11:00", applies: true },
+    { label: "바로 이어짐", value: "11:00~12:00", applies: false },
+  ] };
   return { axis: "경계값", note: "겹침 · 맞닿음", points: [
     { label: "앞부분만 겹침", value: "기존 기간의 첫날에 끝나는 기간", applies: true },
     { label: "안에 들어감", value: "기존 기간 안에 완전히 들어가는 기간", applies: true },
