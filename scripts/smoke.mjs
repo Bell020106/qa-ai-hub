@@ -1950,6 +1950,21 @@ async function skiResort() {
     await tab.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const pace = Math.round((Date.now() - began) / 18);
     check("[스키장] TC가 천 건인 실행에서도 글을 쓸 때 밀리지 않는다", all.tcs.length > 1000 && pace < 400, `TC ${all.tcs.length}건, 글자당 ${pace}ms`);
+    const seek = tab.getByLabel("실행할 TC 찾기");
+    await seek.fill("환불 android");
+    const rows = tab.locator("#record").locator("xpath=..").locator("tbody tr");
+    const hits = await rows.count();
+    await rows.first().click();
+    const first = await tab.locator("#record h3").innerText();
+    await note.fill("");
+    await tab.getByRole("button", { name: "PASS", exact: true }).click();
+    await tab.waitForFunction((t) => document.querySelector("#record h3").innerText !== t, first);
+    const second = await tab.locator("#record h3").innerText();
+    const rest = await tab.getByRole("button", { name: /^남은 .*BLOCKED/ }).innerText();
+    await seek.fill("없는말");
+    const none = await tab.getByText("찾는 TC가 없습니다").isVisible();
+    await seek.fill("");
+    check("[스키장] 긴 실행에서 TC를 찾아, 찾은 것만 이어서 기록한다", hits > 10 && hits < 200 && first.includes("멈추면") && second.includes("멈추면") && rest.includes(`남은 ${hits - 1}건`) && none, `${hits}건, ${second}, ${rest}`);
     // (스키장 화면 끝)
   } finally { await browser.close(); }
 }

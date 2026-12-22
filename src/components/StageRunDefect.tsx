@@ -227,7 +227,11 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   const order = [...run.tcIds].sort((a, b) => rank(a) - rank(b));
   const [only, setOnly] = useState<string | null>(null);
   const [rest, setRest] = useState(false);
-  const shown = order.filter((id) => !only || tcOf(id)?.platform === only);
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (t?: TestCase) => words.every((w) => [t?.id, t?.reqId, t?.platform, t?.type, t?.depth1, t?.depth2, t?.depth3, t?.testData, t?.expected].join(" ").toLowerCase().includes(w));
+  // 찾은 것만 이어서 기록하고 한꺼번에 BLOCKED로 두도록, 목록에 보이는 것을 기준으로 한다
+  const shown = order.filter((id) => (!only || tcOf(id)?.platform === only) && hit(tcOf(id)));
   const nextOf = (done: string[], ids = shown) => ids.find((id) => !done.includes(id)) ?? ids[0];
   // 새로고침해도 적던 TC로 돌아온다. 새로 시작한 실행은 처음부터 보게 실행 번호도 담는다
   const [cur, setCur] = useState(() => { const [, of, id] = window.location.hash.split("/"); return of === run.id && run.tcIds.includes(id) ? id : nextOf(run.results.map((r) => r.tcId)); });
@@ -360,15 +364,20 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
         })}
       </div>}
       <div className="row">
-        <a className="btn sm" title="이 앱이 없는 사람에게 주어 결과를 적어 오게 하는 파일입니다" href={`/api/projects/${projectId}/export?type=run-xlsx&runId=${run.id}${only ? `&ids=${shown.join(",")}` : ""}`}>{only ? `${only} ` : ""}결과 적을 엑셀 받기</a>
+        <a className="btn sm" title="이 앱이 없는 사람에게 주어 결과를 적어 오게 하는 파일입니다" href={`/api/projects/${projectId}/export?type=run-xlsx&runId=${run.id}${only || words.length ? `&ids=${shown.join(",")}` : ""}`}>{words.length ? `찾은 ${shown.length}건 ` : only ? `${only} ` : ""}결과 적을 엑셀 받기</a>
         <input ref={file} type="file" accept=".xlsx,.csv,.tsv,.txt" hidden aria-label="결과를 적은 파일" onChange={(e) => { bring(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn sm" onClick={() => file.current?.click()}>결과 가져오기</button>
       </div>
       {doneIds.length > 0 && left > 0 && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} /> 남은 TC만 보기</label>}
+      {order.length > 20 && <div className="row">
+        <input className="grow" aria-label="실행할 TC 찾기" placeholder="번호·REQ·내용으로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        {q.trim() && <span className="muted small" role="status">{order.length}건 중 {shown.length}건</span>}
+      </div>}
       <div ref={list} className="table-wrap fit" style={{ maxHeight: 520 }}>
         <table>
           <thead><tr><th>TC</th><th>결과</th></tr></thead>
           <tbody>
+            {!shown.length && <tr><td colSpan={2}><div className="empty small">찾는 TC가 없습니다. <button className="btn sm" onClick={() => setQ("")}>전체 보기</button></div></td></tr>}
             {shown.filter((id) => !rest || id === cur || !doneIds.includes(id)).map((id) => {
               const r = resultOf.get(id);
               const t = tcOf(id);
