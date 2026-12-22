@@ -655,6 +655,8 @@ function keepThenDelete(text: string): Situations | undefined {
   const m = text.match(/^(?:([가-힣 ]{2,12}?)(?:하|되)면\s+)?[^."]*?(\d+)\s*(일|개월|년|주)\s*(?:동안|간)\s*(?:보관|보존|저장)(?:한|하고|했다가)\s*(?:뒤에?|후에?|나서)?\s*[^."]*?(?:지운|지워|삭제|파기|폐기)/);
   if (!m) return undefined;
   const [, act, n, unit] = m;
+  // 퇴소·졸업처럼 본인이 지운 것이 아니면 보관하는 동안 볼 수 있는지 알 수 없다
+  if (!/(탈퇴|삭제|해지|지우)/.test(act ?? "")) return undefined;
   const span = `${n}${unit}`;
   return { axis: "경계값", note: `${span} 보관 뒤 삭제`, ask: `${act ? `${act.trim()}한 뒤 ` : ""}보관하는 ${span} 안에 되돌리려고 하면`, points: [
     { label: "보관 끝나기 전", value: `${josa(span, "이", "가")} 되기 하루 전`, applies: false, expected: "다른 사람에게는 보이지 않지만 데이터는 남아 있다" },
