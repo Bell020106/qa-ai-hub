@@ -999,6 +999,34 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function plant() {
+  // ── 공장 설비와 첫 화면 과제 목록 ──
+  const p = await create({ name: "설비 시험", domain: "custom", domainName: "공장 설비", platforms: ["PC앱"], targetUrl: "", spec: "# 설비\n1. 온도가 80도를 넘으면 경보를 울린다.\n2. 경보는 담당자가 확인을 눌러야 꺼진다.\n3. 설비를 정지하려면 두 사람이 승인해야 한다.\n4. 같은 경보가 1분 안에 반복되면 하나로 묶는다.\n5. 점검 중인 설비는 경보를 울리지 않는다.\n6. 하루 생산량을 자정에 집계한다.\n7. 불량률이 3%를 넘으면 라인을 멈춘다.\n8. 비상 정지 버튼은 어느 화면에서나 보인다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  // (설비 점검 끝)
+  for (let i = 1; i <= 6; i++) await create({ name: `설비 목록 ${i}`, domain: "custom", domainName: "", platforms: ["Web"], targetUrl: "", spec: `# 목록\n1. 이름은 ${i + 4}자까지 쓴다.` });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    const rows = page.locator("tbody tr");
+    await page.getByLabel("과제 검색").fill("두 사람이 승인");
+    const seen = await rows.filter({ hasText: "설비 시험" }).getByText("기획서: 설비를 정지하려면 두 사람이 승인해야 한다.").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    const only = await rows.count();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.getByLabel("과제 검색").fill("없는말zq");
+    const none = await page.getByText("맞는 과제가 없습니다").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check("[첫 화면] 이름이 기억나지 않아도 기획서에 쓴 문장으로 과제를 찾는다", seen && only === 1 && none, `${only}개`);
+    await page.getByLabel("과제 검색").fill("");
+    // (설비 화면 끝)
+  } finally {
+    await browser.close();
+  }
+}
+
 async function trip() {
   // ── 여행 일정: 팀에 보내는 결과 리포트 ──
   const p = await create({ name: "여행 시험", domain: "custom", domainName: "여행 일정", platforms: ["Android"], targetUrl: "", spec: "# 여행\n1. 일정을 함께 여행하는 사람과 공유할 수 있다.\n2. 경비를 사람 수로 나누어 정산한다.\n3. 여러 통화로 적은 경비를 원화로 합쳐 보여 준다.\n4. 인터넷이 없어도 저장한 일정을 볼 수 있다.\n5. 항공편이 지연되면 뒤의 일정을 뒤로 미룬다.\n6. 여권 만료일이 6개월 미만이면 경고한다." });
@@ -3179,7 +3207,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

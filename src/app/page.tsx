@@ -112,8 +112,18 @@ export default function Home() {
   const away = rows?.filter((r) => r.archived).length ?? 0;
   const inStore = stored && away > 0; // 마지막 하나를 꺼내면 원래 목록으로 돌아온다
   const words = ((rows?.length ?? 0) > 5 ? q : "").toLowerCase().split(/\s+/).filter(Boolean);
+  // 이름이 기억나지 않아도 기획서에 쓴 문장이나 결함 제목으로 찾는다
+  const asked = words.join(" ");
+  const [lines, setLines] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setLines({});
+    if (asked.length < 2) return;
+    let old = false;
+    const t = setTimeout(() => call<{ id: string; line: string }[]>(`/api/projects?find=${encodeURIComponent(asked)}`).then((r) => { if (!old) setLines(Object.fromEntries(r.map((x) => [x.id, x.line]))); }).catch(() => {}), 200);
+    return () => { old = true; clearTimeout(t); };
+  }, [asked]);
   const shown = (rows ?? [])
-    .filter((r) => r.archived === inStore && words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w)))
+    .filter((r) => r.archived === inStore && (!!lines[r.id] || words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w))))
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name, "ko", { numeric: true }) : sort === "p0" ? b.openP0 - a.openP0 : sort === "defects" ? b.defects - a.defects : 0);
 
   const ai = rows?.reduce((s, r) => s + r.metrics.aiTotal, 0) ?? 0;
@@ -175,7 +185,7 @@ export default function Home() {
             <h2>{inStore ? "보관한 과제" : "과제 목록"}</h2>
             {away > 0 && <button className="btn sm" onClick={() => setStored(!inStore)}>{inStore ? "← 과제 목록으로" : `보관한 과제 ${away}개`}</button>}
             {(rows?.length ?? 0) > 5 && (<>
-              <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·단계로 찾기" value={q} onChange={(e) => find({ q: e.target.value })} />
+              <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·기획서 문장으로 찾기" value={q} onChange={(e) => find({ q: e.target.value })} />
               <select aria-label="정렬" style={{ width: 150 }} value={sort} onChange={(e) => find({ sort: e.target.value })}>
                 <option value="recent">최근 변경순</option>
                 <option value="name">이름순</option>
@@ -203,7 +213,7 @@ export default function Home() {
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.id} className="clickable" onClick={() => router.push(`/projects/${r.id}`)}>
-                      <td><Link href={`/projects/${r.id}`} style={{ color: "inherit" }} onClick={(e) => e.stopPropagation()}><b>{r.name}</b></Link></td>
+                      <td><Link href={`/projects/${r.id}`} style={{ color: "inherit" }} onClick={(e) => e.stopPropagation()}><b>{r.name}</b></Link>{lines[r.id] && <div className="small muted" style={{ maxWidth: 320 }}>{lines[r.id]}</div>}</td>
                       <td className="small nowrap">{r.domain}</td>
                       <td><span className="badge accent">{STAGES[r.stage]}</span></td>
                       <td>{ENGINE[r.engine] ?? r.engine}</td>

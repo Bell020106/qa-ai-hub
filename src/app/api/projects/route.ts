@@ -15,7 +15,21 @@ function lastRunOf({ runs: [r] }: Project) {
   return { status: r.status, manual: r.kind === "manual", at: r.createdAt, done: r.results.length, all: r.tcIds.length, pass: n("PASS"), fail: n("FAIL"), blocked: n("BLOCKED") };
 }
 
-export async function GET() {
+/** 기획서 문장이나 결함 제목에 찾는 말이 모두 든 줄 하나 */
+function lineWith(p: Project, words: string[]) {
+  const has = (s: string) => words.every((w) => s.toLowerCase().includes(w));
+  const line = p.spec.split("\n").map((l) => l.replace(/^[\s#>*\-\d.)]+/, "").trim()).find((l) => l && has(l));
+  if (line) return `기획서: ${line}`;
+  const defect = p.defects.find((d) => has(`${d.id} ${d.jiraKey ?? ""} ${d.title}`));
+  return defect && `결함: ${defect.title}`;
+}
+
+export async function GET(req: Request) {
+  const find = new URL(req.url).searchParams.get("find");
+  if (find !== null) {
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+    return handle(() => (words.length ? listProjects() : []).flatMap((p) => { const line = lineWith(p, words); return line ? [{ id: p.id, line: line.slice(0, 160) }] : []; }));
+  }
   return handle(() =>
     listProjects().map((p) => ({
       id: p.id,
