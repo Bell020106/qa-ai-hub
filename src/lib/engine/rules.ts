@@ -395,7 +395,8 @@ function measureOf(text: string): { name: string; data: string; step: string; ex
   const bounds = extractBounds(text);
   const perf = bounds.find((b) => b.perf);
   if (perf?.promise) return { name: "약속한 기한 확인", data: "서로 다른 때에 접수한 5건 (늦은 밤, 휴일 직전 포함)", step: "접수한 시각과 끝난 시각을 적고 걸린 시간을 구한다", expected: `5건 모두 ${perf.text.replace(/에$/, "")}에 끝난다: ${rule}` };
-  if (perf) return { name: "걸린 시간 측정", data: "같은 동작 10회", step: "시작부터 끝날 때까지 걸린 시간을 10번 잰다", expected: `10번 모두 ${perf.text.replace(/에$/, "")}에 끝난다: ${rule}`, pre: "실제 사용 환경과 비슷한 네트워크와 데이터" };
+  const mean = perf && rule.match(/평균 (\d[\d,.]*\s*(?:ms|밀리초|초|분))/)?.[1];
+  if (perf) return { name: "걸린 시간 측정", data: "같은 동작 10회", step: "시작부터 끝날 때까지 걸린 시간을 10번 잰다", expected: `10번 모두 ${perf.text.replace(/에$/, "")}에 ${mean ? `끝나고, 10번의 평균은 ${mean} 이내이다` : "끝난다"}: ${rule}`, pre: "실제 사용 환경과 비슷한 네트워크와 데이터" };
   if (/(주말|공휴일|휴일)[^.]*(제외|빼고|포함하지)/.test(text) || /영업일/.test(text)) return { name: "휴일이 낀 기간", data: "금요일~월요일, 공휴일이 가운데 낀 기간, 대체공휴일, 해를 넘기는 기간", step: "기간마다 계산된 일수를 달력에서 직접 센 값과 비교한다", expected: `휴일을 뺀 일수와 같다: ${rule}` };
   if (!bounds.length && /(끊겨도|끊기면|끊어져도|끊어지면|오프라인)[^.]*(저장|전송|동기화|이어)/.test(text)) return { name: "끊긴 동안의 기록", data: "연결을 끊고 5건을 처리한 상태", step: "연결을 끊은 채 5건을 처리하고 앱을 껐다 켠 뒤 다시 연결한다", expected: `5건이 빠지거나 겹치지 않고 처리한 순서대로 한 번씩만 전송된다: ${rule}` };
   if ((!bounds.length || /안의 /.test(text)) && /(신청|등록|접수|도착|요청)[한된]? ?순(서|으로)|(가나다|[가-힣]{1,6}(율|수|량|일|점|도|액|가격|거리)) ?순(으로|서로|서대로)|(빠른|이른|늦은|높은|낮은|많은|적은|최근|최신|오래된|가까운|먼저|큰|작은)[가-힣 ]{0,10}?(순으로|순서|순서대로|부터)(?=[\s.]|$)/.test(text)) return { name: "순서 확인", data: "기준값이 서로 다른 3건과 같은 2건", step: "뒤섞어 등록한 뒤 나오는 순서를 적는다", expected: `기준대로 나오고, 값이 같은 2건의 순서도 매번 같다: ${rule}` };
