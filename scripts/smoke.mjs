@@ -1936,6 +1936,7 @@ async function skiResort() {
   check("[스키장] 슬로프 열림과 닫힘을 보는 중에 바뀐 때와 연결이 끊긴 때로 확인한다", want("슬로프마다", "바뀜").includes("닫힘") && want("슬로프마다", "끊김").includes("PM에게") && want("슬로프마다", "흑백").includes("구별") && asked("슬로프마다").includes("몇 분 안에"), `${data("슬로프마다")} | ${asked("슬로프마다")}`);
   check("[스키장] 눈 올 때 10분마다 고치는 정보를 9분, 10분, 그친 뒤로 확인한다", want("눈이 오면", "고친 지 9분").includes("아직") && want("눈이 오면", "고친 지 10분").includes("새로 고쳐진다") && asked("눈이 오면").includes("오지 않을 때"), `${data("눈이 오면")} | ${asked("눈이 오면")}`);
   check("[스키장] 키와 몸무게 추천을 하나만 적은 때, 0cm, 고친 때로 확인한다", want("몸무게", "빈칸").includes("추천하지 않고") && want("몸무게", "0cm, 몸무게").length > 0 && want("몸무게", "180cm로").includes("고친 키") && asked("몸무게").includes("어느 범위"), `${data("몸무게")} | ${asked("몸무게")}`);
+  check("[스키장] 늦은 반납을 제시간, 1시간, 3시간, 10분으로 확인한다", want("늦게 반납", "18:00에 반납").includes("더 받지 않는다") && want("늦게 반납", "19:00").includes("5,000원") && want("늦게 반납", "21:00").includes("15,000원") && asked("늦게 반납").includes("다 채우지"), `${data("늦게 반납")} | ${asked("늦게 반납")}`);
   // (스키장 점검 끝)
   const rules = spec.split("\n").filter((l) => l.startsWith("- "));
   const long = Array.from({ length: 18 }, (_, k) => `## ${k + 1}구역\n${rules.map((l) => l.replace("- ", `- ${k + 1}구역에서 `)).join("\n")}`).join("\n");
