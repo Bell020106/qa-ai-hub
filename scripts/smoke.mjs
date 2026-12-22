@@ -1008,6 +1008,7 @@ async function music() {
   check("[음악] 한 기기만을 두 번째 기기와 꺼진 기기로 확인", want(4, "다른 기기에서 시작").includes("함께 재생되지 않고") && want(4, "전원이 꺼진").includes("막혀 있지 않다") && asked(4).includes("다른 기기"), `${data(4)} | ${asked(4)}`);
   check("[음악] 30일마다 연결을 하루 전과 하루 넘김, 다시 연결로 확인", want(5, "되기 하루 전").includes("다음이 된다") && want(5, "하루 넘김").includes("막히고") && want(5, "다시 인터넷에 연결") !== "없음", data(5));
   check("[음악] 직접 멈춰 둔 음악은 통화가 끝나도 저절로 켜지지 않는지 확인", want(6, "직접 멈춰 둔").includes("저절로") && want(6, "거절하거나").includes("이어진다"), data(6));
+  check("[음악] 이어폰은 선을 뽑을 때와 블루투스가 끊길 때 모두 확인", want(7, "유선").includes("스피커로") && want(7, "블루투스").includes("스피커로") && asked(7).includes("다시 연결하면"), `${data(7)} | ${asked(7)}`);
   // (음악 점검 끝)
 }
 

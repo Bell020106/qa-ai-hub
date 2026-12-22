@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -782,6 +782,18 @@ function phoneCall(text: string): Situations | undefined {
     { label: "전화를 받음", value: `${what} 중에 온 전화를 받고 끊음`, applies: true, expected: back ? `통화 중에는 멈추고, 끝나면 멈춘 자리부터 이어진다` : "통화 중에는 멈춘다" },
     { label: "전화를 받지 않음", value: `${what} 중에 온 전화를 거절하거나 받지 않음`, applies: true, expected: back ? "벨이 그치면 멈춘 자리부터 이어진다" : "벨이 울리는 동안 멈춘다" },
     { label: "멈춰 둔 채 전화", value: `${josa(what, "을", "를")} 직접 멈춰 둔 채 전화를 받고 끊음`, applies: false, expected: "저절로 시작되지 않고 멈춘 채로 있다" },
+  ] };
+}
+
+/** "이어폰을 빼면 재생을 멈춘다" */
+function earphones(text: string): Situations | undefined {
+  const m = text.match(/(이어폰|헤드폰|헤드셋)(?:을|이) (?:빼|뽑으|분리하|분리되|빠지)면\s+([가-힣]+)[을를이가]\s*(?:잠시 |일시 ?)?(?:멈|정지|중지)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, gear, what] = m;
+  return { axis: "경계값", note: `${gear} 분리`, ask: `${josa(gear, "을", "를")} 다시 연결하면 멈췄던 ${josa(what, "은", "는")}`, points: [
+    { label: "선을 뽑음", value: `${what} 중에 유선 ${josa(gear, "을", "를")} 뽑음`, applies: true, expected: "바로 멈추고 스피커로 소리가 나오지 않는다" },
+    { label: "블루투스가 끊김", value: `${what} 중에 블루투스 ${josa(gear, "이", "가")} 꺼지거나 멀어짐`, applies: true, expected: "바로 멈추고 스피커로 소리가 나오지 않는다" },
+    { label: "다시 연결", value: `멈춘 뒤 ${josa(gear, "을", "를")} 다시 연결`, applies: false, open: true, expected: "저절로 이어지는지, 멈춘 채로 있는지 기록해 PM에게 확인한다" },
   ] };
 }
 
