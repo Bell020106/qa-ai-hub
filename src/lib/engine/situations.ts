@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3081,6 +3081,21 @@ function cursorPage(text: string): Situations | undefined {
     { label: "한 건 넘침", value: `전체 ${size + 1}${unit}`, applies: true, expected: `${size}${unit}과 ${key} 값이 나오고, 이어서 요청하면 1${unit}이 나오며 ${key} 값이 없다` },
     { label: "넘기는 사이에 추가됨", value: `첫 페이지를 받은 뒤 새 자료 1${unit}을 더하고 다음 페이지 요청`, applies: true, expected: "이미 받은 자료가 다시 나오거나 빠지지 않는다" },
     { label: "잘못된 값", value: `${key}에 아무 글자나 넣어 요청`, applies: false, open: true, expected: "서버 오류(5xx)가 나지 않는다. 어떤 코드를 응답하는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "limit은 최대 100이며 넘으면 100으로 처리한다" */
+function clampTo(text: string): Situations | undefined {
+  const m = text.match(/^(\w{2,20})[은는]\s최대 (\d[\d,]*)(?:이며|이고),?\s*(?:넘으면|초과하면) (\d[\d,]*)[으]?로 (?:처리|바꾼|바꿔|맞춘)/);
+  if (!m || m[2] !== m[3]) return undefined;
+  const [, name, n] = m;
+  const max = Number(n.replace(/,/g, ""));
+  return { axis: "경계값", note: `${name} 최대 ${n}`, ask: `${josa(name, "이", "가")} 0이거나 음수이면`, points: [
+    { label: "최댓값", value: `${name}=${max}`, applies: true, expected: `오류 없이 ${n}까지 처리한다` },
+    { label: "최댓값을 넘음", value: `${name}=${max + 1}`, applies: true, expected: `오류를 내지 않고 ${n}으로 처리한다` },
+    { label: "아주 큰 값", value: `${name}=999999999999`, applies: true, expected: `서버 오류 없이 ${n}으로 처리한다` },
+    { label: "0과 음수", value: `${name}=0, ${name}=-1`, applies: false, open: true, expected: "서버 오류(5xx)가 나지 않는다. 어떻게 처리하는지 기록해 PM에게 확인한다" },
+    { label: "보내지 않음", value: `${name} 없이 요청`, applies: false, expected: "정해 둔 기본값으로 처리한다" },
   ] };
 }
 
