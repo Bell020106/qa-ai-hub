@@ -495,11 +495,11 @@ function dayWord(text: string): Situations | undefined {
 
 /** "셋째 자녀부터는 무료다" */
 function fromNth(text: string): Situations | undefined {
-  const m = text.match(/(둘째|셋째|넷째|두 번째|세 번째|네 번째) ([가-힣]{1,8}?)부터(?:는)?\s+([^."]+)/);
+  const m = text.match(/(둘째|셋째|넷째|두 번째|세 번째|네 번째)(?: ([가-힣]{1,8}?))?부터(?:는)?\s+([^."]+)/);
   if (!m) return undefined;
   const order = / 번째/.test(m[1]) ? ["첫 번째", "두 번째", "세 번째", "네 번째", "다섯 번째"] : ["첫째", "둘째", "셋째", "넷째", "다섯째"];
   const n = order.indexOf(m[1]);
-  const at = (i: number) => `${order[i]} ${m[2]}`;
+  const at = (i: number) => `${order[i]}${m[2] ? ` ${m[2]}` : ""}`;
   return { axis: "경계값", note: `${at(n)}부터`, points: [
     { label: "바로 앞", value: at(n - 1), applies: false, expected: `아직 다음이 적용되지 않는다: ${m[3].trim()}` },
     { label: "시작", value: at(n), applies: true, expected: `다음이 적용된다: ${m[3].trim()}` },
