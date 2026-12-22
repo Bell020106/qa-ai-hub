@@ -1,3 +1,4 @@
+import { answerGap } from "@/lib/answers";
 import { getProject } from "@/lib/db";
 import { defectMarkdown, jiraPayload } from "@/lib/jira";
 import { reportHtml } from "@/lib/report";
@@ -56,7 +57,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
   if (type === "questions-csv" && p.analysis) {
     const head = ["ID", "우선순위", "분류", "관련 REQ", "기획서 문장", "문의", "근거", "답변", "상태"];
-    const rows = p.analysis.questions.map((q) => [q.id, q.priority, q.category, q.reqRef ?? "", q.basis ?? "", q.question, q.reason, q.answer ?? "", q.status === "open" ? "미답변" : "답변 완료"].map(cell).join(","));
+    const rows = p.analysis.questions.map((q) => [q.id, q.priority, q.category, q.reqRef ?? "", q.basis ?? "", q.question, q.reason, q.answer ?? "", q.status === "open" ? (answerGap(q.question, q.answer) ? "다시 확인" : "미답변") : "답변 완료"].map(cell).join(","));
     return new Response("﻿" + [head.join(","), ...rows].join("\r\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_PM_questions.csv` },
     });

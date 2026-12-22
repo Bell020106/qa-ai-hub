@@ -173,7 +173,31 @@ const decimals = (s: string) => (s.split(".")[1] ?? "").length;
 /** "10원 미만은 절사한다": 조건이 아니라 끝수를 처리하는 방법 */
 export const ROUNDING = /(?:(\d[\d,]*)\s*)?원\s*(?:단위\s*)?미만[을은는의]?\s*[^."]{0,10}?(버린|버리|버림|절사|반올림|올림|올린)/;
 
+export interface RateTable { name: string; unit: string; base: string; rows: { from: number; to: number; result: string }[]; gaps: [number, number][] }
+
+/** "10일 전까지 무료, 9일 전부터 7일 전까지 10%, … 당일 90%": 남은 기간마다 값이 다른 표 */
+export function rateTable(text: string): RateTable | undefined {
+  const RESULT = "(\\d+(?:\\.\\d+)?\\s*%|전액|무료|면제|없음|불가|[\\d,]+\\s*원)";
+  const part = new RegExp(`(?:(\\d+)\\s*(?:일|시간)?\\s*(?:전\\s*)?(?:부터|[~∼～-])\\s*(\\d+)\\s*(일|시간)\\s*전(?:까지)?|(\\d+)\\s*(일|시간)\\s*(?:이상\\s*)?전까지|(당일))(?:에?는|은)?\\s*[:：]?\\s*(?:[가-힣]+(?:의|은|는|을|를)\\s+)?${RESULT}`, "g");
+  const found = [...text.matchAll(part)];
+  const ranged = found.filter((m) => m[1]);
+  const units = new Set(found.map((m) => m[3] ?? m[5]).filter(Boolean));
+  if (!ranged.length || found.length < 2 || units.size !== 1) return undefined;
+  const rows = found.map((m) => ({ from: m[1] ? Number(m[1]) : m[4] ? Infinity : 0, to: Number(m[2] ?? m[4] ?? 0), result: m[7].replace(/\s+/g, "") })).sort((a, b) => b.to - a.to);
+  if (rows.some((r) => r.from < r.to)) return undefined;
+  // "10일 전까지 무료" 말고도 "전까지"만 적은 줄은 바로 윗줄 다음부터다
+  rows.forEach((r, i) => { if (i && r.from === Infinity) r.from = rows[i - 1].to - 1; });
+  const gaps: [number, number][] = [];
+  rows.forEach((r, i) => { const low = rows[i + 1]?.from ?? -1; if (r.to - 1 > low) gaps.push([r.to - 1, low + 1]); });
+  const head = text.slice(0, found[0].index);
+  return {
+    name: head.match(/((?:[가-힣]+\s)?[가-힣]*(?:수수료|위약금|환불액|환불금|환불율|환불|환급|할인율|할인))[은는이가]?/)?.[1] ?? "적용 값",
+    unit: [...units][0]!, base: head.match(/([가-힣]*[^은는이가을를\s\d])\s*$/)?.[1] ?? "", rows, gaps,
+  };
+}
+
 export function extractBounds(text: string): Bound[] {
+  if (rateTable(text)) return [];
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
@@ -301,7 +325,7 @@ export function extractBounds(text: string): Bound[] {
       const cap = calc ? { name: calc[1] ?? "계산한 금액", base: "기준 금액", rate: Number(calc[2]), floor: kind === "min" } : fee ? { name: fee, base: "금액" } : gives ? { name: `${gives}액`, base: (rate && rate[1]) || "금액", ...(rate && { rate: Number(rate[2]) }) } : undefined;
       // "2대까지 재생할 수 있고, 3대째 재생하면 먼저 재생하던 기기가 멈춘다"
       const nth = kind === "max" && !conditional && inclusive ? after.match(new RegExp(`(?:[,，]|고|며)\\s*((\\d+|${COUNT.slice(2).join("|")})\\s*${unit}(?:째|부터|이상)[^.]*)`)) : null;
-      const beyond = nth && (Number(nth[2]) || COUNT.indexOf(nth[2])) === value + 1 ? nth[1].trim() : kind === "max" && !conditional ? after.match(/(?:[,，]|고|며)\s*((?:그 ?)?(?:이후|초과분|초과하면|초과 시|넘으면|그 ?뒤|모두 실패하면|다 실패하면|그래도)[^.]*)/)?.[1] : undefined;
+      const beyond = nth && (Number(nth[2]) || COUNT.indexOf(nth[2])) === value + 1 ? nth[1].trim() : kind === "max" && !conditional ? after.match(/(?:[,，]|고|며)\s*((?:그 ?)?(?:이후|초과분|초과하면|초과 시|넘으면|그 ?뒤|(?:시간이 )?지나면|넘기면|모두 실패하면|다 실패하면|그래도)[^.]*)/)?.[1] : undefined;
       // "스탠다드 2대, 프리미엄 4대까지": 앞에 나열한 값도 같은 조건
       if (unit && /^[가-힣A-Za-z]+\s*$/.test(text.slice(0, m.index).split(/[,，]/).at(-1)!.trim()))
         for (let head = text.slice(0, m.index).replace(/[,，][^,，]*$/, ""), prev; (prev = head.match(new RegExp(`(?:^|\\s)[가-힣A-Za-z]+\\s+(${NUM})\\s*([천만억])?\\s*${unit}$`))); head = head.slice(0, prev.index).replace(/[,，]\s*$/, "")) {

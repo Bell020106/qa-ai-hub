@@ -994,6 +994,25 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function ticket() {
+  // ── 공연 예매: 취소 수수료표, 시작 전 마감, 한 가지 방법으로만 ──
+  const run = async (lines) => {
+    const p = await create({ domain: "booking", targetUrl: "", spec: "# 예매\n" + lines.map((l, i) => `${i + 1}. ${l}`).join("\n") });
+    const { project } = await pipeline(p);
+    return { p, project, at: (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData === v)?.expected ?? "없음", data: (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ") };
+  };
+  const a = await run(["취소 수수료는 공연 10일 전까지 무료, 9일 전부터 7일 전까지 10%, 6일 전부터 1일 전까지 30%이다.", "공연 당일에는 취소할 수 없다.", "예매는 공연 시작 1시간 전에 마감된다.", "휠체어석은 전화로만 예매할 수 있다.", "결제 금액이 0원이면 결제 단계를 건너뛴다.", "대기 순번이 되면 5분 안에 입장해야 하고, 지나면 맨 뒤로 간다."]);
+  check("[공연] 취소 수수료표를 구간마다 확인", a.at(1, "공연 10일 전").includes("무료") && a.at(1, "공연 9일 전").includes("10%로") && a.at(1, "공연 7일 전").includes("10%로") && a.at(1, "공연 6일 전").includes("30%로") && a.at(1, "공연 당일").includes("취소할 수 없다"), a.data(1));
+  check("[공연] 당일 규칙이 따로 있으면 수수료표를 묻지 않는다", !a.project.analysis.questions.some((q) => q.reqRef === "REQ-001"));
+  check("[공연] 시작 1시간 전 마감, 전화로만, 0원", a.at(3, "공연 시작 1시간 1분 전").includes("아직") && a.at(3, "정확히 공연 시작 1시간 전").includes("마감되어") && a.at(4, "전화 말고 다른 방법으로 예매 시도").includes("전화로 예매하라는") && a.at(5, "결제 금액 1원").includes("일어나지 않는다") && a.at(6, "6분").includes("맨 뒤로"), a.data(4));
+  const b = await run(["환불은 7일 전까지 전액, 6~3일 전 50%, 당일 불가이다.", "예약은 3일 전부터 1일 전까지 할 수 있다."]);
+  const asked = b.project.analysis.questions.find((q) => q.reqRef === "REQ-001" && q.category === "경계값")?.question ?? "없음";
+  check("[공연] '6~3일 전' 표기와 표에 빠진 날을 묻는다", b.at(1, "6일 전").includes("50%로") && b.at(1, "당일").includes("되지 않는다") && asked.includes("2일 전부터 1일 전") && b.data(2).includes("3일 전"), asked);
+  await b.p.act("answerQuestions", { answers: [{ qid: b.project.analysis.questions[0].id, answer: "아직 논의 중이에요" }] });
+  const csv = await (await fetch(`${HUB}/api/projects/${b.project.id}/export?type=questions-csv`)).text();
+  check("[공연] 문의표 CSV에도 '다시 확인'으로 나온다", csv.includes("논의 중이에요,다시 확인"));
+}
+
 async function auction() {
   // ── 온라인 경매: 다른 값과의 차이, 마감 직전, 못 미친 목표 ──
   const p = await create({ domain: "commerce", targetUrl: "", spec: "# 경매\n1. 입찰 금액은 현재가보다 1,000원 이상 높아야 한다.\n2. 마감 5분 전에 입찰이 들어오면 마감이 5분 연장된다.\n3. 최저 낙찰가에 도달하지 못하면 유찰된다.\n4. 판매자는 자신의 상품에 입찰할 수 없다." });
@@ -1493,7 +1512,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-for (const r of await Promise.allSettled([auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
+for (const r of await Promise.allSettled([ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
   const start = Date.now();
   await section();
   took.push([section.name, Math.round((Date.now() - start) / 1000)]);

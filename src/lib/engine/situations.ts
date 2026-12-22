@@ -1,4 +1,4 @@
-import { bestOf, extractBounds, ROUNDING } from "./bounds";
+import { bestOf, extractBounds, rateTable, ROUNDING } from "./bounds";
 
 // ─────────────────────────────────────────────────────────────
 // 숫자 경계가 없는 규칙의 시험 상황
@@ -32,7 +32,49 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+}
+
+/** 취소 수수료표: 구간마다 처음과 끝, 표에 없는 날 */
+function rates(text: string): Situations | undefined {
+  const t = rateTable(text);
+  if (!t) return undefined;
+  const at = (n: number) => `${t.base ? `${t.base} ` : ""}${n === 0 && t.unit === "일" ? "당일" : `${n}${t.unit} 전`}`;
+  const says = (r: string) => (/^\d/.test(r) ? `${josa(t.name, "이", "가")} ${josa(r.replace("%", "퍼센트"), "으로", "로").replace("퍼센트", "%")} 계산된다` : r === "불가" ? `${josa(t.name, "이", "가")} 되지 않는다` : `${josa(t.name, "이", "가")} ${r}${/음$/.test(r) ? "이다" : josa(r, "이다", "다").slice(r.length)}`);
+  const points = t.rows.flatMap((r) => (r.from === Infinity ? [r.to + 1, r.to] : r.from === r.to ? [r.to] : [r.from, r.to]).map((n) => ({ label: `${at(n)}: ${r.result}`, value: at(n), applies: true, expected: says(r.result) })));
+  const gaps = t.gaps.map(([a, b]) => (a === b ? at(a) : `${at(a)}부터 ${at(b)}`));
+  return { axis: "경계값", note: `${t.name} 구간 ${t.rows.length}개`, points: [...points, ...gaps.map((g) => ({ label: `${g}: 표에 없음`, value: g, applies: false }))], ...(gaps.length && { ask: `"${t.name}" 표에 ${josa(gaps.join(", "), "이", "가")} 없습니다. 이때는` }) };
+}
+
+/** "예매는 공연 시작 1시간 전에 마감된다" */
+function closing(text: string): Situations | undefined {
+  const m = text.match(/((?:[가-힣]+\s)?(?:시작|출발|개장|개강|마감|진료|입실))\s*(\d+)\s*(분|시간|일)\s*전에\s*(?:자동으로 )?(?:마감|종료|닫|끝)/);
+  if (!m) return undefined;
+  const [, base, n, unit] = m;
+  const step = { 분: "1초", 시간: "1분", 일: "1분" }[unit]!;
+  return { axis: "경계값", note: `${base} ${n}${unit} 전 마감`, points: [
+    { label: "마감 직전", value: `${base} ${n}${unit} ${step} 전`, applies: false, expected: "아직 마감되지 않아 이용할 수 있다" },
+    { label: "마감 시각", value: `정확히 ${base} ${n}${unit} 전`, applies: true, expected: "마감되어 더 진행되지 않는다" },
+    { label: "마감 전에 시작해 마감 뒤에 끝냄", value: `마감 ${step} 전에 화면을 열어 두고 마감 뒤에 확정`, applies: true, expected: "마감되어 더 진행되지 않는다" },
+  ] };
+}
+
+/** "휠체어석은 전화로만 예매할 수 있다" */
+function onlyVia(text: string): Situations | undefined {
+  const m = text.match(/([가-힣A-Za-z]+?)으?로만\s+([가-힣]+)할 수 있/);
+  if (!m || !/^(전화|방문|현장|앱|웹|온라인|오프라인|창구|매장|메일|이메일|우편|카드|현금|포인트|계좌이체|PC|모바일)$/.test(m[1])) return undefined;
+  const via = josa(m[1], "으로", "로").replace(/([ㄹ일])으로$/, "$1로");
+  return { axis: "경계값", note: `${via}만 ${m[2]}`, points: [
+    { label: `${via} ${m[2]}`, value: `${via} ${m[2]}`, applies: true },
+    { label: "다른 방법으로 시도", value: `${m[1]} 말고 다른 방법으로 ${m[2]} 시도`, applies: false, expected: `${m[2]}되지 않고 ${via} ${m[2]}하라는 안내가 보인다` },
+  ] };
+}
+
+/** "결제 금액이 0원이면 결제 단계를 건너뛴다" */
+function zero(text: string): Situations | undefined {
+  const m = text.match(/((?:[가-힣]+\s)?[가-힣]+)[이가]\s*0\s*(원|개|건|점|명|매|회|장)(?:이면|일 때|이 되면|인 경우)/);
+  if (!m) return undefined;
+  return { axis: "경계값", note: `${m[1]} 0${m[2]}`, points: [{ label: `0${m[2]}`, value: `${m[1]} 0${m[2]}`, applies: true }, { label: `1${m[2]}`, value: `${m[1]} 1${m[2]}`, applies: false }] };
 }
 
 /** "사용량이 80%와 100%에 도달하면 문자를 보낸다": 닿을 때마다 한 번씩 */

@@ -1,4 +1,4 @@
-import { boundPoints, extractBounds, isFork, isNegative, openLimits, outsideOf } from "./bounds";
+import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, outsideOf } from "./bounds";
 import { answerGap, bareAnswer, withoutYes } from "../answers";
 import { parseSpec, plain } from "./parse";
 import { MASKED, josa, situationsOf } from "./situations";
@@ -58,7 +58,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const promise = bounds.find((b) => b.promise);
     if (promise) push({ priority: "P1", category: "정의 누락", reqRef: ref, question: `"${promise.text.replace(/에$/, "")}"를 지키지 못하면 고객에게 무엇을 안내하거나 보상하나요?`, reason: "지키기로 한 기한만 있고, 늦었을 때의 안내·보상·담당자 알림이 없습니다." });
     const ask = situationsOf(r)?.ask;
-    if (ask && !/"/.test(r)) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`, reason: "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." });
+    if (ask && !/"/.test(r) && !(rateTable(r) && siblingRule(reqs, i))) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`, reason: "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." });
     // "131m마다 100원씩": 단위를 다 채우지 못했을 때
     const per = r.match(/(\d[\d,.]*\s*(?:km|m|kg|g|분|초|시간|일|MB|GB|kWh))\s*(?:마다|당)\s*([\d,]+\s*원)/);
     if (per) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${josa(per[1], /[A-Za-z]$/.test(per[1]) ? "를" : "을", "를")} 다 채우지 못했을 때도 ${per[2]}을 더하나요?`, reason: "올림인지 버림인지에 따라 금액이 달라지는데 기획서에 없습니다." });
@@ -195,6 +195,9 @@ function comparePolicy(reqs: string[], policy: string) {
 
 /** 바로 다음 요구사항이 한도를 넘었을 때의 동작이면 그 동작 ("최대 500자" 다음의 "500자를 넘으면 입력이 막힌다" → "입력이 막힌다") */
 function siblingRule(reqs: string[], i: number) {
+  // 취소 수수료표에 당일이 없고, "공연 당일에는 취소할 수 없다"가 따로 있을 때
+  const table = rateTable(reqs[i]);
+  if (table) return table.gaps.length === 1 && table.gaps[0][0] === 0 ? reqs.find((r, j) => j !== i && /당일/.test(r))?.replace(/\.$/, "") : undefined;
   const next = reqs[i + 1] ?? "";
   const limits = openLimits(extractBounds(reqs[i]));
   const over = extractBounds(next).find((b) => b.conditional && limits.some((l) => isFork(b, l) || isFork(l, b)));
