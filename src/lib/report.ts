@@ -54,6 +54,9 @@ export function reportHtml(p: Project, run: Run) {
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
   const devices = [...new Set(run.results.flatMap((r) => (r.device ? [r.device] : [])))];
   const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${worst ? ` 이 가운데 ${worst}건은 가장 급한(Critical) 결함입니다.` : ""}${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
+  // 같은 이유로 못 한 TC를 묶어, 무엇이 풀리면 되는지 알린다
+  const stuck = new Map<string, string[]>();
+  for (const r of run.results.filter((x) => final(x) === "BLOCKED")) stuck.set(r.message.trim(), [...(stuck.get(r.message.trim()) ?? []), r.tcId]);
   const rank = (id: string) => ["FAIL", "BLOCKED", undefined, "PASS"].indexOf(final(run.results.find((r) => r.tcId === id)));
   const sorted = [...run.tcIds].sort((a, b) => rank(a) - rank(b));
   const RISK: Record<string, string> = { R1: "높음", R2: "보통", R3: "낮음", R4: "아주 낮음" };
@@ -74,6 +77,7 @@ ${run.status === "running" || run.status === "queued" ? `<p class="now">아직 �
 ${diff.compared ? `<p>지난 결과와 비교: 새로 실패 ${esc(diff.broken.join(", ") || "없음")} · 고쳐짐 ${esc(diff.fixed.join(", ") || "없음")} · 계속 실패 ${esc(diff.still.join(", ") || "없음")}</p>` : ""}
 ${platforms.length > 1 ? `<h2>플랫폼별 결과</h2><table><tr><th>플랫폼</th><th>통과</th><th>실패</th><th>확인 불가</th><th>미실행</th></tr>${platforms.map((f) => { const ids = run.tcIds.filter((id) => tcOf(id)?.platform === f); const n = (s?: string) => ids.filter((id) => final(run.results.find((r) => r.tcId === id)) === s).length; return `<tr><td>${esc(f)}</td><td>${n("PASS")}</td><td>${n("FAIL")}</td><td>${n("BLOCKED")}</td><td>${n(undefined)}</td></tr>`; }).join("")}</table>` : ""}
 ${defects.length ? `<h2>결함</h2>${defects.map((d) => `<article id="${esc(d.id)}"><h3>${esc(d.title)}</h3><div class="m">${esc(d.severity)} · ${esc(d.reqId)} · ${esc(d.tcId)} · ${esc(d.environment)}${(d.seen ?? 1) > 1 ? ` · ${d.seen}회 재현` : ""}${d.reopenedRunId ? " · 해결 뒤 다시 발생" : ""}${d.status === "resolved" ? " · 해결됨" : ""}${d.jiraKey ? ` · ${esc(d.jiraKey)}` : ""}</div><dl>${d.precondition.trim() ? `<dt>사전 조건</dt><dd>${esc(d.precondition)}</dd>` : ""}<dt>재현 절차</dt><dd><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></dd><dt>기대 결과</dt><dd>${esc(d.expected)}</dd><dt>실제 결과</dt><dd>${esc(d.actual)}</dd></dl>${image(d.screenshot)}</article>`).join("")}` : ""}
+${stuck.size ? `<h2>확인하지 못한 이유</h2><ul>${[...stuck].sort((a, b) => b[1].length - a[1].length).map(([why, ids]) => `<li>${esc(why || "적지 않음")}<div class="m">${ids.length}건 · ${esc(ids.slice(0, 8).join(", "))}${ids.length > 8 ? ` 외 ${ids.length - 8}건` : ""}</div></li>`).join("")}</ul>` : ""}
 ${openQ.length ? `<h2>답변을 기다리는 P0 문의</h2><ul>${openQ.map((q) => `<li>${esc(q.question)}${q.basis ? `<div class="m">${esc(q.basis)}</div>` : ""}</li>`).join("")}</ul>` : ""}
 ${active.length ? `<h2>요구사항별 결과</h2><table class="t"><tr><th>REQ</th><th>요구사항</th><th>리스크</th><th>결과</th></tr>${active.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.description.replace(/\.$/, ""))}</td><td>${RISK[r.risk]}</td><td class="${statusOf(r.id).key}">${statusOf(r.id).label}</td></tr>`).join("")}</table>` : ""}
 ${skipped.length ? `<h2>이번에 확인하지 않은 요구사항</h2><table class="t"><tr><th>REQ</th><th>요구사항</th><th>범위</th><th>이유</th></tr>${skipped.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.description.replace(/\.$/, ""))}</td><td>${esc(r.scope)}</td><td>${esc(r.why ?? "적지 않음")}</td></tr>`).join("")}</table>` : ""}
