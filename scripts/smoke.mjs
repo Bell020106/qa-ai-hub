@@ -2107,6 +2107,7 @@ async function karaoke() {
   check("[노래방] 공유 링크를 지운 뒤, 주소를 고친 때, 두 번 공유한 때로 확인한다", want("공유하면", "지운 뒤").includes("열리지 않고") && want("공유하면", "끝 글자").includes("다른 사람의") && asked("공유하면").includes("다시 막을"), `${data("공유하면")} | ${asked("공유하면")}`);
   check("[노래방] 직원 부르기를 여러 번 누른 때, 오지 않은 때, 취소한 때로 확인한다", want("고장 나면", "5번").includes("한 번만") && want("고장 나면", "오지 않음").includes("PM에게") && want("고장 나면", "취소").includes("직원에게도") && asked("고장 나면").includes("없는 시간"), `${data("고장 나면")} | ${asked("고장 나면")}`);
   check("[노래방] 멈춘 기계의 곡 수를 도중, 시작 전, 두 번 멈춘 때로 확인한다", want("기계가 멈추면", "시작하기 전에").includes("3개를 모두") && want("기계가 멈추면", "또 멈춤").includes("두 번 돌려주지") && asked("기계가 멈추면").includes("도중"), `${data("기계가 멈추면")} | ${asked("기계가 멈추면")}`);
+  check("[노래방] 돈을 먹은 신고를 기록이 없는 때와 두 번 신고한 때로 확인한다", want("돈을 먹으면", "기록이 있고").includes("1,000원을 돌려받는다") && want("돈을 먹으면", "두 번 신고").includes("한 번만") && asked("돈을 먹으면").includes("며칠 안에"), `${data("돈을 먹으면")} | ${asked("돈을 먹으면")}`);
   // (노래방 점검 끝)
   const first = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
