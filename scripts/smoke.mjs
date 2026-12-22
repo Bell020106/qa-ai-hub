@@ -42,9 +42,13 @@ const pipeline = async (p) => {
   const v = (await p.act("generateTcs", { force: true })).project;
   const vague = v.tcGate.checks.find((c) => c.name.startsWith("추상적"));
   if (!vague.passed) blurry.push(`${v.name}: ${vague.detail}`);
+  // "추억함으에"처럼 조사가 두 번 붙은 글
+  const said = [...v.tcs.map((x) => `${x.depth3} | ${x.testData} | ${x.expected}`), ...v.analysis.questions.map((q) => q.question)];
+  for (const t of said) if (/[가-힣]으(?:가|이|을|를|은|는|에|에서|의)(?![가-힣])/.test(t)) clumsy.push(`${v.name}: ${t.slice(0, 80)}`);
   return { design: d, project: v };
 };
 const blurry = [];
+const clumsy = [];
 
 // 구간끼리 서로 의존하지 않으므로 동시에 돌린다 (브라우저 실행은 워커가 차례로 처리)
 async function samples() {
@@ -4052,6 +4056,7 @@ for (const r of await Promise.allSettled([...sections.filter((f) => SLOW.include
   }
 }
 check("[전체] 스스로 만든 TC가 추상 표현 검사에 걸리지 않는다", !blurry.length, blurry.join(" | ") || "모든 과제");
+check("[전체] 만든 TC와 문의에 깨진 조사가 없다", !clumsy.length, clumsy.slice(0, 5).join(" | ") || "모든 과제");
 for (const id of created) await api(`/api/projects/${id}`, undefined, "DELETE").catch(() => {});
 console.log("오래 걸린 부분:", took.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, t]) => `${n} ${t}초`).join(", "));
 console.log(failed ? `\n실패 ${failed}건` : "\n모두 통과");
