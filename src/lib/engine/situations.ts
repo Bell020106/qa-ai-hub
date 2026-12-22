@@ -2981,7 +2981,7 @@ function priceRow(text: string): Situations | undefined {
     ...cols.map((c) => ({ label: c![1], value: `${name}, ${c![1]}`, applies: true, expected: `요금이 ${c![2]}으로 나오고, 결제 금액도 같다` })),
     ...(week ? [
       { label: "금요일", value: `${name}, 금요일`, applies: true, open: true, expected: "어느 요금인지 기록해 PM에게 확인한다" },
-      { label: "주중과 주말에 걸침", value: `${name}, 일요일부터 2박`, applies: true, open: true, expected: "날마다 그날의 요금을 더하는지, 시작한 날의 요금을 모두 적용하는지 기록해 PM에게 확인한다" },
+      { label: "주중과 주말에 걸침", value: /박|객실|숙|방$|룸|캠핑|펜션|텐트/.test(text) ? `${name}, 일요일부터 2박` : `${name}, 금요일 밤에 시작해 토요일에 끝남`, applies: true, open: true, expected: "날마다 그날의 요금을 더하는지, 시작한 날의 요금을 모두 적용하는지 기록해 PM에게 확인한다" },
     ] : []),
   ] };
 }
