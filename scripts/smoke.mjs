@@ -1011,6 +1011,7 @@ async function runner() {
   check("[달리기] 분과 초를 5분 59.6초와 기록이 0일 때로 확인", want(5, "59.6초").startsWith("5분 60초가 아니라") && want(5, "아직 0").includes("NaN") && want(5, "6분 5초").includes("50초로 읽히지"), data(5));
   check("[달리기] 7일 연속을 하루 빠진 때, 하루에 두 번, 자정을 넘긴 때로 확인", want(6, "6일 연속").startsWith("아직") && want(6, "하루 쉰 뒤").includes("연속이 아니므로") && want(6, "두 번 함").startsWith("하루로") && want(6, "23:50에").includes("이틀로"), data(6));
   check("[달리기] 1km마다를 999m, 2km, 멈췄다 이은 때로 확인", want(7, "999m").startsWith("아직") && want(7, "2km").includes("모두 두 번") && want(7, "이어서 1km").includes("버리지 않는다"), data(7));
+  check("[달리기] 두 기기에 겹친 운동을 어긋난 때, 늦게 온 때, 지운 때로 확인", want(8, "시작과 끝이").includes("한 번만") && want(8, "30초").includes("PM에게") && want(8, "하루 뒤").includes("하나만") && want(8, "다시 연결").includes("되살아나지"), data(8));
   // (달리기 점검 끝)
 }
 
