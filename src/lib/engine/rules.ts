@@ -11,7 +11,7 @@ import type { Analysis, Budget, MatrixRow, Platform, Question, Requirement, Test
 // LLM만큼 똑똑하지는 않지만 '항상 같은 결과'를 내는 기준선 역할을 한다.
 // ─────────────────────────────────────────────────────────────
 
-const VAGUE = ["적절히", "적절한", "적당히", "추후", "TBD", "미정", "필요시", "필요 시", "빠르게", "일부", "협의", "검토 예정", "가능하면", "기타"];
+const VAGUE = ["적절히", "적절한", "적당히", "추후", "나중에 정한", "나중에 정할", "나중에 결정", "TBD", "미정", "필요시", "필요 시", "빠르게", "일부", "협의", "검토 예정", "가능하면", "기타"];
 // '학생 등'처럼 열거를 흐리는 '등'만 찾는다 ('등록'·'1등'은 제외)
 const ETC = /[가-힣A-Za-z)]\s+등(?=[을를이의은는에과]|\s|[,.)]|$)/;
 /** 물음의 끝을 앞말에 맞춘다. "돌아오는지에 따라 어떻게 동작하고 …"는 무엇을 답할지 알 수 없다 */
@@ -55,7 +55,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const ref = `REQ-${String(i + 1).padStart(3, "0")}`;
     const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : noChoice(r).includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
     if (ETC.test(r)) vague.push("등");
-    if (vague.some((w) => ["추후", "TBD", "미정", "협의", "검토 예정"].includes(w))) {
+    if (vague.some((w) => ["추후", "나중에 정한", "나중에 정할", "나중에 결정", "TBD", "미정", "협의", "검토 예정"].includes(w))) {
       push({ priority: "P0", category: "정의 누락", reqRef: ref, question: `"${titleOf(r)}"의 미정 부분을 정의해 주세요.`, reason: `'${vague.join("', '")}' 표현이 있어 기대 결과를 확정할 수 없습니다.` });
     } else if (vague.length) {
       push({ priority: "P1", category: "모호한 표현", reqRef: ref, question: `"${titleOf(r)}"에서 '${vague[0]}'의 구체 기준은 무엇인가요?`, reason: "검증 가능한 기준(수치·조건·문구)이 없으면 PASS/FAIL을 판정할 수 없습니다." });
@@ -490,7 +490,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       id: `REQ-${String(i + 1).padStart(3, "0")}`,
       title: titleOf(text),
       description: text,
-      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|미정|TBD)/.test(noChoice(text)) ? "보류" : "진행",
+      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|나중에 (?:정한|정할|결정)|미정|TBD)/.test(noChoice(text)) ? "보류" : "진행",
       conditions: bounds.length ? [...new Set(bounds.map((b) => b.text))] : [situationsOf(text)?.note ?? "기본 조건"],
       expected: quoted && !isResponse(text) ? `"${quoted[1]}" 문구가 노출된다${also ? `. 그리고 ${also}` : ""}` : text.replace(/\.$/, ""),
       risk: riskOf(text, dom),
