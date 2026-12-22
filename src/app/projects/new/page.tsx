@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import TopBar from "@/components/TopBar";
 import FileLoad from "@/components/FileLoad";
 import DomainFields from "@/components/DomainFields";
 import { call } from "@/components/api";
 import { CUSTOM_DOMAIN, DOMAINS, suggestDomain } from "@/lib/domains";
+import { parseSpec } from "@/lib/engine/parse";
 import { PLATFORMS } from "@/lib/types";
 
 const EMPTY = { name: "", spec: "", policy: "", targetUrl: "", screenMap: "", domainName: "", riskWords: "" };
@@ -52,6 +53,10 @@ export default function NewProject() {
     setRestored(false);
   };
 
+  // 등록하기 전에 기획서를 어떻게 나눠 읽는지 보여 준다. 긴 글을 쓰는 동안 입력이 밀리지 않게 한 박자 늦춘다
+  const later = useDeferredValue(f.spec);
+  const read = useMemo(() => (later.trim() ? parseSpec(later) : null), [later]);
+
   // 직접 고르기 전에는 기획서 내용으로 분야를 추천한다
   const suggested = suggestDomain(f.spec);
   const domain = picked ?? suggested ?? "general";
@@ -87,6 +92,14 @@ export default function NewProject() {
             기획서 <span className="hint">요구사항을 번호나 글머리표로 나눠 두면 분석이 정확해집니다. Markdown·노션 복사 모두 가능.</span>
             <textarea rows={14} value={f.spec} onChange={set("spec")} placeholder={"# 기능명\n1. ...해야 한다\n2. ...이면 \"문구\"를 노출한다"} />
           </label>
+          {read && (read.reqs.length ? (
+            <details className="callout small" aria-label="읽은 요구사항">
+              <summary>요구사항 <b>{read.reqs.length}개</b>로 읽었습니다{read.open.length > 0 && `. 정해지지 않은 내용 ${read.open.length}개는 PM 문의로 올립니다`}. 눌러서 확인하세요.</summary>
+              <ol style={{ margin: "8px 0 0", paddingLeft: 22, maxHeight: 260, overflow: "auto" }}>{read.reqs.map((t, i) => <li key={i}>{t}</li>)}</ol>
+              {read.open.length > 0 && <><b style={{ display: "block", marginTop: 8 }}>PM 문의로 올릴 내용</b><ul style={{ margin: "4px 0 0", paddingLeft: 22 }}>{read.open.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
+              <div className="muted" style={{ marginTop: 8 }}>합쳐졌거나 빠진 문장이 있으면 줄을 나누고 앞에 번호나 -를 붙여 주세요.</div>
+            </details>
+          ) : <div className="callout warn small">요구사항으로 읽을 문장을 찾지 못했습니다. 한 줄에 하나씩 &quot;…한다&quot;로 끝나게 적고 앞에 번호나 -를 붙여 주세요.</div>)}
           <DomainFields
             value={{ domain, domainName: f.domainName, riskWords: f.riskWords }}
             onChange={(v) => { setPicked(v.domain); setF({ ...f, domainName: v.domainName, riskWords: v.riskWords }); }}

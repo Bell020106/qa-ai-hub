@@ -1013,6 +1013,24 @@ async function translate() {
   check("[번역] 읽어 주기를 다시 누를 때, 내용이 바뀔 때, 화면을 나갈 때로 확인", want(6, "다시 누름").includes("겹치지는") && want(6, "바뀜").includes("계속 읽지") && want(6, "나감").includes("멈춘다"), data(6));
   check("[번역] 그대로 두는 이름을 문장 속, 보통 말과 같을 때, 여러 번 나올 때로 확인", want(7, "문장 가운데").includes("한 글자도") && want(7, "Apple").includes("PM에게") && want(7, "세 번 나오는").includes("모두 그대로"), data(7));
   check("[번역] 켜고 끄기를 앱을 다시 켠 뒤와 빠르게 여러 번 누를 때로 확인", want(8, "완전히 끄고").includes("남아 있다") && want(8, "다섯 번").includes("실제 동작이 같다") && want(8, "끔").includes("적용되지 않는다"), data(8));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    const box = page.getByLabel(/^기획서 요구사항/);
+    await box.fill("번역 앱 v2");
+    const none = await page.getByText("요구사항으로 읽을 문장을 찾지 못했습니다").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    await box.fill(`${spec}\n\n## 미결 사항\n- 유료 회원의 글자 수를 늘릴지 논의 필요`);
+    const heard = page.locator("details").filter({ hasText: "로 읽었습니다" });
+    await heard.locator("summary").click();
+    const list = await heard.innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    check("[등록] 등록하기 전에 요구사항을 어떻게 나눠 읽는지 보여 준다", none && (await heard.locator("ol li").count()) === project.design.requirements.length && list.includes("PM 문의로 올릴 내용") && list.includes("늘릴지"), list.split("\n")[0]);
+    // (번역 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (번역 점검 끝)
 }
 
