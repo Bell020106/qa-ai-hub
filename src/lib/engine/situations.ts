@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -834,6 +834,18 @@ function dDay(text: string): Situations | undefined {
     { label: "당일", value: `${day} 당일`, applies: true, expected: "오늘이라고 나온다(D-DAY). 하루 남았거나 지났다고 나오지 않는다" },
     { label: "지난 뒤", value: `${day} 다음 날`, applies: false, open: true, expected: "음수나 깨진 값이 나오지 않는다. 무엇이 나오는지 기록해 PM에게 확인한다" },
     { label: "자정을 넘김", value: "화면을 켜 둔 채 밤 12시가 지남", applies: true, expected: "다시 들어오면 하루 줄어 있다" },
+  ] };
+}
+
+/** "복사 버튼을 누르면 계좌번호가 복사된다" */
+function copied(text: string): Situations | undefined {
+  const m = text.match(/(?:누르|탭하|클릭하|선택하)면\s+([가-힣]+(?: [가-힣]+)?)[이가]\s*(?:자동으로 )?복사된다/) ?? text.match(/([가-힣]+(?: 번호| 주소| 링크)?)[을를]\s*(?:한 번에 )?복사할 수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1].trim();
+  return { axis: "경계값", note: `${what} 복사`, points: [
+    { label: "다른 앱에 붙여 넣기", value: `${what} 복사 뒤 다른 앱에 붙여 넣기`, applies: true, expected: `화면에 나온 ${what}${"과와".includes(josa(what, "과", "와").slice(-1)) ? josa(what, "과", "와").slice(-1) : "와"} 한 글자도 다르지 않다. 앞뒤에 빈칸이 붙지 않는다` },
+    { label: "복사했다는 안내", value: `${what} 복사 버튼 누름`, applies: true, expected: "복사됐다는 것을 바로 알 수 있다" },
+    { label: "여러 개일 때", value: `${josa(what, "이", "가")} 여러 개일 때 두 번째 것 복사`, applies: true, expected: "두 번째 것이 복사된다" },
   ] };
 }
 
