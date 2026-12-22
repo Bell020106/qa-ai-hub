@@ -2612,7 +2612,7 @@ async function rental() {
   await p.act("updateDefect", { defectId: wrong.id, patch: { status: "dismissed" } });
   const file = async (type) => (await fetch(`${HUB}/api/projects/${p.id}/export?type=${type}&runId=${one}`)).text();
   const html = await file("report-html");
-  const articles = html.split("<article>").slice(1);
+  const articles = html.split("<article ").slice(1);
   check("[렌터카] 지난 실행의 리포트에도 그때의 결함이 남는다", articles.length === 1 && articles[0].includes("첫 실행") && !articles[0].split("실제 결과")[1].includes("둘째 실행"), `결함 ${articles.length}건`);
   check("[렌터카] 기각한 실패를 따로 알린다", html.includes("실패 1건을 고쳐야") && html.includes("기각했습니다: TC-002"));
   await round([["TC-001", "<b>오류</b>\n둘째 줄"]]);

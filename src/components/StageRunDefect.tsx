@@ -140,7 +140,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
             {run.kind !== "manual" && (run.status === "queued" || run.status === "running") && <button className="btn sm danger" disabled={!!busy} onClick={() => confirm(`실행을 중단할까요? ${run.results.length ? `끝난 ${run.results.length}건의 결과는 남습니다.` : ""}`) && act({ type: "cancelRun", runId: run.id }, "실행을 중단했습니다")}>■ 실행 중단</button>}
             {run.workerId && <span className="muted small">워커 {run.workerId}</span>}
           </div>
-          <RunComment key={run.id} run={run} onDirty={setTalking} act={act} busy={busy} />
+          <RunComment key={`say-${run.id}`} run={run} onDirty={setTalking} act={act} busy={busy} />
           {run.status === "queued" && <WorkerWait env={view.env} />}
           <RunSummary results={run.results} total={run.tcIds.length} status={run.status} error={run.error} startedAt={run.startedAt} finishedAt={run.finishedAt} />
           {run.tcVersion !== p.tcVersion && <div className="callout small">TC를 다시 만들기 전의 실행 기록입니다. 지금 TC와 번호가 같아도 내용이 다를 수 있습니다.</div>}
