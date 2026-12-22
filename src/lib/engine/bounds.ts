@@ -102,6 +102,10 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   [new RegExp(`(?<=(?:한도|상한)[은는]\\s)${VALUE}(?=이다|입니다|이며|이고)`, "g"), "max", true],
   // "목표를 100% 채우면"
   [new RegExp(`(${NUM})\\s*()(%|퍼센트)[을를]?\\s*(?:다\\s*)?채우면`, "g"), "min", true],
+  // "20kg을 넘는 짐은", "2km를 벗어나면"
+  [new RegExp(`${VALUE}\\s*(?:[을를이가]?\\s*넘는|[을를]\\s*벗어나면)`, "g"), "min", false],
+  // "8시간을 넘겨 일할 수 없다"
+  [new RegExp(`${VALUE}\\s*[을를]?\\s*넘겨(?:서)?(?=[^.,]*(?:수 없|못한다|않는다))`, "g"), "max", true],
   // "30분 넘게 늦으면"
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘게`, "g"), "min", false],
   // "500자를 넘으면", "3장을 넘지 않아야"
@@ -346,7 +350,7 @@ export function extractBounds(text: string): Bound[] {
       const part = !grain && unit === "시간" ? text.match(/(\d+)\s*분\s*단위로\s*(?:예약|신청|선택|고르|고른|입력|설정|조절|대여|빌)/) : null;
       const step = part ? Number(part[1]) / 60 : grain ? Number(grain[1].replace(/,/g, "")) * (grain[2] ? SCALE[grain[2]] : 1) : 10 ** -decimals(num);
       const after = text.slice(m.index + whole.length);
-      const conditional = /(면|지나서|지난|경과한|후에?|뒤에?)$/.test(whole) || isCondition(after);
+      const conditional = /(면|넘는|지나서|지난|경과한|후에?|뒤에?)$/.test(whole) || isCondition(after);
       // "최근 90일까지 보관한다"도 기간이다
       const duration = /(동안|(?<!시)간)$/.test(whole) || (kind === "max" && /^[\d,.]+\s*(개월|일|주|년)$/.test(whole)) || (kind === "max" && /^(일|주|개월|년)$/.test(unit) && /^[을를]?\s*(보관|보존|유지|저장)/.test(after));
       // "10분 안에 결제하지 않으면" = 10분을 넘기면, "5분 동안 입력이 없으면" = 5분 이상이면

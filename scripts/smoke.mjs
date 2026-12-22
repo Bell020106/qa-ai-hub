@@ -1004,7 +1004,7 @@ async function reading() {
   const p = await create({ name: "용돈 시험", domain: "custom", domainName: "용돈 카드", platforms: ["Android"], targetUrl: "", spec: "# 용돈\n1. 밤 10시부터 다음 날 오전 7시까지는 결제할 수 없다.\n2. 한 번에 1만원을 초과하는 결제는 부모가 승인한다.\n3. 10MB를 초과하는 파일은 올릴 수 없다.\n4. 만 7세부터 만 18세까지 만들 수 있다.\n5. 잔액이 5천원보다 적으면 부모에게 알린다.\n6. 파일은 10MB보다 작아야 한다.\n7. 점수가 60점이 안 되면 다시 본다.\n8. 한 달에 두 번까지만 환불할 수 있다.\n9. 하루 사용 한도는 3만원이다.\n10. 영하 10도 아래로 내려가면 경고한다.\n11. 저금 목표를 100% 채우면 배지를 준다.\n12. 1분 넘게 응답이 없으면 연결을 끊는다." });
   const { project } = await pipeline(p);
   const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`);
-  const yes = (t) => !/해당하지 않|벗어나|일어나지 않/.test(t.expected);
+  const yes = (t) => !/해당하지 않|벗어나 허용|일어나지 않/.test(t.expected);
   /** 값마다 조건에 드는지: "9명x 10명o" */
   const data = (n) => of(n).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
   check("[읽기] 막힌 시간을 허용하는 시간으로 뒤집지 않는다", data(1) === "21:59x 22:00o 22:01o 06:59o 07:00o 07:01x" && of(1).every((t) => !t.expected.startsWith("허용")), data(1));
@@ -1022,6 +1022,7 @@ async function reading() {
   const more = (n) => tcs2.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
   check("[읽기] '이후 이용할 수 없다', '두 개 이상 고를 수 없다'를 허용으로 뒤집지 않는다", more(1) === "00:59x 01:00o 01:01o 04:59o 05:00o 05:01x" && more(2) === "21:59x 22:00o 22:01o" && more(3) === "1개x 2개o 3개o" && !tcs2.some((t) => /^REQ-00[123]$/.test(t.reqId) && t.expected.startsWith("허용")), [1,2,3].map(more).join(" / "));
   check("[읽기] '결제할 때는', '쉬면', '아기는 무료다'를 막는 조건으로 읽지 않는다", more(4) === "49,999원x 50,000원o 50,001원o" && more(5) === "1주x 2주o 3주o" && more(6) === "11개월o 12개월o 13개월x" && !tcs2.some((t) => /^REQ-00[456]$/.test(t.reqId) && t.expected.includes("허용되지 않고")), [4,5,6].map(more).join(" / "));
+  check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간o 8시간o 9시간x", [7,13,8].map(more).join(" / "));
   // (읽기 2차 끝)
 }
 
