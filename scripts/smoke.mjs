@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function calendar() {
+  // ── 캘린더와 수동 실행 증적 ──
+  const p = await create({ name: "캘린더 시험", domain: "custom", domainName: "캘린더", platforms: ["Android"], targetUrl: "", spec: "# 캘린더\n1. 초대받은 사람은 수락, 거절, 미정 중 하나로 답한다.\n2. 일정은 매주, 매월, 매년 반복할 수 있다.\n3. 매월 31일에 반복하는 일정은 31일이 없는 달에는 마지막 날에 표시한다.\n4. 종료 시각은 시작 시각보다 늦어야 한다.\n5. 같은 시간에 일정이 겹치면 나란히 표시한다.\n6. 반복 일정을 지울 때 이 일정만 지울지 앞으로의 일정도 지울지 고른다.\n7. 일정을 끌어서 다른 날로 옮길 수 있다.\n8. 음력 생일을 등록하면 해마다 양력 날짜로 바꿔 표시한다.\n9. 알림 소리는 미정이다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[캘린더] 답으로 고르는 '미정'은 정하지 않은 것으로 보지 않는다", !asked(1).includes("정의해 주세요") && want(1, "미정으로 답함").includes('"미정"') && want(1, "답하지 않은").includes("구분된다") && asked(9).includes("정의해 주세요"), `${data(1)} | ${asked(1)}`);
+  // (캘린더 점검 끝)
+}
+
 async function navigation() {
   // ── 내비게이션과 과제 복제·넘기기 ──
   const p = await create({ name: "내비 시험", domain: "custom", domainName: "내비게이션", platforms: ["Android"], targetUrl: "", spec: "# 내비\n1. 최근 목적지는 20개까지 저장하고 넘으면 오래된 것부터 지운다.\n2. 목적지 30m 안에 들어오면 안내를 끝낸다.\n3. 경로에서 50m 이상 벗어나면 자동으로 경로를 다시 찾는다.\n4. 터널에 들어가 GPS가 끊기면 마지막 속도로 위치를 추정한다.\n5. 도착 예정 시각은 1분마다 다시 계산한다.\n6. 무료 도로 우선을 켜면 유료 도로를 피한다.\n7. 해가 지면 화면이 어두운 색으로 바뀐다.\n8. 음성 안내 중에 음악 소리를 줄인다." });
@@ -2231,7 +2243,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1052,6 +1052,18 @@ function quieter(text: string): Situations | undefined {
     { label: "끝난 뒤", value: `${when} 끝남`, applies: false, expected: "처음 크기로 돌아온다" },
     { label: "이어서 나옴", value: `${josa(when, "이", "가")} 연달아 두 번 나옴`, applies: true, expected: "끝난 뒤 처음 크기로 돌아온다. 점점 더 작아지지 않는다" },
     { label: "꺼 둔 채", value: `${josa(what, "을", "를")} 틀지 않은 채 ${when} 시작`, applies: false, expected: `${josa(what, "이", "가")} 저절로 켜지지 않는다` },
+  ] };
+}
+
+/** "초대받은 사람은 수락, 거절, 미정 중 하나로 답한다" */
+function replyOneOf(text: string): Situations | undefined {
+  const m = text.match(/((?:[가-힣]+\s*[,·/]\s*)+[가-힣]+)\s*(?:중|가운데)(?:에서)?\s*(?:하나[로를]?\s*)?(?:답한|답할|응답|회신)/);
+  if (!m || /"/.test(text)) return undefined;
+  const list = m[1].split(/\s*[,·/]\s*/);
+  return { axis: "경계값", note: list.join("/"), ask: "답한 뒤에 약속의 시각이나 장소가 바뀌면", points: [
+    ...list.map((x) => ({ label: x, value: `${josa(x, "으로", "로").replace(/ㄹ으로$/, "로")} 답함`, applies: true, expected: `"${x}"${josa(x, "이라고", "라고").slice(x.length)} 저장되고, 물어본 사람에게도 그렇게 보인다` })),
+    { label: "아직 답하지 않음", value: "답하지 않은 상태", applies: false, expected: `${list.join(", ")} 어느 것으로도 세지 않고 아직 답하지 않은 것으로 구분된다` },
+    { label: "답을 바꿈", value: `${josa(list[0], "으로", "로")} 답했다가 ${josa(list[1], "으로", "로")} 바꿈`, applies: true, expected: "마지막 답 하나만 남고 양쪽 화면이 같다" },
   ] };
 }
 

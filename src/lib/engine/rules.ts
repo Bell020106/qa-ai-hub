@@ -17,6 +17,8 @@ const ETC = /[가-힣A-Za-z)]\s+등(?=[을를이의은는에과]|\s|[,.)]|$)/;
 const ERROR_WORDS = /(실패|오류|에러|불가|만료|잘못|예외|유효하지|없는|미달|비어|누락|잠긴|거부|차단|부족|막힌|막는)/;
 const UI_ONLY = /(노출|표시|문구|버튼|화면|레이아웃|색상|아이콘)/;
 // "배송비 제외 금액"처럼 규칙에 쓰인 '제외'는 해당하지 않는다
+/** "수락, 거절, 미정 중 하나로 답한다"의 미정은 고를 수 있는 답이지 정하지 않은 것이 아니다 */
+const noChoice = (text: string) => text.replace(/([가-힣]+\s*[,·/]\s*)미정(?=(?:\s*[,·/]\s*[가-힣]+)*\s*(?:중|가운데|으로 (?:답|표시|나뉘|고)|[을를] (?:고르|선택)))/g, "$1보류 답변");
 const OUT_OF_SCOPE = /(별도 진행|별도 과제|범위 외|제외 범위|범위에서 제외|(이번|금번|본 과제|1차).{0,14}제외|차기|추후 진행)/;
 
 export const splitRequirements = (spec: string): string[] => parseSpec(spec).reqs;
@@ -39,7 +41,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
 
   reqs.forEach((r, i) => {
     const ref = `REQ-${String(i + 1).padStart(3, "0")}`;
-    const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : r.includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
+    const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : noChoice(r).includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
     if (ETC.test(r)) vague.push("등");
     if (vague.some((w) => ["추후", "TBD", "미정", "협의", "검토 예정"].includes(w))) {
       push({ priority: "P0", category: "정의 누락", reqRef: ref, question: `"${titleOf(r)}"의 미정 부분을 정의해 주세요.`, reason: `'${vague.join("', '")}' 표현이 있어 기대 결과를 확정할 수 없습니다.` });
@@ -423,7 +425,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       id: `REQ-${String(i + 1).padStart(3, "0")}`,
       title: titleOf(text),
       description: text,
-      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|미정|TBD)/.test(text) ? "보류" : "진행",
+      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|미정|TBD)/.test(noChoice(text)) ? "보류" : "진행",
       conditions: bounds.length ? [...new Set(bounds.map((b) => b.text))] : [situationsOf(text)?.note ?? "기본 조건"],
       expected: quoted && !isResponse(text) ? `"${quoted[1]}" 문구가 노출된다${also ? `. 그리고 ${also}` : ""}` : text.replace(/\.$/, ""),
       risk: riskOf(text, dom),
