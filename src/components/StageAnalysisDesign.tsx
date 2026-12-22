@@ -234,6 +234,7 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
   const [{ answer: v }, setDraft, commit] = useDraft({ answer: q.answer ?? "" });
   const dirty = v !== (q.answer ?? "");
   const gap = answerGap(q.question, q.answer);
+  const save = () => commit((_, was) => act({ type: "answerQuestion", qid: q.id, answer: v, was }, "답변 저장"));
   useEffect(() => { onDirty(q.id, dirty); return () => onDirty(q.id, false); }, [q.id, dirty, onDirty]);
   return (
     <tr>
@@ -244,12 +245,12 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
       <td><b>{q.question}</b>{q.basis && <div className="small muted">기획서: {q.basis}</div>}</td>
       <td className="small muted">{q.reason}</td>
       <td>
-        <textarea rows={2} value={v} onChange={(e) => setDraft({ answer: e.target.value })} placeholder="답변 기록" />
+        <textarea rows={2} value={v} onChange={(e) => setDraft({ answer: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && dirty) { e.preventDefault(); save(); } }} title="Ctrl+Enter로 저장" placeholder="답변 기록 (Ctrl+Enter로 저장)" />
         <div className="row" style={{ marginTop: 4 }}>
           {q.status === "answered" ? <Badge k="ok">답변 완료</Badge> : gap ? <Badge k="P1">다시 확인</Badge> : <Badge>미답변</Badge>}
           {gap && !dirty && <span className="small muted">설계에 넣지 않습니다: {gap}</span>}
           <span className="grow" />
-          {dirty && <button className="btn sm primary" onClick={() => commit((_, was) => act({ type: "answerQuestion", qid: q.id, answer: v, was }, "답변 저장"))}>저장</button>}
+          {dirty && <button className="btn sm primary" onClick={save}>저장</button>}
         </div>
         {q.answer && !dirty && twins.length > 0 && <button className="btn sm" style={{ marginTop: 4 }} title={twins.map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")} onClick={() => confirm(`문장이 같은 미답변 문의 ${twins.length}건에도 이 답변을 넣을까요?\n\n${twins.slice(0, 8).map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")}${twins.length > 8 ? `\n외 ${twins.length - 8}건` : ""}`) && act({ type: "answerQuestions", answers: twins.map((x) => ({ qid: x.id, answer: q.answer })) }, `답변 ${twins.length}건을 반영했습니다`)}>같은 문의 {twins.length}건에도 적용</button>}
       </td>

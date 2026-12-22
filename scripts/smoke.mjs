@@ -1019,6 +1019,9 @@ async function park() {
     await box.fill("오류 문구를 빨간색으로 띄웁니다");
     await page.locator("select").first().selectOption("open");
     check("[문의표] 적던 답은 '미답변만'을 골라도 사라지지 않는다", (await box.inputValue()) === "오류 문구를 빨간색으로 띄웁니다", await box.inputValue());
+    await box.press("Control+Enter");
+    await page.getByText("답변 저장", { exact: true }).waitFor();
+    check("[문의표] Ctrl+Enter로 답을 저장", (await p.get()).project.analysis.questions[0].answer === "오류 문구를 빨간색으로 띄웁니다");
     // (놀이공원 화면 끝)
   } finally {
     await browser.close();
