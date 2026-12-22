@@ -1005,6 +1005,7 @@ async function park() {
   check("[놀이공원] '1년 안에'를 하루 차이로 확인", want(1, "1년이 되는 날").startsWith("허용된다") && want(1, "1년이 지난 다음 날").includes("허용되지 않") && asked(1).includes("다음 날") && !data(1).includes("0년"), `${data(1)} | ${asked(1)}`);
   check("[놀이공원] 무료 나이가 아니면 돈을 내면 되므로 묻지 않는다", !asked(2) && want(2, "36개월").includes("무료"), asked(2) || "묻지 않음");
   check("[놀이공원] 할인 인원을 넘으면 막지 않고 제값을 받는다", want(3, "2인").includes("나머지 1인은 제값") && !asked(3), `${data(3)} | ${want(3, "2인")}`);
+  check("[놀이공원] '3개 놀이기구까지'를 3개와 4개로 확인", want(4, "3개").startsWith("허용된다") && want(4, "4개").includes("허용되지 않"), data(4));
   // (놀이공원 점검 끝)
 }
 

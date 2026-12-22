@@ -83,6 +83,8 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   [new RegExp(`최대\\s*${VALUE}(?!\\s*전\\s*(?:부터|까지))`, "g"), "max", true],
   [new RegExp(`최소\\s*${VALUE}(?!\\s*전\\s*(?:부터|까지))`, "g"), "min", true],
   [new RegExp(`${VALUE}\\s*까지`, "g"), "max", true],
+  // "하루에 3개 놀이기구까지 쓸 수 있다"
+  [new RegExp(`(${NUM})\\s*()(개|명|곳|편|권)(?=\\s[가-힣]{2,8}까지)`, "g"), "max", true],
   // "최소 대여 시간은 4시간이다"
   [new RegExp(`(?<=최소\\s[가-힣 ]{1,12}[은는]\\s)${VALUE}(?=이다|입니다|이며|이고)`, "g"), "min", true],
   [new RegExp(`(?<=(?:최대|최장)\\s(?!\\S*(?:할인|적립|보상|환급|지원))[가-힣 ]{1,12}[은는]\\s)${VALUE}(?=이다|입니다|이며|이고)`, "g"), "max", true],
