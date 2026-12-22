@@ -1526,6 +1526,10 @@ async function store() {
     }
     check("[편의점] 모든 화면의 칸과 단추에 화면 낭독기가 읽을 이름이 있다", !all.nameless.length, all.nameless.join(" | ") || "빠짐없음");
     check("[편의점] 통과·실패·확인 불가 글자가 바탕색에 묻히지 않는다", !all.faint.length, [...new Set(all.faint)].slice(0, 6).join(" | ") || "모두 4.5 이상");
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+    await tab.setContent(html);
+    const paper = (await look()).faint;
+    check("[편의점] 결과 리포트의 글자도 바탕색에 묻히지 않는다", !paper.length, paper.slice(0, 5).join(" | ") || "모두 4.5 이상");
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
