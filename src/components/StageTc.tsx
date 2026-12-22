@@ -6,7 +6,7 @@ import { useDraft } from "./useDraft";
 import { adaptActions } from "@/lib/actions";
 import { readTable } from "@/lib/readFile";
 import { planImport } from "@/lib/tcImport";
-import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type TestCase } from "@/lib/types";
+import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type Requirement, type TestCase } from "@/lib/types";
 
 type Tc = View["project"]["tcs"][number];
 
@@ -178,7 +178,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           </table>
         </div>
       </div>
-      {selected && <TcDrawer key={selected.id} project={p} busy={busy} tc={selected} targets={targetsOf(p.screenMap)} act={act} onDirty={setDirty} platforms={p.platforms} onClose={() => leave(null)} prev={at > 0 ? rows[at - 1].id : undefined} next={at >= 0 ? rows[at + 1]?.id : undefined} nextDraft={nextDraft} onMove={leave} onDone={jump} onCopy={add} reqIds={p.design.requirements.map((r) => r.id)} />}
+      {selected && <TcDrawer key={selected.id} project={p} busy={busy} tc={selected} targets={targetsOf(p.screenMap)} act={act} onDirty={setDirty} platforms={p.platforms} onClose={() => leave(null)} prev={at > 0 ? rows[at - 1].id : undefined} next={at >= 0 ? rows[at + 1]?.id : undefined} nextDraft={nextDraft} onMove={leave} onDone={jump} onCopy={add} reqs={p.design.requirements} />}
     </div>
   );
 }
@@ -230,7 +230,8 @@ export function ActionEditor({ actions, targets, onChange, title = "실행 액�
   );
 }
 
-function TcDrawer({ project, busy, tc, targets, act, onClose, reqIds, onDirty, platforms, prev, next, nextDraft, onMove, onDone, onCopy }: { prev?: string; next?: string; nextDraft?: string; onMove: (id: string) => void; onDone: (id: string) => void; onCopy: (patch: Partial<TestCase>) => void; project: View["project"]; busy: string | null; onDirty: (d: boolean) => void; platforms: string[]; tc: Tc; targets: { target: string; desc: string }[]; act: StageProps["act"]; onClose: () => void; reqIds: string[] }) {
+function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms, prev, next, nextDraft, onMove, onDone, onCopy, reqs }: { prev?: string; next?: string; nextDraft?: string; onMove: (id: string) => void; onDone: (id: string) => void; onCopy: (patch: Partial<TestCase>) => void; project: View["project"]; busy: string | null; onDirty: (d: boolean) => void; platforms: string[]; tc: Tc; targets: { target: string; desc: string }[]; act: StageProps["act"]; onClose: () => void; reqs: Requirement[] }) {
+  const reqIds = reqs.map((r) => r.id);
   const [f, setF, commit] = useDraft<Tc>(tc);
   const dirty = FIELDS.some(([k]) => f[k] !== tc[k]) || f.type !== tc.type || f.priority !== tc.priority || f.reqId !== tc.reqId || JSON.stringify(f.actions) !== JSON.stringify(tc.actions) || f.platform !== tc.platform;
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
@@ -270,6 +271,10 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, reqIds, onDirty, p
   const review = async () => (!dirty || (await save())) && act({ type: "setTcStatus", tcId: tc.id, patch: { status: "reviewed" } }, "검수 완료");
   const copy = () => onCopy({ ...Object.fromEntries(FIELDS.map(([k]) => [k, tc[k]])), note: `${tc.id} 복제`, type: tc.type, priority: tc.priority, risk: tc.risk, reqId: tc.reqId, platform: tc.platform, actions: tc.actions });
 
+  // 기획서와 견주며 검수하도록 근거가 된 문장과 PM 답변을 함께 보여 준다
+  const req = reqs.find((r) => r.id === f.reqId);
+  const answers = (project.analysis?.questions ?? []).filter((q) => q.reqRef === f.reqId && q.status !== "dropped");
+
   let original: Record<string, string> | null = null;
   try { original = tc.aiSnapshot ? JSON.parse(tc.aiSnapshot) : null; } catch {}
 
@@ -288,6 +293,13 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, reqIds, onDirty, p
           <label className="field">유형<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as Tc["type"] })}>{["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label className="field">우선순위<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as Tc["priority"] })}>{["High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>
+        {req && (
+          <div className="callout small" aria-label="근거">
+            <b>기획서 {req.id}</b> · {req.risk}{req.scope !== "진행" && ` · ${req.scope}`}
+            <div>{req.description}</div>
+            {answers.map((q) => <div key={q.id} style={{ marginTop: 4 }}><span className="muted">{q.id} {q.question}</span><br />{q.answer ? <>→ {q.answer}</> : <Badge k={q.priority === "P0" ? "P0" : ""}>답변 전</Badge>}</div>)}
+          </div>
+        )}
         {tc.origin === "manual" && platforms.length > 1 && (
           <label className="field">플랫폼<select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Tc["platform"] })}>{platforms.map((x) => <option key={x}>{x}</option>)}</select></label>
         )}

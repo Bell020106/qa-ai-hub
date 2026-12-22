@@ -1008,6 +1008,22 @@ async function dating() {
   check("[소개팅] 차단을 링크로 바로 열 때, 보던 중, 푼 뒤로 확인", want(4, "링크를").includes("보이지 않는다") && want(4, "보고 있는 동안").includes("다시 들어오면") && want(4, "풀고").includes("다시 보인다"), `${data(4)} | ${asked(4)}`);
   check("[소개팅] 심사 전, 통과, 떨어짐, 통과한 뒤 바꾼 때를 확인", want(5, "기다림").includes("남에게는") && want(5, "심사 통과").startsWith("공개된다") && want(5, "떨어짐").includes("이유") && want(5, "바꿈").includes("다시 심사를"), `${data(5)} | ${asked(5)}`);
   check("[소개팅] 유료 회원만 되는 것을 무료, 방금 가입, 해지한 뒤로 확인", want(6, "무료 회원").includes("응답에 그대로") && want(6, "하루 남음").includes("남은 기간까지") && want(6, "끝난 다음 날").includes("더는"), `${data(6)} | ${asked(6)}`);
+  await p.act("answerQuestion", { qid: project.analysis.questions.find((q) => q.reqRef === "REQ-002").id, answer: "대화방이 닫히고 상대에게는 알리지 않는다" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(3).click(); };
+    const state = async () => (await p.get()).project.tcs;
+    await open();
+    await page.locator(`#row-${of(2)[0].id}`).click();
+    const basis = await page.getByLabel("근거").innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    check("[검수] 기획서 문장과 PM 답변을 보며 검수한다", basis.includes("서로 좋아요를 누르면 대화방이 열린다") && basis.includes("상대에게는 알리지 않는다"), basis.split("\n")[1]);
+    // (소개팅 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (소개팅 점검 끝)
 }
 
