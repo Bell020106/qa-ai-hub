@@ -1607,6 +1607,7 @@ async function healthCheck() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[건강검진] 금식은 앱이 막는 시간이 아니라 저녁 6시 알림으로 확인한다", want("금식", "18:00").includes("밤 9시부터 금식") && want("금식", "17:59").includes("오지 않는다") && !by("금식").some((x) => x.expected.includes("허용되지 않고")), `${data("금식")} | ${asked("금식")}`);
+  check("[건강검진] 보호자 연락처를 비운 때와 수면 내시경을 골랐다가 취소한 때로 확인한다", want("수면 내시경", "고름, 보호자 연락처 비움").includes("넘어가지 않고") && want("수면 내시경", "골랐다가 취소").includes("적지 않아도") && asked("수면 내시경").includes("어떻게 확인"), `${data("수면 내시경")} | ${asked("수면 내시경")}`);
   // (건강검진 점검 끝)
   // 7명도 예약되는 결함을 찾은 뒤, 6명이 4명으로 바뀌고 비교 기능이 빠진 기획서를 받는다
   await p.act("bulkTcs", { tcIds: project.tcs.map((t) => t.id), patch: { status: "reviewed" } });
