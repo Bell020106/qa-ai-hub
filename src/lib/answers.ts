@@ -28,6 +28,19 @@ export const answerStatus = (question: string, answer?: string): "open" | "answe
 /** "네, 안내 문구를 띄웁니다" → "안내 문구를 띄웁니다" */
 export const withoutYes = (answer: string) => answer.trim().replace(/\.$/, "").replace(/^(?:네|예|넵|아니요?|아뇨)[\s]*[,.!~]\s*(?=.{4,})/, "");
 
+/** "Q-01, Q-03:", "1번 3번은", "1~3번은"처럼 여러 문의에 한꺼번에 단 답의 번호와 그 길이 */
+function severalOf(line: string): { nums: number[]; length: number } | undefined {
+  const one = "(?:Q\\s*-?\\s*0*\\d{1,3}|0*\\d{1,3})(?!\\d)(?:\\s*번)?";
+  const m = line.match(new RegExp("^(" + one + "(?:(?:\\s*(?:,|·|/|&|~|-|와|과|이랑|랑|하고|및)\\s*|\\s+(?=\\d+\\s*번))" + one + ")+)(?:은|는|\\s*[.):\\-–→]+|(?=\\s+(?:둘 다|셋 다|모두|전부|다|같은)\\s))\\s*", "i"));
+  if (!m || !/번|Q/i.test(m[1])) return undefined;
+  const nums: number[] = [];
+  for (const [, to, n] of m[1].replace(/Q\s*-?\s*/gi, "").matchAll(/([~-])?\s*(\d{1,3})/g)) {
+    // "1~3번"은 1, 2, 3번이다
+    for (let k = to ? nums[nums.length - 1] + 1 : Number(n); k <= Number(n) && nums.length < 100; k++) nums.push(k);
+  }
+  return { nums, length: m[0].length };
+}
+
 /**
  * 메신저로 온 답을 문의별로 나눈다. "Q-01 할인 후 금액이요", "3번: 막아 주세요"처럼 번호로 시작하는 줄을 찾고,
  * 번호 없는 줄은 앞 답에 잇는다. "3번까지 됩니다", "3번 이상이면"은 횟수이지 문의 번호가 아니다. 물음을 그대로 인용한 줄은 답이 아니므로 뺀다.
@@ -37,11 +50,21 @@ export function readReply(text: string, questions: { id: string; question: strin
   const found = new Map<string, string[]>();
   const unknown: string[] = [];
   let cur: string[] | undefined;
+  let also: string[][] = []; // 같은 답을 함께 받는 문의
   let quoted: string | undefined;
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim().replace(/^[>*•]\s*/, "");
     const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번(?:\s*[.):\-–→]+|은|\s+(?!이상|이하|초과|미만|넘|틀|연속|까지|안에|만))|[.):](?!\d)))\s*/i);
-    if (m) {
+    const several = severalOf(line);
+    if (several) {
+      const ids = several.nums.map((n) => questions.find((q) => Number(q.id.replace(/\D/g, "")) === n)?.id);
+      if (ids.includes(undefined)) unknown.push(norm(line));
+      const lists = [...new Set(ids)].filter((x) => x !== undefined).map((id) => { if (!found.has(id)) found.set(id, []); return found.get(id)!; });
+      [cur, ...also] = lists;
+      quoted = undefined;
+      line = line.slice(several.length);
+    } else if (m) {
+      also = [];
       const id = questions.find((q) => Number(q.id.replace(/\D/g, "")) === Number(m[1] ?? m[2]))?.id;
       if (!id) { unknown.push(norm(line)); cur = undefined; continue; }
       cur = found.get(id) ?? [];
@@ -54,7 +77,7 @@ export function readReply(text: string, questions: { id: string; question: strin
     if (quoted && line.startsWith(norm(quoted))) line = line.slice(norm(quoted).length).trim();
     if (/^기획서:/.test(line)) continue;
     line = line.replace(/^(?:→|->|=>|답변?\s*[:：]|A\s*[:：.])\s*/, "");
-    if (line) cur.push(line);
+    if (line) for (const list of [cur, ...also]) list.push(line);
   }
   return { answers: [...found].map(([id, x]) => ({ id, answer: x.join("\n") })).filter((x) => x.answer), unknown };
 }

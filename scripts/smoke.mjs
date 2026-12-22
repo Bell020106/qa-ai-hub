@@ -1407,6 +1407,26 @@ async function lostFound() {
   } finally { await browser.close(); }
 }
 
+async function garage() {
+  // ── 자동차 정비소: PM이 메신저로 보낸 답 읽기와 견적·보증 규칙 ──
+  const { readReply, answerStatus } = await import("../src/lib/answers.ts");
+  const asks = Array.from({ length: 8 }, (_, i) => ({ id: `Q-0${i + 1}`, question: `${i + 1}번째 물음은 무엇인가요?` }));
+  const read = (text) => { const r = readReply(text, asks); return r.answers.map((a) => `${a.id.slice(-1)}=${a.answer.replaceAll("\n", "/")}`).join(" "); };
+  const p = await create({ name: "정비소 시험", domain: "custom", domainName: "자동차 정비", platforms: ["Android"], targetUrl: "", spec: "# 자동차 정비소 앱\n## 예약\n- 정비 예약은 30분 단위로 받는다.\n- 예약 2시간 전까지 무료로 취소할 수 있다.\n- 차량 번호를 입력하면 지난 정비 기록을 불러온다.\n## 견적\n- 견적 금액은 부품값과 공임을 더한 금액이다.\n- 견적보다 10% 넘게 비싸지면 고객에게 먼저 동의를 받는다.\n- 동의하지 않으면 정비를 시작하지 않는다.\n- 부품이 없으면 도착 예정일을 알려 준다.\n## 정비 뒤\n- 엔진오일은 10,000km 또는 1년마다 교체 알림을 보낸다.\n- 정비가 끝나면 사진 3장 이상을 올려야 완료할 수 있다.\n- 교체한 부품은 6개월 또는 10,000km까지 무상으로 보증한다.\n- 차를 3일 넘게 찾아가지 않으면 하루 1만원의 보관료를 받는다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[정비소] 'Q-01, Q-03:', '1번 3번은', '1~3번은'처럼 묶어 보낸 답을 문의마다 넣는다", read("Q-01, Q-03: 같은 문구요") === "1=같은 문구요 3=같은 문구요" && read("1번 3번은 막아 주세요") === "1=막아 주세요 3=막아 주세요" && read("1~3번은 막아 주세요") === "1=막아 주세요 2=막아 주세요 3=막아 주세요" && read("4번 5번 둘 다 5천원") === "4=둘 다 5천원 5=둘 다 5천원" && read("3번 5번까지 됩니다") === "3=5번까지 됩니다" && read("1,000원 이상만 됩니다") === "", read("1번이랑 2번은 같은 문구요"));
+  // (정비소 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    // (정비소 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3734,7 +3754,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
