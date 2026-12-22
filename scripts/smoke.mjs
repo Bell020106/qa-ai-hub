@@ -1002,7 +1002,7 @@ async function scooter() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
-  check("[킥보드] 밤 요금 시간 밖은 이용 금지가 아니라 평소 요금", want(1, "21:59").includes("평소 요금") && want(1, "05:59").includes("1,500원") && !data(1).includes("허용되지") && asked(1).includes("도중에 22:00"), asked(1));
+  check("[킥보드] 밤 요금 시간 밖은 이용 금지가 아니라 평소 요금", want(1, "21:59").includes("평소 요금") && want(1, "05:59").includes("1,500원") && !data(1).includes("허용되지") && asked(1).includes("도중에 22시가 되면"), asked(1));
   check("[킥보드] 기본 요금에 1분마다 붙는 금액을 계산", want(2, "10분 이용").startsWith("2,500원") && want(2, "1분 이용").startsWith("1,150원"), data(2));
   check("[킥보드] 구역 안팎과 드나들 때의 속도를 나눠 확인", want(3, "안에서 끝까지").includes("15km") && want(3, "밖에서 끝까지").includes("25km") && want(3, "들어간 순간").includes("갑자기 멈추지"), data(3));
   check("[킥보드] 나이는 맞지만 면허가 없는 사람도 확인", want(4, "면허를 등록하지 않은 사람").includes("허용되지 않고") && data(4).includes("15세"), data(4));

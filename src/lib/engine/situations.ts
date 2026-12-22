@@ -249,7 +249,7 @@ function remind(text: string): Situations | undefined {
 function nightFee(text: string): Situations | undefined {
   const h = feeHours(text);
   if (!h) return undefined;
-  return { axis: "경계값", note: `${h.from}~${h.to} 요금`, ask: `이용하는 도중에 ${josa(h.from, "이", "가")} 되면`, points: [
+  return { axis: "경계값", note: `${h.from}~${h.to} 요금`, ask: `이용하는 도중에 ${h.from.replace(/^0?(\d+):00$/, "$1시")}가 되면`, points: [
     { label: `${h.from} 직전`, value: h.before, applies: false, expected: "평소 요금이 적용된다" },
     { label: "시작", value: h.from, applies: true, expected: `${josa(h.fee, "이", "가")} 적용된다` },
     { label: `${h.to} 직전`, value: h.last, applies: true, expected: `${josa(h.fee, "이", "가")} 적용된다` },
