@@ -360,7 +360,7 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
       <Gate gate={d.gate} title="설계 게이트 (통과해야 TC 생성 가능)" />
 
       <div className="panel">
-        <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ · 범위와 리스크는 직접 바꿀 수 있고, 다시 설계해도 이어집니다</span></div>
+        <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ · 범위와 리스크는 직접 바꿀 수 있고, 다시 설계해도 이어집니다</span>{p.tcs.length > 0 && <a className="btn sm" href={`/api/projects/${p.id}/export?type=trace-csv`} title="기획서 문장마다 TC와 최근 결과, 결함을 한 줄로 정리한 표">추적표 CSV</a>}</div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>REQ-ID</th><th>제목</th><th>범위</th><th>리스크</th>{p.tcs.length > 0 && <th>TC와 결과</th>}<th>조건</th><th>기대 결과</th></tr></thead>

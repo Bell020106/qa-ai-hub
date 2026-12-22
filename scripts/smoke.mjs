@@ -1025,6 +1025,8 @@ async function runner() {
     const line = (id) => page.locator("tr").filter({ has: page.getByLabel(`${id} 범위`) });
     const [bad, good, idle] = await Promise.all(["REQ-001", "REQ-002", "REQ-003"].map((id) => line(id).innerText()));
     check("[추적] 요구사항마다 TC 수와 결과, 결함이 보인다", bad.includes("5건 실패 있음") && bad.includes("결함 1건") && good.includes("3건 모두 통과") && idle.includes("미실행"), [bad, good, idle].map((x) => x.match(/\d건 [가-힣 ]+/)?.[0]).join(" / "));
+    const sheet = (await (await fetch(HUB + (await page.getByRole("link", { name: "추적표 CSV" }).getAttribute("href")))).text()).split("\r\n");
+    check("[추적] 요구사항 추적표를 CSV로 받는다", sheet.length === 9 && sheet[0].includes("기획서 문장") && sheet[1].includes("진행") && /,5,0,4,1,0,0,실패 있음,/.test(sheet[1]) && sheet[3].includes("미실행"), sheet[1].slice(0, 90));
     // (달리기 화면 끝)
   } finally {
     await browser.close();

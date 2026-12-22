@@ -3,6 +3,7 @@ import { getProject } from "@/lib/db";
 import { defectMarkdown, jiraPayload } from "@/lib/jira";
 import { byUrgency } from "@/lib/types";
 import { reportHtml } from "@/lib/report";
+import { traceOf, traceText } from "@/lib/trace";
 import { toFile } from "@/lib/transfer";
 import { TC_BATCH, TC_COLUMNS } from "@/lib/types";
 
@@ -36,6 +37,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     // BOM: 엑셀에서 한글이 깨지지 않도록
     return new Response("﻿" + csv, {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_TC.csv` },
+    });
+  }
+  // 요구사항 추적표: 기획서 문장마다 무엇으로 확인했고 결과가 어떤지
+  if (type === "trace-csv" && p.design) {
+    const trace = new Map(traceOf(p).map((t) => [t.reqId, t]));
+    const head = ["REQ", "기획서 문장", "범위", "리스크", "TC 수", "검수 완료", "통과", "실패", "막힘", "미실행", "상태", "TC", "열린 결함"];
+    const rows = p.design.requirements.map((r) => {
+      const t = trace.get(r.id)!;
+      return [r.id, r.description, r.scope, r.risk, t.tcs.length, t.reviewed, t.pass, t.fail, t.blocked, t.waiting, traceText(t), t.tcs.join(" "), t.defects.join(" ")].map(cell).join(",");
+    });
+    return new Response("\uFEFF" + [head.join(","), ...rows].join("\r\n"), {
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_trace.csv` },
     });
   }
   if (type === "report-html") {
