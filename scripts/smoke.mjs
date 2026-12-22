@@ -1132,6 +1132,9 @@ async function museum() {
     await p.act("generateTcs", { force: true });
     if (process.env.SHOT) { await page.reload({ waitUntil: "networkidle" }); await page.getByRole("button", { name: /②/ }).first().click(); await page.getByLabel("REQ-003 제외한 이유").scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.SHOT }); }
     check("[박물관] 제외한 이유를 적으면 다시 설계해도 남는다", kept.scope === "제외" && kept.why === "위치 기능은 2차에 연다", JSON.stringify([kept.scope, kept.why]));
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /②/ }).first().click();
+    check("[박물관] 제외한 줄에서도 범위와 이유 칸은 흐려지지 않는다", await page.getByLabel("REQ-003 범위").evaluate((e) => getComputedStyle(e.closest("tr")).opacity) === "1", "opacity");
     // (박물관 화면 끝)
   } finally {
     await browser.close();

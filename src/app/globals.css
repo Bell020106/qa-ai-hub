@@ -230,3 +230,6 @@ body:has(.drawer) .toast { bottom: 84px; }
 
 /* TC 수정 창 위에서도 누를 수 있어야 한다 */
 .stale { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 100; max-width: 760px; margin: 0 auto; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
+
+/* 보류·제외한 요구사항: 글만 흐리게 하고, 범위를 되돌리거나 이유를 적는 칸은 또렷하게 둔다 */
+tr.out td { color: var(--muted); }
