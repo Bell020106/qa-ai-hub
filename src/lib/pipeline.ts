@@ -74,7 +74,7 @@ export async function analyze(id: string) {
 }
 
 /** QA가 정한 범위와 리스크를 설계에 반영한다 */
-export function applyDecisions(d: Pick<Design, "requirements" | "matrix">, platforms: Project["platforms"], decisions: Project["decisions"] = {}) {
+export function applyDecisions(d: Pick<Design, "requirements" | "matrix" | "budget">, platforms: Project["platforms"], decisions: Project["decisions"] = {}) {
   for (const r of d.requirements) {
     const picked = decisions[r.description.trim()];
     if (!picked) continue;
@@ -89,6 +89,9 @@ export function applyDecisions(d: Pick<Design, "requirements" | "matrix">, platf
     const more = !mine.length ? rows : r.risk === "R1" && !mine.some((m) => m.axis === "예외" || m.axis === "경계값") ? rows.filter((m) => m.axis === "예외" || m.axis === "경계값") : [];
     d.matrix.push(...more);
   }
+  // 예산 설명의 요구사항 수도 지금 범위에 맞춘다
+  const active = d.requirements.filter((r) => r.scope === "진행").length;
+  for (const b of d.budget) b.rationale = b.rationale.replace(/^진행 REQ \d+개/, `진행 REQ ${active}개`);
   const at = new Map(d.requirements.map((r, i) => [r.id, i]));
   d.matrix.sort((a, b) => (at.get(a.reqId) ?? 0) - (at.get(b.reqId) ?? 0));
 }

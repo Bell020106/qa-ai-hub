@@ -1119,6 +1119,9 @@ async function museum() {
     await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /②/ }).first().click();
     const now = async () => (await p.get()).project;
+    await page.getByLabel("REQ-003 범위").selectOption("제외");
+    await wait(p, (x) => x.design.requirements[2].scope === "제외");
+    check("[박물관] 요구사항을 제외하면 예산 설명의 개수도 줄어든다", (await now()).design.budget[0].rationale.startsWith("진행 REQ 8개"), (await now()).design.budget[0].rationale);
     // (박물관 화면 끝)
   } finally {
     await browser.close();
