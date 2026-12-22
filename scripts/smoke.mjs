@@ -1011,6 +1011,7 @@ async function plant() {
   check("[설비] 두 사람 승인을 한 명 모자람, 같은 사람, 요청한 사람으로 확인", want(3, "모자라게").startsWith("정지되지 않고") && want(3, "여러 번").includes("한 명으로") && want(3, "스스로").includes("PM에게"), data(3));
   check("[설비] 반복 경보 묶기를 59초, 61초, 다른 곳, 끈 뒤로 확인", want(4, "59초 뒤").includes("묶이고") && want(4, "61초 뒤").includes("새로 나온다") && want(4, "30초마다").includes("PM에게") && want(4, "다른 곳").includes("묶이지"), data(4));
   check("[설비] 점검 중 경보를 다른 설비, 끝난 뒤에도 그대로, 끝내는 것을 잊음으로 확인", want(5, "중이 아닌").includes("나온다") && want(5, "점검을 끝냄").includes("바로") && want(5, "하루가 지남").includes("아직 점검 중"), data(5));
+  check("[설비] 하루 집계를 자정 앞뒤, 꺼져 있었음, 늦게 들어옴으로 확인", want(6, "23:59:59").startsWith("그날") && want(6, "00:00:00").startsWith("다음 날") && want(6, "꺼져 있다가").includes("빠지지") && want(6, "00:10").includes("PM에게"), data(6));
   // (설비 점검 끝)
   for (let i = 1; i <= 6; i++) await create({ name: `설비 목록 ${i}`, domain: "custom", domainName: "", platforms: ["Web"], targetUrl: "", spec: `# 목록\n1. 이름은 ${i + 4}자까지 쓴다.` });
   const browser = await chromium.launch();

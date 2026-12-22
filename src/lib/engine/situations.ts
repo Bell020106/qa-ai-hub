@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2781,6 +2781,20 @@ function quietWhile(text: string): Situations | undefined {
     { label: "다른 것", value: `${state} 중이 아닌 ${what}에서 같은 조건이 됨`, applies: true, expected: `${josa(alarm, "이", "가")} 나온다` },
     { label: "끝난 뒤에도 그대로", value: `조건이 남은 채 ${josa(state, "을", "를")} 끝냄`, applies: true, expected: `${josa(alarm, "이", "가")} 바로 나온다` },
     { label: "끝내는 것을 잊음", value: `${josa(state, "을", "를")} 끝내지 않고 하루가 지남`, applies: false, expected: `아직 ${state} 중이라는 것을 알 수 있다` },
+  ] };
+}
+
+/** "하루 생산량을 자정에 집계한다" */
+function dayTotal(text: string): Situations | undefined {
+  const m = text.match(/(?:하루|일일|그날)\s*(?:의\s*)?([가-힣]+)[을를]\s*(?:매일\s*)?(자정|밤 12시|0시|00:00)에\s*(?:집계|합산|합친|모아|정산|마감)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `하루 ${what}`, ask: `집계한 뒤에 늦게 들어온 값은`, points: [
+    { label: "자정 바로 전", value: "23:59:59에 하나 늘어남", applies: true, expected: "그날 것에 들어간다" },
+    { label: "자정", value: "00:00:00에 하나 늘어남", applies: false, expected: "다음 날 것에 들어간다. 두 날에 모두 세지 않는다" },
+    { label: "꺼져 있었음", value: "자정에 컴퓨터가 꺼져 있다가 아침에 켜짐", applies: true, expected: "지난날 것이 빠지지 않고 집계된다" },
+    { label: "늦게 들어옴", value: "23:50의 값이 00:10에 들어옴", applies: true, open: true, expected: "어느 날 것으로 세는지 기록해 PM에게 확인한다" },
+    { label: "없는 날", value: `${josa(what, "이", "가")} 하나도 없는 날`, applies: true, expected: "빈칸이 아니라 0으로 남는다" },
   ] };
 }
 
