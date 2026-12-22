@@ -1218,6 +1218,7 @@ async function bus() {
     await page.getByText("TC 3건에 실행 액션을 채웠습니다").waitFor();
     const filled = (await p.get()).project.tcs.filter((t) => t.actions.length);
     check("[문장 실행] 끝까지 읽은 문장에만 액션을 채우고, 모르는 조건·없는 버튼은 두지 않는다", filled.map((t) => t.reqId).join() === "REQ-001,REQ-002,REQ-003", filled.map((t) => `${t.reqId} ${t.actions.length}`).join());
+    check("[문장 실행] 1글자·2글자로 나눈 TC에는 그 글자 수를 넣고, 문구가 안 나와야 하는 TC는 채우지 않는다", filled[0].testData === "1글자" && filled[0].actions.find((a) => a.type === "fill").value === "가" && of(1).filter((t) => t.expected.includes("문구 없이")).every((t) => !t.actions.length), filled.map((t) => t.testData).join(" / "));
     await open(4);
     const offer = await page.getByRole("button", { name: /Web TC \d+건 자동 실행/ }).innerText();
     check("[문장 실행] 키가 없으면 실행할 수 있는 TC만 돌린다", offer.includes("Web TC 3건"), offer);

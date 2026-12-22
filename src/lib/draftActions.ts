@@ -87,11 +87,21 @@ function draftOn(screen: Screen, when: string, message: string): Action[] | unde
 
 /** "새로고침을 누르면 "방금 갱신됨"이 나온다" → 열기, 클릭, 문구 확인 */
 export function draftActions(tc: TestCase, reqs: Pick<Requirement, "id" | "description">[], screens: Screen[]): Action[] | undefined {
-  if (tc.platform !== "Web" || tc.actions.length || tc.status === "deleted" || !["기본 흐름", "UI"].includes(tc.depth3)) return undefined;
+  if (tc.platform !== "Web" || tc.actions.length || tc.status === "deleted") return undefined;
+  // "1글자" 같은 경계값 TC는 그 글자 수를 넣는다
+  const letters = tc.testData.match(/^(\d+)(?:글자|자)$/)?.[1];
+  if (!letters && !["기본 흐름", "UI"].includes(tc.depth3)) return undefined;
   const text = reqs.find((r) => r.id === tc.reqId)?.description.trim() ?? "";
   const m = text.match(/^(.+?면)[,\s]+(?:화면에\s*|바로\s*)?["“]([^"”]+)["”]\s*(?:문구|안내|메시지|안내 문구)?[이가을를라]?고?\s*(?:나온다|나타난다|보인다|표시된다|표시한다|뜬다|띄운다|보여 준다|안내한다|노출된다|노출한다)\.?$/);
   if (!m || !tc.expected.includes(`"${m[2]}"`)) return undefined;
-  const found = screens.flatMap((s) => draftOn(s, m[1], m[2]) ?? []);
+  let when = m[1];
+  if (letters) {
+    // 문구가 안 나와야 하는 값은 채우지 않는다. 늦게 나오는 문구를 놓치면 가짜 PASS가 된다
+    if (tc.expected.includes("문구 없이")) return undefined;
+    when = when.replace(/(\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:글자|자)(?:만|를)?\s*(?:이상|이하|미만|초과|넘게|보다 적게)?(?:으로|만)?\s*(?=입력|적|넣)/, `${letters}글자 `);
+    if (!when.includes(`${letters}글자 `)) return undefined;
+  }
+  const found = screens.flatMap((s) => draftOn(s, when, m[2]) ?? []);
   // 맞는 화면이 둘 이상이면 어느 화면인지 알 수 없다
   return found.filter((a) => a.type === "goto").length === 1 ? found : undefined;
 }
