@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2722,6 +2722,21 @@ function pushBack(text: string): Situations | undefined {
     { label: "하루를 넘김", value: `밀린 ${josa(next, "이", "가")} 자정을 넘김`, applies: true, expected: "다음 날로 넘어가고, 다음 날의 것과 겹치면 알 수 있다" },
     { label: "다시 제시간", value: `${first} 시간이 원래대로 돌아옴`, applies: false, open: true, expected: "밀린 것도 돌아오는지 기록해 PM에게 확인한다" },
     { label: "손으로 바꾼 것", value: `내가 시간을 고쳐 둔 ${next}`, applies: true, expected: "말없이 덮어쓰지 않는다" },
+  ] };
+}
+
+/** "경보는 담당자가 확인을 눌러야 꺼진다" */
+function mustPress(text: string): Situations | undefined {
+  const m = text.match(/(경보|알람|알림|경고음|벨)[은는이가]\s+(?:([가-힣]+)[이가]\s+)?([가-힣 ]{1,8})[을를]\s*(?:눌러야|해야)(?:만)?\s*(?:꺼진|멈춘|사라진|그친)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, who, button] = m;
+  return { axis: "경계값", note: `${what} 끄기`, ask: `아무도 ${josa(button, "을", "를")} 누르지 않으면`, points: [
+    { label: "누름", value: `${button} 누름`, applies: true, expected: `${josa(what, "이", "가")} 꺼지고, 누가 언제 껐는지 남는다` },
+    { label: "누르지 않음", value: `${josa(button, "을", "를")} 누르지 않고 10분 기다림`, applies: false, expected: "저절로 꺼지지 않는다" },
+    { label: "원인이 사라짐", value: `${josa(button, "을", "를")} 누르기 전에 원인이 사라짐`, applies: false, open: true, expected: "그래도 계속 울리는지 기록해 PM에게 확인한다" },
+    { label: "원인이 남음", value: `${josa(button, "을", "를")} 눌렀는데 원인이 그대로임`, applies: true, open: true, expected: "다시 울리는 때를 기록해 PM에게 확인한다" },
+    { label: "다른 화면", value: "다른 화면을 보고 있거나 화면이 꺼져 있음", applies: false, expected: `소리가 들리고, 어디에서 ${josa(button, "을", "를")} 누르는지 알 수 있다` },
+    { label: "다른 사람", value: `${who ?? "담당자"}가 아닌 사람이 ${josa(button, "을", "를")} 누름`.replace(/([가-힣]+)가 아닌/, (_, w: string) => `${josa(w, "이", "가")} 아닌`), applies: false, expected: "꺼지지 않고 까닭을 알 수 있다" },
   ] };
 }
 

@@ -1007,6 +1007,7 @@ async function plant() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[설비] 스스로 멈추거나 묶는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", !project.analysis.questions.some((q) => q.question.includes("조건을 벗어나면")), project.analysis.questions.map((q) => q.reqRef).join());
+  check("[설비] 경보 끄기를 누르지 않음, 원인이 사라짐, 다른 사람으로 확인", want(2, "누르지 않고").includes("꺼지지 않는다") && want(2, "원인이 사라짐").includes("PM에게") && want(2, "담당자가 아닌").startsWith("꺼지지 않고"), data(2));
   // (설비 점검 끝)
   for (let i = 1; i <= 6; i++) await create({ name: `설비 목록 ${i}`, domain: "custom", domainName: "", platforms: ["Web"], targetUrl: "", spec: `# 목록\n1. 이름은 ${i + 4}자까지 쓴다.` });
   const browser = await chromium.launch();
