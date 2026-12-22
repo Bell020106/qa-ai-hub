@@ -15,6 +15,8 @@ const VERDICT: Record<string, string> = {
   "reclassified-fail": "재분류 → FAIL",
 };
 
+type Memos = Record<string, Record<string, string>>;
+
 // ── ④ 실행 ──────────────────────────────────────────────────
 export function RunStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
@@ -23,8 +25,36 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const run = p.runs.find((r) => r.id === runId) ?? p.runs[0];
   useEffect(() => setSelTc(null), [run?.id]);
   // 수동 실행에서 적다가 아직 기록하지 않은 내용 (실행 → TC → 글)
-  const [memos, setMemos] = useState<Record<string, Record<string, string>>>({});
-  const pending = Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()));
+  const [memos, setMemos] = useState<Memos>({});
+  const stored = useRef(true);
+  // 새로고침하거나 앱을 껐다 켜도 남게 이 PC에 저장한다. 다른 창의 글을 지우지 않도록 고친 칸만 바꾼다
+  const memoKey = `qa-hub:memo:${p.id}`;
+  const storeMemos = (change: (all: Memos) => void) => {
+    try {
+      const all = JSON.parse(localStorage.getItem(memoKey) ?? "{}") as Memos;
+      change(all);
+      for (const id of Object.keys(all)) if (!Object.values(all[id]).some((x) => x.trim())) delete all[id];
+      if (Object.keys(all).length) localStorage.setItem(memoKey, JSON.stringify(all));
+      else localStorage.removeItem(memoKey);
+      return all;
+    } catch { stored.current = false; return undefined; } // 저장소를 쓸 수 없으면 화면에만 둔다
+  };
+  useEffect(() => {
+    const all = storeMemos((m) => { for (const id of Object.keys(m)) if (!p.runs.some((r) => r.id === id)) delete m[id]; });
+    if (all) setMemos(all);
+  }, [memoKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setMemo = (run: string, tc: string, text?: string) => {
+    const put = (all: Memos) => { const m = { ...all[run] }; if (text === undefined) delete m[tc]; else m[tc] = text; all[run] = m; };
+    setMemos((m) => { const next = { ...m }; put(next); return next; });
+    storeMemos(put);
+  };
+  const dropFinished = () => {
+    const drop = (all: Memos) => { for (const r of p.runs) if (r.status !== "running") delete all[r.id]; };
+    setMemos((m) => { const next = { ...m }; drop(next); return next; });
+    storeMemos(drop);
+  };
+  // 저장해 둔 글은 다른 단계로 가도 남으므로, 저장하지 못했을 때만 떠나기 전에 묻는다
+  const pending = !stored.current && Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()));
   useEffect(() => { unsaved.current = pending; return () => { unsaved.current = false; }; }, [pending]);
   const lost = p.runs.filter((r) => r.status !== "running").flatMap((r) => Object.entries(memos[r.id] ?? {}).filter(([, x]) => x.trim()));
 
@@ -73,7 +103,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
       </div>
 
       {lost.length > 0 && <div className="callout err" role="alert">
-        <div className="row"><b className="grow">다른 창에서 수동 실행을 마무리해, 적던 내용 {lost.length}건은 기록되지 않았습니다.</b><button className="btn sm" onClick={() => setMemos({})}>확인했습니다</button></div>
+        <div className="row"><b className="grow">다른 창에서 수동 실행을 마무리해, 적던 내용 {lost.length}건은 기록되지 않았습니다.</b><button className="btn sm" onClick={dropFinished}>확인했습니다</button></div>
         {lost.map(([id, x]) => <div key={id} className="small" style={{ whiteSpace: "pre-wrap" }}><b>{id}</b> {x}</div>)}
       </div>}
 
@@ -98,7 +128,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
               <b>지난 결과와 비교</b> · 새로 실패 {diff.broken.length ? <b>{diff.broken.join(", ")}</b> : "없음"} · 고쳐짐 {diff.fixed.join(", ") || "없음"} · 계속 실패 {diff.still.join(", ") || "없음"}
             </div>
           )}
-          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemos((m) => ({ ...m, [run.id]: Object.fromEntries(Object.entries({ ...m[run.id], [id]: x }).filter(([, v]) => v !== undefined)) as Record<string, string> }))} /> : (
+          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
             <div className="table-wrap">
               <table>

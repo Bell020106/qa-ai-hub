@@ -994,6 +994,35 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function subscription() {
+  // ── 정기배송: 수동 실행 화면 ──
+  const p = await create({ domain: "commerce", platforms: ["Android"], targetUrl: "", spec: "# 정기배송\n1. 건너뛰기는 연속 2회까지만 할 수 있다.\n2. 결제에 실패하면 다음 날 다시 결제하고, 3회 모두 실패하면 구독을 일시정지한다.\n3. 첫 구독은 30% 할인하고, 두 번째 배송부터는 10% 할인한다.\n4. 배송지를 바꾸면 다음 배송부터 적용된다." });
+  const { project } = await pipeline(p);
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  const want = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.includes(v))?.expected ?? "없음";
+  await p.act("startManualRun");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const note = page.locator("textarea").first();
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`); await page.locator("button", { hasText: "④ 실행" }).click(); await note.waitFor(); await page.waitForTimeout(300); };
+    const click = (name) => page.getByRole("button", { name, exact: true }).click();
+    await open();
+    await note.fill("건너뛰기 버튼이 눌리지 않음");
+    await open();
+    const again = await note.inputValue();
+    await click("FAIL");
+    await page.getByRole("heading", { name: /TC-002/ }).waitFor();
+    await open();
+    await page.locator("tr", { hasText: "TC-003" }).click();
+    check("[정기배송] 적던 실제 결과가 새로고침 뒤에도 남고, 기록하면 비워진다", again === "건너뛰기 버튼이 눌리지 않음" && (await note.inputValue()) === "" && (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qa-hub:memo")).length)) === 0, again);
+    // (정기배송 화면 끝)
+  } finally {
+    await browser.close();
+  }
+  // (정기배송 점검 끝)
+}
+
 async function kiosk() {
   // ── 매장 키오스크 ──
   const lines = ["한 번에 최대 20개까지 주문할 수 있다.", "카드 결제에 3번 실패하면 직원 호출 화면을 띄운다.", "주류를 담으면 성인 인증을 해야 결제할 수 있다.", "60초 동안 화면을 만지지 않으면 처음 화면으로 돌아간다.", "영업 종료 30분 전부터는 주문을 받지 않는다."];
@@ -1589,7 +1618,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
