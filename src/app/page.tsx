@@ -58,6 +58,14 @@ export default function Home() {
     call<Row[]>("/api/projects").then((r) => { setRows(r); return call<Recovery | null>("/api/recovery").then(setLost); }).catch((e) => setErr((e as Error).message));
   }, []);
   useEffect(load, [load]);
+  // 과제를 다른 창에서 고치거나 실행이 도는 동안에도 목록이 맞게 한다. 잠깐 끊겨도 보던 목록은 그대로 둔다
+  const running = !!rows?.some((r) => r.lastRun && !r.lastRun.manual && ["queued", "running"].includes(r.lastRun.status));
+  useEffect(() => {
+    const again = () => { if (!document.hidden) call<Row[]>("/api/projects").then(setRows).catch(() => {}); };
+    window.addEventListener("focus", again);
+    const t = running ? setInterval(again, 3000) : undefined;
+    return () => { window.removeEventListener("focus", again); clearInterval(t); };
+  }, [running]);
 
   const file = useRef<HTMLInputElement>(null);
   async function bring(picked?: File) {

@@ -1026,6 +1026,10 @@ async function webtoon() {
     await page.goto(HUB, { waitUntil: "networkidle" });
     const ended = await row().innerText();
     check("[첫 화면] 마지막 실행이 어디까지 됐고 어떻게 끝났는지 보인다", going.includes("수동 2/3") && ended.includes("통과 1") && ended.includes("실패 1"), `${going.match(/수동 [^\s]+/)?.[0]} → ${ended.match(/통과[^\t]*/)?.[0]}`);
+    await p.act("rename", { fields: { name: "웹툰 새 이름" } });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    const renamed = await row().getByText("웹툰 새 이름").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check("[첫 화면] 다른 창에서 바꾼 내용이 창으로 돌아오면 보인다", renamed);
     // (웹툰 화면 끝)
   } finally {
     await browser.close();
