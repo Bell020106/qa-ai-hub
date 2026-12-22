@@ -361,6 +361,15 @@ export async function POST(req: Request, { params }: Ctx) {
           if (old?.screenshot !== result.screenshot) dropShot(old?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== tcId).concat(result);
         }));
+      // 잘못 누른 결과를 지워 다시 '대기'로 둔다
+      case "clearManual":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 지우지 못했습니다.", "conflict");
+          dropShot(run.results.find((r) => r.tcId === b.tcId)?.screenshot);
+          run.results = run.results.filter((r) => r.tcId !== b.tcId);
+        }));
       case "finishManualRun":
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");

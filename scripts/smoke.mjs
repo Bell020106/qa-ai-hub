@@ -1047,6 +1047,11 @@ async function calendar() {
     const gone = (await fetch(HUB + good.screenshot)).status;
     const odd = await refused(() => p.act("recordManual", { runId: run.id, tcId: good.tcId, status: "PASS", shot: "data:image/png;base64,PGh0bWw+" }));
     check("[수동 증적] 고르거나 붙여 넣은 화면이 저장되고, 빼면 지워진다", seen.join() === "200,200" && gone === 404 && !!odd, `${seen.join()} → ${gone}, ${odd}`);
+    await rows.nth(1).click();
+    await page.getByRole("button", { name: "기록 지우기" }).click();
+    await page.getByText("기록을 지웠습니다").first().waitFor();
+    const left = (await p.get()).project.runs[0].results;
+    check("[수동 증적] 잘못 누른 기록을 지워 대기로 되돌린다", left.length === 1 && (await rows.nth(1).innerText()).includes("대기"), await rows.nth(1).innerText());
     // (캘린더 화면 끝)
     await page.getByRole("button", { name: "수동 실행 마무리" }).click();
     await page.getByText("수동 실행을 마무리했습니다").first().waitFor();
