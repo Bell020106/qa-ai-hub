@@ -1032,6 +1032,16 @@ async function words() {
     await page.getByRole("button", { name: "수동 실행 마무리" }).waitFor();
     v = await now();
     check("[결함 정리] 열린 결함의 TC만 다시 확인하는 실행을 연다", v.runs[0].tcIds.join() === bad.join() && v.runs[0].status === "running", v.runs[0].tcIds.join());
+    for (const id of bad.slice(0, 3)) await put(id, "PASS");
+    await put(bad[3], "FAIL", "목록이 비어 있음");
+    await p.act("finishManualRun", { runId: v.runs[0].id });
+    await open();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    const left = (await now()).defects.filter((d) => d.status === "draft").length;
+    await page.getByRole("button", { name: "모두 해결로 닫기" }).click();
+    await page.getByText(/건을 해결로 닫았습니다/).waitFor();
+    const end = (await now()).defects.filter((d) => d.status === "draft");
+    check("[결함 정리] 다시 통과한 결함만 한 번에 닫고, 아직 실패하는 것은 남긴다", end.length === 1 && end[0].tcId === bad[3] && left > 1, `${left} → ${end.length}`);
     // (단어장 재확인 끝)
   } finally {
     await browser.close();

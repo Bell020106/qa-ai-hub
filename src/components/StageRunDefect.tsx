@@ -435,6 +435,9 @@ export function DefectStage({ view, act, busy, go }: StageProps) {
   const hits = list.filter(hit).length;
   // 고쳤다는 답을 받은 뒤, 열린 결함과 거기에 묶은 결함의 TC만 다시 확인한다
   const again = new Set(p.defects.filter((d) => d.tcVersion === p.tcVersion && opened.some((o) => o.id === d.id || o.id === d.duplicateOf)).map((d) => d.tcId));
+  // 묶은 결함의 TC가 아직 실패하면 고쳐진 것이 아니다
+  const lastOf = (id: string) => { for (const r of p.runs) { const x = r.tcVersion === p.tcVersion && r.status === "done" && r.results.find((y) => y.tcId === id); if (x) return x; } };
+  const fixed = opened.filter((d) => d.passedRunId && !p.defects.some((x) => x.duplicateOf === d.id && x.tcId !== DIRECT && lastOf(x.tcId)?.status === "FAIL"));
   const live = p.tcs.filter((t) => t.status !== "deleted" && again.has(t.id));
   const auto = p.targetUrl ? live.filter((t) => t.platform === "Web") : [];
   const hand = live.filter((t) => !auto.includes(t));
@@ -454,6 +457,10 @@ export function DefectStage({ view, act, busy, go }: StageProps) {
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
       <NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} />
+      {fixed.length > 0 && <div className="callout small row">
+        <span className="grow">다시 확인했을 때 통과한 결함이 {fixed.length}건 있습니다: {fixed.map((d) => d.tcId).join(", ")}</span>
+        <button className="btn sm primary" disabled={!!busy} onClick={() => confirm(`${fixed.length}건을 해결로 닫을까요? 다시 실패하면 자동으로 다시 열립니다.`) && act({ type: "closePassed", tcIds: fixed.map((d) => d.tcId) }, `${fixed.length}건을 해결로 닫았습니다`)}>모두 해결로 닫기</button>
+      </div>}
       {live.length > 0 && <div className="row">
         {auto.length > 0 && <button className="btn" disabled={!!busy || ongoing("auto")} onClick={() => retest("startRun", auto.map((t) => t.id), "열린 결함의 TC만 다시 실행합니다")}>↻ 열린 결함의 TC {auto.length}건 다시 실행</button>}
         {hand.length > 0 && <button className="btn" disabled={!!busy || ongoing("manual")} onClick={() => retest("startManualRun", hand.map((t) => t.id), "열린 결함의 TC를 다시 확인합니다")}>✍ 열린 결함의 TC {hand.length}건 직접 다시 확인</button>}

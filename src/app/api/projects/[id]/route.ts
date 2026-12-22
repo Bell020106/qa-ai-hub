@@ -476,6 +476,13 @@ export async function POST(req: Request, { params }: Ctx) {
             d.duplicateOf = undefined;
           }
         }));
+      // 다시 실행했을 때 통과한 결함을 한 번에 해결로 닫는다
+      case "closePassed":
+        return view(updateProject(id, (p) => {
+          const list = p.defects.filter((d) => isOpenDefect(d) && d.passedRunId && (!b.tcIds || b.tcIds.includes(d.tcId)));
+          if (!list.length) throw new HttpError(409, "닫을 결함이 없습니다. 다른 창에서 이미 닫았을 수 있습니다.", "conflict");
+          for (const d of list) Object.assign(d, { status: "resolved", reopenedRunId: undefined });
+        }, "⑤ 다시 확인해 통과한 결함을 해결로 닫음"));
       // 원인이 같은 결함을 하나만 남기고 묶는다
       case "mergeDefect":
         return view(updateProject(id, (p) => {
