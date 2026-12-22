@@ -1029,6 +1029,14 @@ async function words() {
     await open();
     const why = await page.getByLabel("근거").first().innerText();
     check("[결함 정리] 결함에서 기획서 문장을 함께 본다", why.includes("기획서 REQ-00") && why.includes("1일, 3일, 7일"), why);
+    const folded = page.locator('.panel', { hasText: '실제 결과가 똑같은 결함 1건' });
+    if (await folded.count()) await folded.first().getByRole("button", { name: "펼치기" }).click();
+    await page.getByText(/실제 결과가 똑같은 결함이 1건 더/).first().waitFor();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png") });
+    await page.getByRole("button", { name: "하나로 묶기" }).first().click();
+    await page.getByText("하나로 묶었습니다").waitFor();
+    const tied = (await now()).defects.filter((d) => d.duplicateOf);
+    check("[결함 정리] 실제 결과가 똑같은 결함을 알리고 하나로 묶는다", tied.length === 1 && tied[0].actual === "앱이 꺼짐" && (await page.getByText(/실제 결과가 똑같은/).count()) === 0);
     // (단어장 화면 끝)
     await open();
     await page.getByRole("button", { name: /열린 결함의 TC \d+건 직접 다시 확인/ }).click();

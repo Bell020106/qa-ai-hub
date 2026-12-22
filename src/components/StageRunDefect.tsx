@@ -510,6 +510,7 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
     await act({ type: "shotDefect", defectId: d.id, shot }, "화면을 붙였습니다");
   }
   const dirty = JSON.stringify(f) !== JSON.stringify(d);
+  const twins = others.filter((x) => x.actual.trim() && x.actual.trim() === d.actual.trim());
   useEffect(() => { onDirty(d.id, dirty); return () => onDirty(d.id, false); }, [d.id, dirty, onDirty]);
   // 닫을 때 고치던 내용도 함께 저장한다
   const close = (status: Defect["status"], msg: string) => commit((patch, was) => act({ type: "updateDefect", defectId: d.id, was, patch: { ...patch, status } }, msg));
@@ -524,7 +525,7 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
         {!open && dirty && <Badge k="P1">저장 안 됨</Badge>}
         <button className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "접기" : "펼치기"}</button>
       </div>
-      {!open && <div className="small muted">{d.reqId} · {d.tcId}{(d.seen ?? 1) > 1 && ` · ${d.seen}회 재현`}{d.passedRunId && isOpenDefect(d) && " · 다시 실행했을 때 통과"}{d.note && ` · 메모: ${d.note.slice(0, 60)}`}{d.outdated && isOpenDefect(d) && " · 기획서가 바뀜, 확인 필요"} · {d.actual.split("\n")[0].slice(0, 90)}</div>}
+      {!open && <div className="small muted">{d.reqId} · {d.tcId}{(d.seen ?? 1) > 1 && ` · ${d.seen}회 재현`}{isOpenDefect(d) && twins.length > 0 && ` · 실제 결과가 똑같은 결함 ${twins.length}건`}{d.passedRunId && isOpenDefect(d) && " · 다시 실행했을 때 통과"}{d.note && ` · 메모: ${d.note.slice(0, 60)}`}{d.outdated && isOpenDefect(d) && " · 기획서가 바뀜, 확인 필요"} · {d.actual.split("\n")[0].slice(0, 90)}</div>}
       {open && <>
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
@@ -537,6 +538,7 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
           <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}{d.tcId === DIRECT ? `추적: ${d.reqId} · QA가 직접 발견` : `추적: ${d.reqId} · ${d.tcId} · 실행 ${d.runId}`}</div>
           {basis && <div className="small muted" aria-label="근거"><b>기획서 {d.reqId}</b> {basis}</div>}
+          {isOpenDefect(d) && twins.length > 0 && !dirty && <div className="callout small row"><span className="grow">실제 결과가 똑같은 결함이 {twins.length}건 더 있습니다: {twins.map((x) => x.tcId === DIRECT ? x.title : x.tcId).join(", ")}. 원인도 같다면 이 결함 하나로 묶으세요.</span><button className="btn sm" disabled={!!busy} onClick={async () => { if (confirm(`${twins.length}건을 닫고 "${d.title}" 하나로 묶을까요?`)) for (const x of twins) if (!(await act({ type: "mergeDefect", defectId: x.id, into: d.id }, "하나로 묶었습니다"))) break; }}>하나로 묶기</button></div>}
           {into && <div className="callout small">원인이 같아 <b>{into.title}</b>{into.jiraKey ? ` (Jira ${into.jiraKey})` : ""} 결함으로 묶었습니다. 이 TC가 다시 실패하면 그 결함이 되풀이된 것으로 셉니다.</div>}
           {merged.length > 0 && <div className="callout small"><b>같은 원인으로 묶은 결함 {merged.length}건</b>: {merged.map((x) => x.tcId === DIRECT ? x.title : x.tcId).join(", ")}. 고친 뒤 이 TC들도 함께 다시 확인하세요.</div>}
           <div className="grid2">
