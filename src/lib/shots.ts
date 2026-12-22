@@ -17,6 +17,9 @@ export function saveShot(runId: string, tcId: string, dataUrl: string): string {
   return `/api/screens/${safe(runId)}/${name}`;
 }
 
+/** 결함에 직접 붙인 화면이 있는 자리인가. 실행하며 찍은 화면은 실행 기록에도 쓰이므로 지우지 않는다 */
+export const ownShot = (projectId: string, url?: string) => !!url?.startsWith(`/api/screens/${projectId}/`);
+
 /** 바꾸거나 뺀 화면을 지운다 */
 export function dropShot(url?: string) {
   const m = url?.match(/^\/api\/screens\/([\w-]+)\/([\w-]+\.png)$/);

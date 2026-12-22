@@ -1062,6 +1062,18 @@ async function parcel() {
     check("[결함 정리] 묶은 TC가 다시 실패하면 새로 만들지 않고 남긴 결함을 다시 연다", after.defects.find((d) => d.id === dup.id).duplicateOf === keep.id && root.status === "draft" && !!root.reopenedRunId && root.seen === 2 && !after.defects.some((d) => d.tcId === ids[5] && d.status === "draft") && html.includes("실패 1건을 고쳐야") && html.includes(root.title.slice(0, 20)), `${root.status}, ${root.seen}회`);
     await p.act("updateDefect", { defectId: dup.id, patch: { status: "draft" } });
     check("[결함 정리] 묶음을 풀 수 있다", !(await p.get()).project.defects.find((d) => d.id === dup.id).duplicateOf);
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    await p.act("addDefect", { patch: { title: "지도가 흔들림", actual: "지도가 좌우로 흔들린다" } });
+    await open();
+    await page.getByLabel("결함 검색").fill("흔들림");
+    if (await page.getByRole("button", { name: "펼치기" }).locator("visible=true").count()) await page.getByRole("button", { name: "펼치기" }).locator("visible=true").click();
+    await page.getByLabel("지도가 흔들림 화면 이미지").setInputFiles({ name: "지도.png", mimeType: "image/png", buffer: png });
+    await page.getByText("화면을 붙였습니다").first().waitFor();
+    const url = (await p.get()).project.defects.find((d) => d.title === "지도가 흔들림").screenshot;
+    const ok = (await fetch(HUB + url)).status;
+    await page.getByRole("button", { name: "화면 빼기" }).locator("visible=true").click();
+    await page.getByText("화면을 뺐습니다").first().waitFor();
+    check("[결함 정리] 직접 찾은 결함에 화면을 붙이고 뺀다", ok === 200 && (await fetch(HUB + url)).status === 404, url);
     // (택배 화면 끝)
   } finally {
     await browser.close();

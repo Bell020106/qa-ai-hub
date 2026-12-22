@@ -6,7 +6,7 @@ import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
 import { analyze, applyDecisions, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
-import { dropShot, saveShot } from "@/lib/shots";
+import { dropShot, ownShot, saveShot } from "@/lib/shots";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
 import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
 import { ACTION_TYPES, DIRECT, isOpenDefect, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
@@ -447,6 +447,15 @@ export async function POST(req: Request, { params }: Ctx) {
           for (const x of p.defects) if (x.duplicateOf === d.id) x.duplicateOf = into.id;
           Object.assign(d, { status: "dismissed", duplicateOf: into.id, reopenedRunId: undefined });
         }, `⑤ 결함 묶음: ${b.defectId} → ${b.into}`));
+      // 결함에 화면을 붙이거나 바꾼다
+      case "shotDefect":
+        return view(updateProject(id, (p) => {
+          const d = p.defects.find((x) => x.id === b.defectId);
+          if (!d) throw new HttpError(404, "결함을 찾을 수 없습니다.");
+          const old = d.screenshot;
+          d.screenshot = b.shot ? saveShot(p.id, d.id, b.shot) : undefined;
+          if (ownShot(p.id, old)) dropShot(old);
+        }));
       case "registerDefect": {
         const p0 = getProject(id);
         const d = p0?.defects.find((x) => x.id === b.defectId);

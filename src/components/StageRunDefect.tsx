@@ -416,6 +416,12 @@ function NewDefect({ reqs, act, busy }: { reqs: { id: string; title: string }[];
 function DefectCard({ d, others, merged, into, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
   const [f, setF, commit] = useDraft(d);
   const [open, setOpen] = useState(startOpen);
+  const pick = useRef<HTMLInputElement>(null);
+  async function attach(file: File) {
+    let shot: string;
+    try { shot = await toPng(file); } catch { alert("이미지를 읽지 못했습니다. PNG나 JPG 파일을 골라 주세요."); return; }
+    await act({ type: "shotDefect", defectId: d.id, shot }, "화면을 붙였습니다");
+  }
   const dirty = JSON.stringify(f) !== JSON.stringify(d);
   useEffect(() => { onDirty(d.id, dirty); return () => onDirty(d.id, false); }, [d.id, dirty, onDirty]);
   // 닫을 때 고치던 내용도 함께 저장한다
@@ -458,6 +464,11 @@ function DefectCard({ d, others, merged, into, waived, startOpen, onDirty, act, 
         </div>
         <div className="col">
           {d.screenshot ? <a href={d.screenshot} target="_blank"><img className="screenshot" src={d.screenshot} alt="증적 스크린샷" /></a> : <div className="empty small">스크린샷 없음</div>}
+          <div className="row">
+            <input ref={pick} type="file" accept="image/*" hidden aria-label={`${d.title} 화면 이미지`} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) attach(x); }} />
+            <button className="btn sm" disabled={!!busy} onClick={() => pick.current?.click()}>{d.screenshot ? "화면 바꾸기" : "화면 붙이기"}</button>
+            {d.screenshot && <button className="btn sm ghost" disabled={!!busy} onClick={() => confirm("이 결함에서 화면을 뺄까요?") && act({ type: "shotDefect", defectId: d.id, shot: null }, "화면을 뺐습니다")}>화면 빼기</button>}
+          </div>
         </div>
       </div>
       <div className="row mt">

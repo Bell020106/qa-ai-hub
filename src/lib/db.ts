@@ -97,7 +97,7 @@ export function deleteProject(id: string) {
   db.projects = db.projects.filter((p) => p.id !== id);
   write(db);
   // 실행 화면 사진도 함께 지운다
-  for (const r of runs) if (/^[\w-]+$/.test(r.id)) fs.rmSync(path.join(SCREEN_DIR, r.id), { recursive: true, force: true });
+  for (const r of [...runs, { id }]) if (/^[\w-]+$/.test(r.id)) fs.rmSync(path.join(SCREEN_DIR, r.id), { recursive: true, force: true });
 }
 
 /** 읽기-수정-쓰기를 동기적으로 한 번에 처리한다 (단일 프로세스 안에서 경합 없음). */
