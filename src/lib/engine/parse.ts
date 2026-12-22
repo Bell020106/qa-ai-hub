@@ -203,6 +203,10 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     if (isItem(text) && (parent.kind !== "heading" || text.length < 8)) {
       parent.kids.push(text);
       node.hidden = true;
+    } else if (parent.kind !== "heading" && SENTENCE.test(parent.text) && !SENTENCE.test(text) && !/[:："]/.test(text) && extractBounds(text).length) {
+      // "정해진 인원만 예약할 수 있다" 아래의 "2명 이상 6명 이하"는 윗줄의 조건이다
+      parent.kids.push(text);
+      node.hidden = true;
     } else if (parent.kind !== "heading" && isLabel(parent.text)) {
       node.text = `${parent.text.replace(/[:：]$/, "")}: ${text}`;
       parent.prefixed = true;

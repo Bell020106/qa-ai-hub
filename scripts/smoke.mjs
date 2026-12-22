@@ -1470,6 +1470,7 @@ async function escapeRoom() {
   check("[방탈출] '2. 예약', '3. 요금'처럼 번호만 붙인 제목을 TC 대분류로 쓴다", by("예약금은 한 팀")[0]?.depth1 === "예약" && by("2명: 평일")[0]?.depth1 === "요금" && by("힌트는")[0]?.depth1 === "이용", [...new Set(project.tcs.map((x) => x.depth1))].join(" / "));
   const steps = await read("앱 기획서\n\n가입 순서\n1. 휴대폰 인증\n2. 약관 동의\n3. 비밀번호 입력\n\n비밀번호는 8자 이상이어야 한다.");
   check("[방탈출] 번호를 매긴 순서 목록은 제목으로 보지 않는다", steps.keyRequirements.some((k) => k.includes("8자 이상")) && !steps.keyRequirements.some((k) => k === "비밀번호 입력"), steps.keyRequirements.join(" / "));
+  check("[방탈출] 들여쓴 '2명 이상 6명 이하'를 윗줄의 조건으로 읽는다", by("테마마다").some((x) => x.testData === "7명" && !x.expected.startsWith("허용된다")) && by("테마마다").some((x) => x.testData === "2명") && !reqs.some((r) => r.description.startsWith("2명 이상 6명")), `${reqs.find((r) => r.description.includes("테마마다"))?.description} → ${data("테마마다")}`);
   // (방탈출 점검 끝)
 }
 
