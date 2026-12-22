@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3109,6 +3109,26 @@ function idempotent(text: string): Situations | undefined {
     { label: "응답을 못 받음", value: `첫 요청의 응답을 받기 전에 연결을 끊고 같은 ${key}로 다시 요청`, applies: true, expected: "처음 처리한 결과를 받고, 자료는 한 건만 생긴다" },
     { label: "같은 키, 다른 내용", value: `같은 ${key}로 내용을 바꿔 요청`, applies: false, open: true, expected: "처음 결과를 주는지 오류를 내는지 기록해 PM에게 확인한다" },
     { label: "처음이 실패", value: `첫 요청이 서버 오류로 실패한 뒤 같은 ${key}로 다시 요청`, applies: false, open: true, expected: "다시 처리하는지, 실패한 결과를 되풀이하는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "시세가 5% 이상 바뀌면 웹훅을 보내고, 실패하면 최대 3번 다시 보낸다" */
+function webhookRetry(text: string): Situations | undefined {
+  const m = text.match(/^(.+?면)\s*,?\s*(?:웹훅|webhook)[을를]?\s[^.]*?실패하면\s*(?:최대\s*)?(\d+)\s*(?:번|회)(?:까지)?\s*(?:더 |다시 |재)/i);
+  if (!m) return undefined;
+  const [, when, n] = m;
+  const all = Number(n) + 1;
+  const pct = when.match(/^(.*?)(\d+)\s*% 이상/);
+  return { axis: "경계값", note: `웹훅을 최대 ${n}번 다시 보냄`, ask: `${n}번을 다시 보내도 모두 실패하면`, points: [
+    ...(pct ? [
+      { label: `${pct[2]}% 직전`, value: `${pct[1].trim()} ${(Number(pct[2]) - 0.1).toFixed(1)}% 바뀜`, applies: false, expected: "웹훅을 보내지 않는다" },
+      { label: `${pct[2]}%`, value: `${pct[1].trim()} ${pct[2]}% 바뀜`, applies: true, expected: "웹훅을 보낸다" },
+      ...(/바뀌|변하|변동/.test(when) ? [{ label: "내려간 쪽", value: `${pct[1].trim()} ${pct[2]}% 내려감`, applies: true, expected: "올라갔을 때와 똑같이 웹훅을 보낸다" }] : []),
+    ] : []),
+    { label: "한 번에 받음", value: "받는 서버가 처음부터 200으로 답함", applies: true, expected: "한 번만 보내고 더 보내지 않는다" },
+    { label: "한 번 실패", value: "받는 서버가 처음에만 500으로 답함", applies: true, expected: "다시 한 번 보내고, 성공하면 멈춘다" },
+    { label: "계속 실패", value: "받는 서버가 계속 500으로 답함", applies: true, expected: `처음 1번과 다시 ${n}번을 더해 모두 ${all}번 보내고 멈춘다` },
+    { label: "늦게 답함", value: "받는 서버가 처리는 했지만 답이 늦어 실패로 여김", applies: true, expected: "다시 보낸 웹훅에 같은 식별 값이 있어 받는 쪽이 중복을 가려낼 수 있다" },
   ] };
 }
 

@@ -1078,6 +1078,7 @@ async function carPrice() {
   check("[시세] 커서로 나눠 받기를 0건, 딱 맞음, 한 건 넘침, 도중 추가, 잘못된 커서로 확인한다", want("next_cursor", "전체 20건").includes("값이 없다") && want("next_cursor", "전체 21건").includes("1건이 나오며") && want("next_cursor", "새 자료").includes("다시 나오거나"), data("next_cursor"));
   check("[시세] '최대 100이며 넘으면 100으로 처리'를 100, 101, 아주 큰 값, 0과 음수, 생략으로 확인한다", want("limit", "limit=101").includes("오류를 내지 않고 100") && want("limit", "-1").includes("PM에게") && by("limit").length === 5, data("limit"));
   check("[시세] 멱등키를 같은 내용, 동시 요청, 끊긴 뒤 재요청, 다른 내용, 처음이 실패로 확인한다", want("Idempotency-Key", "동시에").includes("한 건만") && want("Idempotency-Key", "내용을 바꿔").includes("PM에게") && by("Idempotency-Key").length === 5, data("Idempotency-Key"));
+  check("[시세] 웹훅을 5% 앞뒤, 내려간 쪽, 한 번에 받음, 한 번 실패, 계속 실패, 늦은 답으로 확인한다", want("웹훅", "4.9%").includes("보내지 않는다") && want("웹훅", "내려감").includes("보낸다") && want("웹훅", "계속 500").includes("모두 4번") && by("웹훅").length === 7, data("웹훅"));
   // (시세 점검 끝)
 }
 
