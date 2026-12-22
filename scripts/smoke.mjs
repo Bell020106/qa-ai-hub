@@ -999,6 +999,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function watch() {
+  // ── 스마트워치와 과제 파일 옮기기 ──
+  const p = await create({ name: "워치 시험", domain: "custom", domainName: "건강 기록", platforms: ["기기"], targetUrl: "", spec: "# 건강 기록\n1. 10분 동안 쉬고 있으면 알린다.\n2. 시계를 차지 않은 동안에는 걸음 수를 세지 않는다.\n3. 휴대폰과 연결이 끊겨도 기록은 시계에 남는다.\n4. 자정에 걸음 수가 0으로 초기화된다.\n5. 넘어지면 60초 뒤 보호자에게 연락한다.\n6. 물 마신 양을 200mL씩 더할 수 있다.\n7. 잠든 시간과 깬 시간을 자동으로 기록한다.\n8. 30일 동안 무료로 쓸 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[워치] '10분 동안 쉬고 있으면'은 10분을 채워야 일어난다", want(1, "9분").includes("일어나지 않는다") && want(1, "10분").startsWith("조건에 해당") && want(1, "11분").startsWith("조건에 해당"), of(1).map((t) => `${t.testData} ${t.expected.slice(0, 8)}`).join(" / "));
+  // (워치 점검 끝)
+}
+
 async function plant() {
   // ── 공장 설비와 첫 화면 과제 목록 ──
   const p = await create({ name: "설비 시험", domain: "custom", domainName: "공장 설비", platforms: ["PC앱"], targetUrl: "", spec: "# 설비\n1. 온도가 80도를 넘으면 경보를 울린다.\n2. 경보는 담당자가 확인을 눌러야 꺼진다.\n3. 설비를 정지하려면 두 사람이 승인해야 한다.\n4. 같은 경보가 1분 안에 반복되면 하나로 묶는다.\n5. 점검 중인 설비는 경보를 울리지 않는다.\n6. 하루 생산량을 자정에 집계한다.\n7. 불량률이 3%를 넘으면 라인을 멈춘다.\n8. 비상 정지 버튼은 어느 화면에서나 보인다." });
@@ -3218,7 +3229,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
