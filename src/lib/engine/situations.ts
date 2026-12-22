@@ -3736,7 +3736,7 @@ function overtimeFee(text: string): Situations | undefined {
   const [step, fee] = [Number(m[3]), Number(m[4].replace(/,/g, ""))];
   const time = (min: number) => [Math.floor(min / 60) && `${Math.floor(min / 60)}시간`, min % 60 && `${min % 60}분`].filter(Boolean).join(" ");
   const won = (n: number) => `${(fee * n).toLocaleString("ko-KR")}원`;
-  return { axis: "경계값", note: `${time(base)}까지 기본, ${step}분마다 ${won(1)}`, ask: `${step}분을 다 채우지 않은 시간도 ${josa(won(1), "을", "를")} 받는지에 따라`, points: [
+  return { axis: "경계값", note: `${time(base)}까지 기본, ${step}분마다 ${won(1)}`, points: [
     { label: "꼭 기본 시간", value: `${time(base)} 이용`, applies: true, expected: "더 받지 않는다" },
     { label: "한 단위 넘음", value: `${time(base + step)} 이용`, applies: true, expected: `${josa(won(1), "을", "를")} 더 받는다` },
     { label: "세 단위 넘음", value: `${time(base + step * 3)} 이용`, applies: true, expected: `${josa(won(3), "을", "를")} 더 받는다. 처음부터가 아니라 ${josa(time(base), "을", "를")} 넘은 만큼만 센다` },

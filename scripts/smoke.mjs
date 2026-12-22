@@ -1314,6 +1314,7 @@ async function kidsCafe() {
   check("[키즈] '30분 안에 돌아오면'을 1초 차이와 표를 넘겨준 사람으로 확인한다", want("나갔다가", "1초 전에").includes("입장할 수 있다") && want("나갔다가", "1초가 지나").includes("할 수 없다") && want("나갔다가", "다른 사람").includes("할 수 없다") && asked("나갔다가").includes("이용 시간이 흐르는지"), `${data("나갔다가")} | ${asked("나갔다가")}`);
   check("[키즈] '입장한 날에만 쓰는 쿠폰'을 밤 23:59, 다음 날 0시, 캡처한 화면으로 확인한다", want("음료 쿠폰", "23:59").includes("쓸 수 있다") && want("음료 쿠폰", "다음 날 00:00").includes("쓸 수 없다") && want("음료 쿠폰", "캡처한").includes("쓸 수 없다"), `${data("음료 쿠폰")} | ${asked("음료 쿠폰")}`);
   check("[키즈] 대기 번호를 한 자리 남은 때, 한 명 나간 때, 동시에 온 때로 확인한다", want("대기 번호", "1명 모자람").includes("받지 않는다") && want("대기 번호", "한 명이 나감").includes("1번만") && want("대기 번호", "동시에").includes("같은 번호를") && asked("대기 번호").includes("오지 않으면"), `${data("대기 번호")} | ${asked("대기 번호")}`);
+  check("[키즈] 추가 요금 단위를 못 채운 때를 한 번만 묻는다", asked("기본 이용 시간").split(" | ").length === 1 && asked("기본 이용 시간").includes("다 채우지"), asked("기본 이용 시간"));
   // (키즈 점검 끝)
   const browser = await chromium.launch();
   try {
