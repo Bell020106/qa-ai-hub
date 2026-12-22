@@ -1822,6 +1822,7 @@ async function careHome() {
   check("[요양원] 하루 전까지 하는 예약을 전날 23:59와 당일 00:00으로 확인한다", want("하루 전까지", "19일 23:59").includes("예약된다") && want("하루 전까지", "20일 00:00").includes("되지 않고") && asked("하루 전까지").includes("늦게 예약할"), `${data("하루 전까지")} | ${asked("하루 전까지")}`);
   check("[요양원] 면회 30분을 24분, 25분, 30분, 일찍 끝낸 때로 확인한다", want("끝나기 5분", "14:24").includes("아직") && want("끝나기 5분", "14:25").includes("한 번 알린다") && want("끝나기 5분", "일찍").length > 0 && want("끝나기 5분", "14:20에 끝냄").includes("알리지 않는다") && asked("끝나기 5분").includes("늦게 시작"), `${data("끝나기 5분")} | ${asked("끝나기 5분")}`);
   check("[요양원] 식사량을 하나씩, 둘을 함께, 고르지 않은 때로 확인한다", want("식사량", "차례로").includes("하나만 저장") && want("식사량", "함께").includes("하나만 남는다") && want("식사량", "아무것도").includes("저장되지 않고") && asked("식사량").includes("나중에 고칠"), `${data("식사량")} | ${asked("식사량")}`);
+  check("[요양원] 넘어졌을 때 전화를 한밤중, 받지 않은 때, 다른 어르신으로 확인한다", want("넘어지면", "새벽 3시").includes("전화한다") && want("넘어지면", "다른 어르신").includes("하지 않는다") && asked("넘어지면").includes("몇 분 안에"), `${data("넘어지면")} | ${asked("넘어지면")}`);
   // (요양원 점검 끝)
   const browser = await chromium.launch();
   try {
