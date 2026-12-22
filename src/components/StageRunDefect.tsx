@@ -413,7 +413,7 @@ function ResultDetail({ r, runId, old, act }: { r?: RunResult; runId: string; ol
 }
 
 // ── ⑤ 결함 ──────────────────────────────────────────────────
-export function DefectStage({ view, act, busy }: StageProps) {
+export function DefectStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const [showDismissed, setShowDismissed] = useState(false);
   // 저장하지 않은 카드가 하나라도 있으면 단계를 옮기기 전에 묻는다
@@ -433,6 +433,16 @@ export function DefectStage({ view, act, busy }: StageProps) {
   const words = (many ? q : "").toLowerCase().split(/\s+/).filter(Boolean);
   const hit = (d: Defect) => (!many || !level || d.severity === level) && words.every((w) => `${d.title} ${d.actual} ${d.tcId} ${d.reqId} ${d.environment} ${d.jiraKey ?? ""} ${d.note ?? ""}`.toLowerCase().includes(w));
   const hits = list.filter(hit).length;
+  // 고쳤다는 답을 받은 뒤, 열린 결함과 거기에 묶은 결함의 TC만 다시 확인한다
+  const again = new Set(p.defects.filter((d) => d.tcVersion === p.tcVersion && opened.some((o) => o.id === d.id || o.id === d.duplicateOf)).map((d) => d.tcId));
+  const live = p.tcs.filter((t) => t.status !== "deleted" && again.has(t.id));
+  const auto = p.targetUrl ? live.filter((t) => t.platform === "Web") : [];
+  const hand = live.filter((t) => !auto.includes(t));
+  const ongoing = (kind: "auto" | "manual") => p.runs.some((r) => (r.kind === "manual") === (kind === "manual") && (r.status === "queued" || r.status === "running"));
+  const retest = async (type: string, ids: string[], msg: string) => {
+    if (unsaved.current && !confirm("저장하지 않은 수정이 있습니다. 버리고 다시 확인할까요?")) return;
+    if (await act({ type, tcIds: ids }, msg)) go(4);
+  };
   if (!p.defects.length) return <div className="col"><Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty><NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} /></div>;
   return (
     <div className="col">
@@ -444,6 +454,11 @@ export function DefectStage({ view, act, busy }: StageProps) {
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
       <NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} />
+      {live.length > 0 && <div className="row">
+        {auto.length > 0 && <button className="btn" disabled={!!busy || ongoing("auto")} onClick={() => retest("startRun", auto.map((t) => t.id), "열린 결함의 TC만 다시 실행합니다")}>↻ 열린 결함의 TC {auto.length}건 다시 실행</button>}
+        {hand.length > 0 && <button className="btn" disabled={!!busy || ongoing("manual")} onClick={() => retest("startManualRun", hand.map((t) => t.id), "열린 결함의 TC를 다시 확인합니다")}>✍ 열린 결함의 TC {hand.length}건 직접 다시 확인</button>}
+        <span className="small muted">개발자가 고쳤다고 하면 이것만 다시 확인하세요. 통과한 결함은 여기에 표시됩니다.</span>
+      </div>}
       {many && <div className="row">
         <input className="grow" aria-label="결함 검색" placeholder="제목·실제 결과·TC·REQ·메모로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
         <select style={{ width: 150 }} aria-label="심각도로 거르기" value={level} onChange={(e) => setLevel(e.target.value)}><option value="">모든 심각도</option>{SEVERITY.map((s) => <option key={s}>{s}</option>)}</select>

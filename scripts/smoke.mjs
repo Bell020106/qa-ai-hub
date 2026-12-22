@@ -1012,6 +1012,30 @@ async function words() {
   check("[단어장] 파일로 올리기를 한 줄만 잘못, 두 번, 제목 줄만, 한글·쉼표로 확인", want(6, "한 줄이 비었").includes("몇 번째 줄") && want(6, "다시 올림").includes("두 벌") && want(6, "제목 줄만").includes("들어가지 않는다"), data(6));
   check("[단어장] 하루 목표를 0, 아주 큰 수, 이룬 뒤에 바꿀 때로 확인", want(7, "0으로").includes("PM에게") && want(7, "소수").includes("저장되지") && want(7, "작게 바꿈").includes("이룬 것으로"), data(7));
   check("[단어장] 한 글자 틀림을 바뀜, 빠짐, 두 글자, 다른 낱말로 확인", want(8, "appla").includes("아깝다고") && want(8, "aple").includes("일어난다") && want(8, "appxa").includes("그냥 틀린") && want(8, "bad").includes("PM에게"), data(8));
+  // 결함 정리: 실패 4건 → 고친 뒤 다시 확인
+  let v = (await p.act("startManualRun", {})).project;
+  const put = (tcId, status, message = "") => p.act("recordManual", { runId: v.runs[0].id, tcId, status, message });
+  const bad = project.tcs.slice(0, 4).map((t) => t.id);
+  for (const id of bad.slice(0, 2)) await put(id, "FAIL", "앱이 꺼짐");
+  await put(bad[2], "FAIL", "글자가 겹침");
+  await put(bad[3], "FAIL", "목록이 비어 있음");
+  await p.act("finishManualRun", { runId: v.runs[0].id });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(5).click(); };
+    const now = async () => (await p.get()).project;
+    // (단어장 화면 끝)
+    await open();
+    await page.getByRole("button", { name: /열린 결함의 TC \d+건 직접 다시 확인/ }).click();
+    await page.getByRole("button", { name: "수동 실행 마무리" }).waitFor();
+    v = await now();
+    check("[결함 정리] 열린 결함의 TC만 다시 확인하는 실행을 연다", v.runs[0].tcIds.join() === bad.join() && v.runs[0].status === "running", v.runs[0].tcIds.join());
+    // (단어장 재확인 끝)
+  } finally {
+    await browser.close();
+  }
   // (단어장 점검 끝)
 }
 
