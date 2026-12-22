@@ -1398,6 +1398,7 @@ async function lostFound() {
     check("[유실물] 리포트 첫 줄에서 가장 급한 결함이 몇 건인지 알린다", /실패 2건을 고쳐야 합니다\. 이 가운데 1건은 가장 급한\(Critical\) 결함입니다/.test(text), text.split("\n").find((l) => l.includes("고쳐야")));
     const block = text.slice(text.indexOf("확인하지 못한 이유"));
     check("[유실물] 리포트에 확인하지 못한 이유를 묶어 보여 준다", text.includes("확인하지 못한 이유") && block.includes("2건 · TC-003, TC-004") && block.indexOf("경찰서 연동") < block.indexOf("시험용 신분증"), block.slice(0, 120).replaceAll("\n", " "));
+    check("[유실물] 리포트의 결함에 뜻 없는 '기본 조건'을 적지 않는다", !/사전 조건\n기본 조건/.test(text), "없음");
     // (유실물 화면 끝)
   } finally { await browser.close(); }
 }
