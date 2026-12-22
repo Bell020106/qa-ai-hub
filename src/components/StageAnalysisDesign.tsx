@@ -163,6 +163,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
             <option value="all">전체</option><option value="open">미답변만</option>
           </select>
           <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>엑셀용 CSV 내보내기</a>
+          <CopyQuestions name={p.name} questions={a.questions.filter((q) => q.status === "open")} />
           <AnswerImport questions={a.questions} act={act} />
         </div>
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
@@ -191,6 +192,22 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
       )}
     </div>
   );
+}
+
+/** 미답변 문의를 메신저에 붙여 넣을 글로 복사한다 */
+function CopyQuestions({ name, questions }: { name: string; questions: Question[] }) {
+  const [said, setSaid] = useState("");
+  const copy = async () => {
+    const lines = questions.map((q, i) => `${i + 1}. ${q.priority === "P0" ? "[먼저] " : ""}${q.question} (${q.id})${q.basis ? `\n   기획서: ${q.basis}` : ""}`);
+    try {
+      await navigator.clipboard.writeText(`[${name}] 기획서에서 확인할 것 ${questions.length}건\n\n${lines.join("\n")}`);
+      setSaid(`${questions.length}건 복사함`);
+    } catch {
+      setSaid("복사하지 못함");
+    }
+    setTimeout(() => setSaid(""), 2500);
+  };
+  return <button className="btn sm" disabled={!questions.length} title="아직 답이 없는 문의만 메신저에 붙여 넣을 글로 복사합니다" onClick={copy}><span aria-live="polite">{said || "메신저용으로 복사"}</span></button>;
 }
 
 /** PM이 엑셀에서 답을 채워 보낸 문의표를 읽어 한 번에 반영한다 */

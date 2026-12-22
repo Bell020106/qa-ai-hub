@@ -1022,6 +1022,11 @@ async function park() {
     await box.press("Control+Enter");
     await page.getByText("답변 저장", { exact: true }).waitFor();
     check("[문의표] Ctrl+Enter로 답을 저장", (await p.get()).project.analysis.questions[0].answer === "오류 문구를 빨간색으로 띄웁니다");
+    const open = (await p.get()).project.analysis.questions.filter((q) => q.status === "open");
+    await page.getByRole("button", { name: "메신저용으로 복사" }).click();
+    await page.getByText(`${open.length}건 복사함`).waitFor();
+    const pasted = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "");
+    check("[문의표] 미답변 문의만 메신저용 글로 복사", pasted.startsWith(`[놀이공원 시험] 기획서에서 확인할 것 ${open.length}건`) && open.every((q) => pasted.includes(q.question)) && !pasted.includes(`(${first.id})`), pasted.slice(0, 160));
     // (놀이공원 화면 끝)
   } finally {
     await browser.close();
