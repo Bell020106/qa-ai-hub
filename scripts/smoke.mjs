@@ -1027,6 +1027,13 @@ async function todo() {
     const clear = await note.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector(".drawer-foot").getBoundingClientRect().top + 1);
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     check("[좁은 창] TC를 열면 내리지 않아도 검수 버튼이 보이고, 마지막 칸을 가리지 않는다", top && clear);
+    const line = async (sel, n) => new Set((await page.locator(sel).evaluateAll((l, n) => l.slice(0, n).map((e) => Math.round(e.getBoundingClientRect().top)), n))).size;
+    const three = await line(".drawer .thirds > label", 3);
+    await open(3);
+    const four = await line(".stats .stat", 4);
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    const home = await line(".grid4 .stat", 4);
+    check("[좁은 창] 숫자 카드는 두 줄, REQ·유형·우선순위는 한 줄에 놓인다", three === 1 && four === 2 && home === 2, `${three} / ${four} / ${home}줄`);
     // (할 일 화면 끝)
   } finally {
     await browser.close();

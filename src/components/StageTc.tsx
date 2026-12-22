@@ -125,7 +125,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
 
       <div className="grid2">
         {p.tcGate && <Gate gate={p.tcGate} title="TC 품질 게이트 (스킬 준수 검사)" />}
-        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className="grid2 stats" style={{ gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Stat k="AI 활용률" v={`${m.utilization}%`} d={`AI ${m.aiTotal}건 중 삭제 ${m.deleted}건`} />
           <Stat k="수정률" v={`${m.editRate}%`} d={`AI 초안 대비 QA가 바꾼 TC ${m.edited}건`} />
           <Stat k="검수 완료" v={`${m.reviewed}/${p.tcs.filter((t) => t.status !== "deleted").length}`} d="검수 완료 TC는 다음 과제의 정답 TC가 됨" />
@@ -321,7 +321,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
         <button className="btn sm ghost" title="Esc" onClick={onClose}>✕ 닫기</button>
       </div>
       <div className="col">
-        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+        <div className="grid2 thirds" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
           <label className="field">REQ<select value={f.reqId} onChange={(e) => setF({ ...f, reqId: e.target.value })}>{!reqIds.includes(f.reqId) && <option value={f.reqId}>요구사항 선택</option>}{reqIds.map((r) => <option key={r}>{r}</option>)}</select></label>
           <label className="field">유형<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as Tc["type"] })}>{["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label className="field">우선순위<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as Tc["priority"] })}>{["High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>
