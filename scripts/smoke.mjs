@@ -1003,6 +1003,7 @@ async function dating() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[소개팅] 하루 몫을 다 본 뒤와 새로 채우는 시각 앞뒤로 확인", want(1, "더 넘김").includes("언제 새로") && want(1, "11:59").includes("아직") && want(1, "다음 날 12:00").includes("새 5명이") && !asked(1).includes("벗어나면"), `${data(1)} | ${asked(1)}`);
+  check("[소개팅] 서로 누른 때를 한쪽만, 거의 동시에, 먼저 취소한 때로 확인", want(2, "나만 좋아요").includes("일어나지 않는다") && want(2, "동시에").includes("한 번만") && want(2, "상대가 먼저 좋아요").includes("대화방이 열린다") && asked(2).includes("취소하면"), `${data(2)} | ${asked(2)}`);
   // (소개팅 점검 끝)
 }
 
