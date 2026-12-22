@@ -1007,6 +1007,7 @@ async function calendar() {
   check("[캘린더] 31일이 없는 달과 그다음 달을 확인", want(3, "4월").includes("4월 30일") && want(3, "2월(윤년)").includes("29일") && want(3, "2월을 지난").includes("다시 31일"), data(3));
   check("[캘린더] 종료 시각을 같은 때, 1분 앞뒤, 자정을 넘긴 때로 확인", want(4, "1분 늦은").startsWith("저장된다") && want(4, "1분 빠른").includes("저장되지 않고 종료 시각을") && want(4, "23:30").includes("날짜까지") && asked(4).includes("같으면"), `${data(4)} | ${asked(4)}`);
   check("[캘린더] 시간이 겹치는 것은 시각으로 확인", want(5, "10:59~12:00").includes("해당한다") && want(5, "11:00~12:00").includes("일어나지 않는다"), data(5));
+  check("[캘린더] 반복 일정을 이것만, 뒤까지, 취소로 나눠 확인", want(6, "만'으로").includes("앞뒤 일정은 그대로") && want(6, "'앞으로'까지").includes("지난 일정은 남는다") && want(6, "창을 닫음").includes("지워지지 않는다"), data(6));
   // (캘린더 점검 끝)
 }
 
