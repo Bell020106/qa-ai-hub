@@ -101,7 +101,7 @@ function tabsToTable(lines: string[]) {
 const META = /^(?:문서 ?(?:상태|번호|버전)|작성자|작성일|검토자|승인자|기획자|(?:최종 ?)?(?:수정|변경|업데이트)일|버전)\s*[:：]/;
 
 /** 문서가 무엇인지, 사업 목표가 무엇인지 적은 줄은 요구사항이 아니다. "목표: 하루 만 보를 채우면 …"은 기능이다 */
-const ABOUT = /^(?:본|이) (?:문서|기획서|페이지)[은는] |^(?:목표|목적|배경|기대 ?효과|성공 ?지표|KPI)\s*[:：](?!.*(?:면\s|수 있)).*(?:늘린다|줄인다|높인다|낮춘다|개선|달성|올린다|만든다|늘리기|줄이기|높이기)/i;
+const ABOUT = /^(?:본|이) (?:문서|기획서|페이지)[은는] .*(?:정의한다|설명한다|다룬다|기술한다|정리한다|문서다|문서이다|목적으로 한다)\.?$|^(?:목표|목적|배경|기대 ?효과|성공 ?지표|KPI)\s*[:：](?!.*(?:면\s|수 있)).*(?:늘린다|줄인다|높인다|낮춘다|개선|달성|올린다|만든다|늘리기|줄이기|높이기)/i;
 
 type Head = { level: number; title: string };
 type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; path: Head[]; section: "rule" | "excluded" };
@@ -180,7 +180,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     const m = l.match(BULLET);
     const text = plain((m ? m[1] : l).replace(/^\[[ xX✓]?\]\s*/, ""));
     if (!text) return;
-    if (ABOUT.test(text) || (!m && META.test(text))) return;
+    if (ABOUT.test(text) || (!m && META.test(text) && !/(?:해야|없|있|한)다\.?$/.test(text))) return;
     // 결론이 없는 줄은 요구사항으로 만들지 않고 물어본다
     const asked = text.replace(/^Q\d*[.:)]\s*/i, "");
     if (section !== "open" && asked.length >= 6 && (asked !== text || /\?\s*\([^)]*\)$/.test(text) || (!m && UNDECIDED.test(text) && !LOOKS_LIKE_RULE.test(text)))) return void open.push(asked);

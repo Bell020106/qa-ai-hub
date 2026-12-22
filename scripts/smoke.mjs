@@ -1479,6 +1479,8 @@ async function escapeRoom() {
   check("[방탈출] '한 팀에 3번까지'를 두 사람이 나눠 쓴 때로 확인한다", want("힌트는", "두 사람이").includes("합쳐 3번") && want("힌트는", "4번째").includes("쓸 수 없다") && asked("힌트는").includes("다 쓴 뒤"), `${data("힌트는")} | ${asked("힌트는")}`);
   check("[방탈출] 보호자와 함께 온 만 12세를 생일과 혼자 온 때로 확인한다", want("보호자가", "오늘 만 12세").startsWith("가능하다") && want("보호자가", "내일 만 12세").includes("가능하지 않다") && want("보호자가", "보호자 없음").includes("가능하지 않다"), `${data("보호자가")} | ${asked("보호자가")}`);
   check("[방탈출] 순위표를 성공하지 못한 때와 같은 기록으로 확인한다", want("순위표", "못하고 끝남").includes("올라가지 않는다") && want("순위표", "같음").includes("PM에게") && asked("순위표").includes("빼 달라고"), `${data("순위표")} | ${asked("순위표")}`);
+  const rules = await read("이 페이지는 로그인한 사용자만 볼 수 있다.\n버전: 1.2 미만은 업데이트해야 한다.\n목표: 하루 10,000보를 채우면 배지를 준다.\n이 문서는 앱의 요구사항을 정의한다.\n버전: 1.0");
+  check("[방탈출] '이 페이지는 로그인해야 볼 수 있다', '목표를 채우면 배지를 준다'는 요구사항으로 남긴다", rules.keyRequirements.length === 3 && !rules.keyRequirements.some((k) => k.includes("이 문서는")), rules.keyRequirements.join(" / "));
   // (방탈출 점검 끝)
 }
 
