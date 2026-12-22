@@ -1017,6 +1017,9 @@ async function football() {
     const page = await browser.newPage();
     await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
     await page.locator(".step").nth(4).click();
+    const all = await page.locator("tr.clickable").count();
+    await page.getByLabel("실패·BLOCKED 2건만 보기").check();
+    check("[실행] 결과에서 실패·BLOCKED만 모아 본다", all === project.tcs.length && (await page.locator("tr.clickable").count()) === 2, `${all}건 중 ${await page.locator("tr.clickable").count()}건`);
     // (축구 화면 끝)
     await page.getByRole("button", { name: "실패·BLOCKED 2건만 다시" }).click();
     await page.getByText("남은 TC 2건").waitFor();

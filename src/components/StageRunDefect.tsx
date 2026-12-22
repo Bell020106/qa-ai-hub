@@ -22,6 +22,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const [runId, setRunId] = useState<string | null>(null);
   const [selTc, setSelTc] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
   const run = p.runs.find((r) => r.id === runId) ?? p.runs[0];
   useEffect(() => setSelTc(null), [run?.id]);
   // 수동 실행에서 적다가 아직 기록하지 않은 내용 (실행 → TC → 글)
@@ -75,6 +76,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const freshManual = fresh.filter((t) => !freshAuto.includes(t.id)).map((t) => t.id);
   // 앱·기기·API에서 실패한 것은 고친 뒤 직접 다시 해 본다
   const retryManual = live.filter((t) => !web.includes(t) && ["FAIL", "BLOCKED"].includes(lastStatus(t.id) ?? "")).map((t) => t.id);
+  const failed = run?.results.filter((r) => r.status !== "PASS").map((r) => r.tcId) ?? [];
+  const onlyBad = bad && failed.length > 0;
   const diff = run && compareRuns(run, p.runs);
   const startManual = async (ids: string[]) => { setRunId(null); await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"); };
 
@@ -133,11 +136,13 @@ export function RunStage({ view, act, busy, go }: StageProps) {
           )}
           {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
+            <div className="col" style={{ gap: 8 }}>
+            {failed.length > 0 && failed.length < run.tcIds.length && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={bad} onChange={(e) => setBad(e.target.checked)} /> 실패·BLOCKED {failed.length}건만 보기</label>}
             <div className="table-wrap">
               <table>
                 <thead><tr><th>TC</th><th>결과</th><th>원인</th><th>QA 판정</th></tr></thead>
                 <tbody>
-                  {run.tcIds.map((id) => {
+                  {run.tcIds.filter((id) => !onlyBad || failed.includes(id)).map((id) => {
                     const r = run.results.find((x) => x.tcId === id);
                     return (
                       <tr key={id} tabIndex={0} aria-label={`${id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} className={`clickable ${selTc === id ? "selected" : ""}`} onClick={() => r && setSelTc(id)}>
@@ -150,6 +155,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
                   })}
                 </tbody>
               </table>
+            </div>
             </div>
             <ResultDetail key={selTc ?? "none"} r={run.results.find((x) => x.tcId === selTc)} runId={run.id} old={run.tcVersion !== p.tcVersion} act={act} />
           </div>
