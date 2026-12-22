@@ -70,15 +70,18 @@ function rowsToText(rows: string[][]) {
   return out.join("\n");
 }
 
-/** 엑셀·CSV의 표 하나. 시트가 여럿이면 찾는 열이 첫 줄에 있는 시트를 고른다 */
-export async function readTable(file: File, want: string): Promise<string[][]> {
+/** 엑셀·CSV의 표 하나. 시트가 여럿이면 찾는 열이 있는 시트를 고른다. 팀원이 맨 위에 넣은 제목 줄은 건너뛰고, 몇 줄 건너뛰었는지 적어 둔다 */
+export type Table = string[][] & { skipped?: number };
+const headAt = (rows: string[][], want: string) => rows.slice(0, 10).findIndex((r) => r.some((h) => h.trim() === want));
+const fromHead = (rows: string[][], want: string): Table => { const n = Math.max(0, headAt(rows, want)); return Object.assign(rows.slice(n), { skipped: n }); };
+export async function readTable(file: File, want: string): Promise<Table> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (file.size > MAX) throw new Error("20MB보다 큰 파일은 읽을 수 없습니다.");
   if (ext === "xlsx") {
     const sheets = await readXlsx(await file.arrayBuffer());
-    return (sheets.find((s) => s.rows[0]?.some((h) => h.trim() === want)) ?? sheets[0])?.rows ?? [];
+    return fromHead((sheets.find((s) => headAt(s.rows, want) >= 0) ?? sheets[0])?.rows ?? [], want);
   }
-  if (["csv", "tsv", "txt"].includes(ext)) return parseCsv(decode(await file.arrayBuffer()));
+  if (["csv", "tsv", "txt"].includes(ext)) return fromHead(parseCsv(decode(await file.arrayBuffer())), want);
   throw new Error("엑셀(.xlsx)이나 CSV 파일을 골라 주세요.");
 }
 

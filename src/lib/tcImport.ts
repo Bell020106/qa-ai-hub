@@ -26,7 +26,7 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
   const seen = new Set<string>();
   body.forEach((row, i) => {
     const id = row[at.get("id")!]?.trim() ?? "";
-    const name = id || `${i + 2}번째 줄`;
+    const name = id || `${i + 2 + ((rows as { skipped?: number }).skipped ?? 0)}번째 줄`;
     const tc = tcs.find((t) => t.id === id);
     if (id && !tc) return plan.errors.push(`${id}는 이 과제에 없습니다. 새 TC라면 TC-ID를 비워 두세요.`);
     if (id && seen.has(id)) return plan.errors.push(`${id}가 두 번 나옵니다. 하나만 남기거나, 새 TC라면 TC-ID를 비워 두세요.`);

@@ -1644,6 +1644,42 @@ async function healthCheck() {
   } finally { await browser.close(); }
 }
 
+async function plants() {
+  // ── 반려식물: 물 주기 규칙, 그리고 팀원이 손댄 엑셀을 다시 가져오기 ──
+  const p = await create({ name: "식물 시험", domain: "custom", domainName: "반려식물", platforms: ["iOS"], targetUrl: "", spec: "# 반려식물 관리 앱\n## 등록\n- 식물은 30개까지 등록할 수 있다.\n- 사진을 찍으면 식물 이름을 세 가지 추천한다.\n- 같은 이름의 식물을 등록하면 뒤에 번호가 붙는다.\n## 물 주기\n- 물 주는 날 아침 9시에 알림을 보낸다.\n- 물을 주면 다음 물 주는 날이 7일 뒤로 바뀐다.\n- 물 주기를 미루면 다음 날 다시 알려 준다.\n- 비 오는 날에는 밖에 둔 식물의 알림을 보내지 않는다.\n- 겨울에는 물 주는 간격이 두 배가 된다.\n- 3일 넘게 물을 주지 않으면 식물이 시든 그림으로 바뀐다.\n## 기록\n- 사진을 매주 올리면 자란 모습을 이어서 보여 준다.\n- 키는 0.1cm 단위로 적을 수 있다.\n- 죽은 식물은 추억함으로 옮기고 알림을 끈다.\n## 나눔\n- 나눔 글은 같은 동네 사람에게만 보인다.\n- 나눔이 끝나면 글을 더 볼 수 없다.\n- 가족과 식물을 함께 돌보면 물 준 사람의 이름이 남는다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  // (식물 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    const tab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    let told = "";
+    tab.on("dialog", (d) => { told = d.message(); d.accept(); });
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await tab.getByRole("button", { name: /③ TC 생성/ }).click();
+    const tcs = async () => (await p.get()).project.tcs;
+    const line = (cells) => cells.map((c) => `"${c}"`).join(",");
+    /** 고친 파일을 가져오고, 앱이 한 말을 돌려준다 */
+    const bring = async (...lines) => {
+      told = "";
+      await tab.getByLabel("엑셀에서 고친 파일").setInputFiles({ name: "tc.csv", mimeType: "text/csv", buffer: Buffer.from(lines.map(line).join("\r\n")) });
+      for (let i = 0; i < 50 && !told; i++) await tab.waitForTimeout(100);
+      await tab.waitForTimeout(400);
+      return told;
+    };
+    const [one] = await tcs();
+    const top = await bring(["식물 앱 TC 검토본"], ["12월 23일 회의용"], ["TC-ID", "기대 결과"], [one.id, "제목 줄 아래에서 고침"]);
+    const kept = (await tcs())[0].expected;
+    const which = await bring(["식물 앱 TC 검토본"], ["TC-ID", "기대 결과"], ["", "요구사항을 안 적음"]);
+    check("[식물] 맨 위에 제목 줄을 넣은 엑셀도 가져오고, 틀린 줄 번호가 파일과 맞는다", kept === "제목 줄 아래에서 고침" && which.includes("3번째 줄의 REQ-ID"), `${top.slice(0, 40)} | ${which.split("\n")[2]}`);
+    // (식물 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3971,7 +4007,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
