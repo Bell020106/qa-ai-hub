@@ -10,7 +10,9 @@ import type { GateCheck, GateResult, MatrixRow, Requirement, TestCase, Budget } 
 export const VAGUE_WORDS = ["정상적으로", "정상 동작", "올바르게", "문제없이", "적절히", "적절하게", "잘 된다", "잘 동작", "원활하게", "확인한다"];
 
 /** 기획서에 없는 동작을 "기록해 PM에게 확인한다"고 적은 것은 할 일이 분명하다. 뒤에 붙인 기획서 문장도 기대 결과가 아니다 */
-const judged = (expected: string) => expected.replace(/(.)\. 규칙: .*$/s, "$1").replaceAll("PM에게 확인한다", "");
+const judged = (expected: string) => expected.replace(/(.)\. 규칙: .*$/s, "$1").replaceAll("PM에게 확인한다", "")
+  // "한 번 더 확인한다", "직원이 확인한다"는 앱이나 사람이 하는 동작이다
+  .replace(/(?:한 번 더|다시 한 번|다시|[가-힣]{2,}[이가]) 확인한다/g, "");
 
 function result(checks: GateCheck[]): GateResult {
   const total = checks.reduce((s, c) => s + c.weight, 0);
