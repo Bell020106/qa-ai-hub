@@ -1157,6 +1157,7 @@ async function golf() {
   const asked = (s) => project.analysis.questions.filter((q) => q.basis?.includes(s) || q.reqRef === project.design.requirements.find((r) => r.description.includes(s))?.id).map((q) => q.question).join(" | ");
   check("[골프] 위약금 구간을 금액으로 확인하고, 7일 전을 막지 않는다", want("6일 전부터", "7일 전에").includes("붙지 않는다") && want("6일 전부터", "6일 전에").includes("20,000원") && want("6일 전부터", "1일 전에").includes("PM에게") && asked("6일 전부터").includes("1일 전과 당일에 취소하면"), `${data("6일 전부터")} | ${asked("6일 전부터")}`);
   check("[골프] 바로 다음 문장에 정해진 구간은 다시 묻지 않는다", !asked("7일 전까지").includes("7일 전까지"), asked("7일 전까지") || "묻지 않음");
+  check("[골프] '전날 오후 6시까지'를 이틀 전 밤과 당일 아침까지 확인한다", want("전날 오후 6시", "이틀 전 23:00").includes("바꿀 수 있다") && want("전날 오후 6시", "당일 07:00").includes("바꿀 수 없다") && want("전날 오후 6시", "18:01").includes("수 없다"), data("전날 오후 6시"));
   // (골프 점검 끝)
 }
 
