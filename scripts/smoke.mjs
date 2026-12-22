@@ -1005,6 +1005,7 @@ async function todo() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[할 일] 끝내면 아래로 가는 것을 여럿, 취소, 빠르게 둘 누를 때로 확인", want(1, "가운데 있는").startsWith("맨 아래로") && want(1, "되돌림").includes("남지 않는다") && want(1, "움직이는 도중").includes("엉뚱한"), data(1));
+  check("[할 일] 마감이 지난 것을 어제, 오늘, 켜 둔 채 자정, 흑백 화면으로 확인", want(2, "마감일이 어제").startsWith("빨간색으로") && want(2, "마감일이 오늘").startsWith("아직") && want(2, "흑백").includes("글자나 그림"), data(2));
   // (할 일 점검 끝)
 }
 
