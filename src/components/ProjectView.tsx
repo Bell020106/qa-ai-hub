@@ -207,7 +207,7 @@ export default function ProjectView({ id }: { id: string }) {
           {p.events.length > 12 && <button className="btn sm mt" onClick={() => setAllLog(!allLog)}>{allLog ? "최근 것만 보기" : `이전 기록 ${p.events.length - 12}건 더 보기`}</button>}
         </div>
       </main>
-      {toast && <div className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
+      {toast && <div role={toast.err ? "alert" : "status"} className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
       {busy && ["analyze", "design", "generateTcs"].includes(busy) && view.env.claude && (
         <div className="toast"><span className="spin" /> Claude가 작성 중입니다… (1~3분 걸릴 수 있어요)</div>
       )}

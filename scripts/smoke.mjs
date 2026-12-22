@@ -1553,6 +1553,10 @@ async function store() {
     await tab.getByRole("button", { name: /② 테스트 설계/ }).click();
     const now = await tab.locator('[aria-current="step"]').allInnerTexts();
     check("[편의점] 지금 보는 단계가 어디인지 화면 낭독기도 안다", now.length === 1 && now[0].includes("② 테스트 설계"), now.join(" / ").replaceAll("\n", " "));
+    await tab.getByRole("button", { name: /기획서/ }).first().click();
+    await tab.getByRole("button", { name: "분야 저장" }).click();
+    const told = await tab.getByRole("status").filter({ hasText: "저장했습니다" }).innerText();
+    check("[편의점] 저장했다는 알림을 화면 낭독기가 읽는다", told === "저장했습니다", told);
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
