@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -364,6 +364,19 @@ function waitSpan(text: string): Situations | undefined {
     { label: `${span} ${step} 전`, value: `${josa(span, "이", "가")} 되기 ${step} 전`, applies: false, expected: "아직 막히고, 언제부터 되는지 알 수 있다" },
     { label: `${span} 되는 때`, value: `꼭 ${josa(span, "이", "가")} 된 때`, applies: true, expected: "허용된다" },
     { label: `${span} 지난 뒤`, value: `${josa(span, "이", "가")} 되고 ${step} 지난 때`, applies: true, expected: "허용된다" },
+  ] };
+}
+
+/** "예약 시간보다 15분 늦으면 자동으로 취소된다" */
+function lateBy(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(분|시간)\s*(?:이상\s*)?늦으면\s+([^."]+)/);
+  if (!m || /"/.test(text) || Number(m[1]) < 2) return undefined;
+  const [n, unit, act] = [Number(m[1]), m[2], m[3].trim()];
+  return { axis: "경계값", note: `${n}${unit} 늦음`, points: [
+    { label: "제시간", value: "정해진 시각", applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: `${n - 1}${unit} 늦음`, value: `${n - 1}${unit} 늦은 때`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act}` },
+    { label: `${n}${unit} 늦음`, value: `${n}${unit} 늦은 때`, applies: true, expected: `한 번 일어난다: ${act}` },
+    { label: "막 처리된 뒤 도착", value: `${n}${unit}이 지난 직후 도착`.replace("시간이 ", "시간이 "), applies: true, expected: "되돌릴 방법이 있는지 기록해 PM에게 확인한다" },
   ] };
 }
 
