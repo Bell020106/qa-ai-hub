@@ -1050,6 +1050,7 @@ async function vacuum() {
   } finally {
     await browser.close();
   }
+  check("[청소기] '구역을 그림'은 한 일로 읽어 절차에 적는다", of(2).every((t) => !t.steps.includes("그림으로 수행")) && of(2).some((t) => t.steps.includes("다음과 같이 한다: 구역을 지도 전체에 그림")));
   // (청소기 점검 끝)
 }
 
