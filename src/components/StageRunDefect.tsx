@@ -503,6 +503,7 @@ function NewDefect({ reqs, act, busy }: { reqs: { id: string; title: string }[];
 function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; basis?: string; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
   const [f, setF, commit] = useDraft(d);
   const [open, setOpen] = useState(startOpen);
+  const [said, setSaid] = useState("");
   const pick = useRef<HTMLInputElement>(null);
   async function attach(file: File) {
     let shot: string;
@@ -573,9 +574,9 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
         <a className="btn sm" href={`/api/projects/${projectId}/export?type=jira-json&defectId=${d.id}`} target="_blank">Jira JSON</a>
         <button className="btn sm" onClick={async () => {
           const md = `## ${f.title}\n\n- 심각도/우선순위: ${f.severity} / ${f.priority}\n- 추적: ${d.reqId} · ${d.tcId}\n- 환경: ${f.environment}\n- 사전 조건: ${f.precondition}\n\n**재현 절차**\n${f.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}\n\n**기대 결과**: ${f.expected}\n\n**실제 결과**: ${f.actual}\n`;
-          await navigator.clipboard.writeText(md);
-          alert("Markdown을 복사했습니다.");
-        }}>Markdown 복사</button>
+          try { await navigator.clipboard.writeText(md); setSaid("복사했습니다"); } catch { setSaid("복사하지 못함"); }
+          setTimeout(() => setSaid(""), 2500);
+        }}><span aria-live="polite">{said || "Markdown 복사"}</span></button>
         <button className="btn" disabled={!dirty} onClick={() => commit((patch, was) => act({ type: "updateDefect", defectId: d.id, was, patch }, "저장했습니다"))}>저장</button>
         {d.status === "draft" && (
           <RunBtn busy={busy} id="registerDefect" disabled={!jira || dirty} onClick={() => act({ type: "registerDefect", defectId: d.id }, "Jira에 등록했습니다")}>Jira 등록</RunBtn>

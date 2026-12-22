@@ -1037,6 +1037,10 @@ async function words() {
     await page.getByText("하나로 묶었습니다").waitFor();
     const tied = (await now()).defects.filter((d) => d.duplicateOf);
     check("[결함 정리] 실제 결과가 똑같은 결함을 알리고 하나로 묶는다", tied.length === 1 && tied[0].actual === "앱이 꺼짐" && (await page.getByText(/실제 결과가 똑같은/).count()) === 0);
+    await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { window.copied = x; } }, configurable: true }); });
+    await page.getByRole("button", { name: "Markdown 복사" }).first().click();
+    await page.getByRole("button", { name: "복사했습니다" }).waitFor();
+    check("[결함 정리] 복사하면 창을 띄우지 않고 버튼에서 알린다", (await page.evaluate(() => window.copied)).includes("**실제 결과**"));
     // (단어장 화면 끝)
     await open();
     await page.getByRole("button", { name: /열린 결함의 TC \d+건 직접 다시 확인/ }).click();
