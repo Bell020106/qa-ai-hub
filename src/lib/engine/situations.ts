@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -433,6 +433,21 @@ function freeUpTo(text: string): Situations | undefined {
     { label: "무료 끝", value: at(Number(n)), applies: true, expected: "무료이다" },
     { label: "무료를 넘김", value: at(Number(n) + 1), applies: false, open: true, expected: "무료가 아니다. 넘은 만큼 요금을 받는지, 막히는지 기록해 PM에게 확인한다" },
     ...(period ? [{ label: "기간이 바뀜", value: `${at(Number(n))} 다 쓰고 ${/달|월/.test(period) ? "다음 달" : /하루|매일/.test(period) ? "다음 날" : "다음 기간"}이 된 때`, applies: true, expected: `다시 ${at(Number(n))}까지 무료이다` }] : []),
+  ] };
+}
+
+/** "투표는 세대당 한 표만 할 수 있다" */
+function onePer(text: string): Situations | undefined {
+  const m = text.match(/(세대|가구|팀|회사|사업자|학급|반|계정|사람|회원|인|명)당\s*한\s*(표|번|개|장|명|건|곳|대)만/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, who, unit] = m;
+  const group = /세대|가구|팀|회사|사업자|학급|반/.test(who);
+  const name = /^(인|명)$/.test(who) ? "사람" : who;
+  return { axis: "경계값", note: `${name}당 한 ${unit}`, points: [
+    { label: "처음", value: `아직 하지 않은 ${name}`, applies: true, expected: "허용된다" },
+    { label: "두 번째", value: `이미 한 ${josa(name, "이", "가")} 다시 시도`, applies: false, expected: `막히고 한 ${unit}만 남는다` },
+    { label: group ? "같은 곳의 다른 사람" : "다른 기기", value: group ? `같은 ${name}의 다른 사람이 시도` : `같은 ${josa(name, "이", "가")} 다른 기기에서 시도`, applies: false, expected: `막히고 한 ${unit}만 남는다` },
+    { label: "동시에 두 번", value: `같은 ${name}에서 두 기기로 동시에 시도`, applies: true, expected: `하나만 처리되고 한 ${unit}만 남는다` },
   ] };
 }
 
