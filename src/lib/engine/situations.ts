@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? notOnDays(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1249,6 +1249,23 @@ function shownOnDay(text: string): Situations | undefined {
     { label: "당일", value: `${day} 당일 00:00`, applies: true, expected: on },
     { label: "다음 날", value: `${day} 다음 날 00:00`, applies: false, expected: off },
     { label: "켜 둔 채 넘김", value: "당일에 연 화면을 다음 날까지 켜 둠", applies: false, expected: `새로 열지 않아도 ${josa(what, "이", "가")} 사라진다` },
+  ] };
+}
+
+/** "일요일과 공휴일에는 배송하지 않는다" */
+function notOnDays(text: string): Situations | undefined {
+  const m = text.match(/((?:(?:[월화수목금토일]요일|공휴일|주말|명절|휴일)\s*(?:과|와|,|·|및)?\s*)+)(?:에는|에|은|는)\s+([^."\d]*?(?:지 않는다|지 않습니다|쉰다|쉽니다|안 한다|없다))/);
+  if (!m || /"/.test(text)) return undefined;
+  const days = m[1].match(/[월화수목금토일]요일|공휴일|주말|명절|휴일/g) ?? [];
+  const act = m[2].trim();
+  const WEEK = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"];
+  const off = new Set(days.flatMap((d) => (d === "주말" ? ["토요일", "일요일"] : [d])));
+  const open = [...WEEK].reverse().find((d) => !off.has(d)) ?? "수요일";
+  const holiday = off.has("공휴일") || off.has("휴일");
+  return { axis: "경계값", note: days.join("/"), ask: holiday ? "대체공휴일과 임시공휴일에는" : "그날이 공휴일이 아니어도 늘 그렇고, 미리 정해진 일이 그날에 걸리면", points: [
+    ...[...off].map((d) => ({ label: d, value: d === "공휴일" || d === "휴일" ? "평일인 공휴일(예: 5월 5일)" : d === "명절" ? "설날 당일" : d, applies: true, expected: `${act}. 언제 되는지 알 수 있다` })),
+    { label: "하는 날", value: open, applies: false, expected: "평소처럼 된다" },
+    ...(holiday ? [{ label: "대체공휴일", value: "공휴일이 일요일과 겹쳐 월요일에 쉬는 날", applies: true, open: true, expected: "공휴일로 치는지 기록해 PM에게 확인한다" }] : []),
   ] };
 }
 
