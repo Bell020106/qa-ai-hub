@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1128,6 +1128,20 @@ function thisOrAll(text: string): Situations | undefined {
     { label: "뒤까지", value: `가운데 것에서 '${m[3]}'까지 ${did}`, applies: true, expected: m[3] === "앞으로" || m[3] === "이후" ? `그날부터 뒤가 ${gone} 지난 ${josa(what, "은", "는")} 남는다` : `반복된 것이 모두 ${gone} 남는 것이 없다` },
     { label: "하나를 따로 고친 뒤", value: `하나만 시각을 바꾼 뒤 나머지를 ${did}`, applies: true, open: true, expected: "따로 고친 것도 함께 바뀌는지 기록해 PM에게 확인한다" },
     { label: "취소", value: "고르는 창을 닫음", applies: false, expected: `아무것도 ${did === "지움" ? "지워지지" : "바뀌지"} 않는다` },
+  ] };
+}
+
+/** "일정을 끌어서 다른 날로 옮길 수 있다" */
+function dragDay(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[을를]\s*(?:끌어서?|드래그(?:해서|하여|로)?)\s*(?:놓아 |놓으면 )?다른\s*(날짜?|시간|칸|목록|단계|열)(?:으로|로|에)\s*옮/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, to] = m;
+  return { axis: "경계값", note: `다른 ${josa(to, "으로", "로")} 끌기`, points: [
+    { label: "옮김", value: `다른 ${josa(to, "으로", "로")} 끌어 놓음`, applies: true, expected: `놓은 곳으로 옮겨지고 나머지 내용은 그대로다. 다시 들어와도 그 자리다` },
+    { label: "제자리", value: "끌다가 원래 자리에 놓음", applies: false, expected: "아무것도 바뀌지 않는다" },
+    { label: "밖에 놓음", value: "옮길 수 없는 곳에 놓음", applies: false, expected: `원래 자리로 돌아온다. ${josa(what, "이", "가")} 사라지지 않는다` },
+    ...(/날/.test(to) ? [{ label: "안 보이는 달로", value: "화면 끝까지 끌어 다음 달로 옮김", applies: true, open: true, expected: "다음 달로 넘어가 옮길 수 있는지 기록해 PM에게 확인한다" }] : []),
+    { label: "저장 실패", value: "인터넷을 끈 채 옮김", applies: true, expected: "옮겨진 것처럼 보이다가 말없이 되돌아가지 않고 알려 준다" },
   ] };
 }
 
