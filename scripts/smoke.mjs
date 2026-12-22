@@ -1008,6 +1008,7 @@ async function ebook() {
   check("[전자책] 읽던 쪽을 강제로 끈 뒤, 처음, 앞으로 되돌아간 뒤로 확인", want(2, "강제로 끈").includes("그대로") && want(2, "한 번도").includes("맨 처음") && want(2, "앞쪽으로").includes("멀리 간 곳이 아니다"), data(2));
   check("[전자책] 다음 쪽으로 넘기기를 빠르게 세 번, 마지막 쪽, 링크 위로 확인", want(3, "빠르게 세 번").includes("건너뛰거나") && want(3, "마지막 쪽").includes("PM에게") && want(3, "링크").includes("넘어가지 않는다"), data(3));
   check("[전자책] 다른 기기에서 이어 보기를 인터넷 없이, 둘 다 켜 둠, 다른 계정으로 확인", want(4, "비행기 모드").includes("더 진행한 곳") && want(4, "동시에").includes("PM에게") && want(4, "다른 계정").includes("보이지"), data(4));
+  check("[전자책] 대여 기간이 끝날 때를 직전, 직후, 읽는 도중, 시계를 되돌릴 때로 확인", want(5, "1분 전").includes("아직") && want(5, "1분 뒤").includes("사라진다") && want(5, "하루 전으로").includes("쓸 수 없다"), data(5));
   // (전자책 점검 끝)
 }
 
