@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -726,6 +726,20 @@ function perHour(text: string): Situations | undefined {
     { label: `${n + 1}${unit}째`, value: `한 ${span} 안에 ${n + 1}${unit}째`, applies: false, expected: "막히고, 언제 다시 되는지 알 수 있다" },
     { label: `한 ${span} 뒤`, value: `${n}${josa(unit, "을", "를")} 다 쓰고 처음 쓴 때부터 한 ${span}이 지남`, applies: true, expected: "다시 된다" },
     { label: "앱을 껐다 켬", value: `${n}${josa(unit, "을", "를")} 다 쓰고 앱을 껐다 켬`, applies: false, expected: "센 수가 처음으로 돌아가지 않고 그대로 막힌다" },
+  ] };
+}
+
+/** "3곡마다 광고를 한 번 듣는다" */
+function everyNth(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(곡|편|판|문제|게임|화)마다\s+([^."]+)/);
+  if (!m || /"/.test(text) || Number(m[1]) < 2) return undefined;
+  const [, num, unit, act] = m;
+  const n = Number(num);
+  return { axis: "경계값", note: `${n}${unit}마다`, points: [
+    { label: "하나 모자람", value: `${n - 1}${josa(unit, "을", "를")} 끝낸 뒤`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act.trim()}` },
+    { label: "꼭 채움", value: `${n}${josa(unit, "을", "를")} 끝낸 뒤`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
+    { label: "두 번째 차례", value: `${n * 2}${josa(unit, "을", "를")} 끝낸 뒤`, applies: true, expected: `두 번째로 일어난다: ${act.trim()}` },
+    { label: "앱을 껐다 켬", value: `${n - 1}${josa(unit, "을", "를")} 끝내고 앱을 껐다 켠 뒤 1${unit} 더`, applies: true, open: true, expected: "세던 수가 이어지는지 기록해 PM에게 확인한다" },
   ] };
 }
 

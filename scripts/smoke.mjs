@@ -1004,6 +1004,7 @@ async function music() {
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[음악] 30초를 못 채우면 오류가 아니라 세지 않는 것으로 확인", !want(1, "29초").includes("실패 안내") && want(1, "29초") !== "없음" && !asked(1), `${want(1, "29초")} | ${want(1, "30초")}`);
   check("[음악] 한 시간에 6곡을 6곡째와 7곡째, 한 시간 뒤로 확인", want(2, "6곡째").startsWith("된다") && want(2, "7곡째").includes("막히고") && want(2, "한 시간이 지남").includes("다시") && asked(2).includes("다음 정각이 되면"), `${data(2)} | ${asked(2)}`);
+  check("[음악] 3곡마다를 2곡, 3곡, 6곡으로 확인", want(3, "2곡을 끝낸").includes("아직") && want(3, "3곡을 끝낸").includes("다음이 일어난다") && want(3, "6곡을").includes("두 번째"), data(3));
   // (음악 점검 끝)
 }
 
