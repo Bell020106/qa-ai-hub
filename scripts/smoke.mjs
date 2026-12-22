@@ -1186,6 +1186,7 @@ async function voting() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === project.design.requirements.find((r) => r.description.includes(s))?.id).map((q) => q.question).join(" | ");
   check("[전자투표] '5분의 1 이하'를 숫자 1로 시험하지 않는다", by("5분의 1").every((x) => !/^[012]$/.test(x.testData)) && !asked("5분의 1").includes("분의 1 이하\""), data("5분의 1"));
+  check("[전자투표] '3분의 2 이상'을 300 가운데 199, 200과 301 가운데 200으로 확인한다", want("3분의 2", "300 가운데 199").startsWith("가결되지 않는다") && want("3분의 2", "300 가운데 200").startsWith("가결된다") && want("3분의 2", "301 가운데 200").includes("반올림"), `${data("3분의 2")} | ${asked("3분의 2")}`);
   // (전자투표 점검 끝)
   const browser = await chromium.launch();
   try {
