@@ -104,10 +104,10 @@ export function TcStage({ view, act, busy, go }: StageProps) {
     try { rows = await readTable(picked, "TC-ID"); } catch (e) { return alert((e as Error).message); }
     const plan = planImport(rows, p.tcs, p.design!.requirements.map((r) => r.id), p.platforms, p.tcVersion ?? 0);
     if (plan.errors.length) return alert(`가져오지 않았습니다. 파일에서 ${plan.errors.length}곳을 고쳐 주세요.\n\n${plan.errors.slice(0, 8).join("\n")}${plan.errors.length > 8 ? `\n… 외 ${plan.errors.length - 8}곳` : ""}`);
-    if (!plan.changes.length && !plan.adds.length) return alert("지금 TC와 달라진 내용이 없습니다.");
+    if (!plan.changes.length && !plan.adds.length) return alert(["지금 TC와 달라진 내용이 없습니다.", ...plan.notes].join("\n\n"));
     const short = (s = "") => { const t = s.replace(/\s+/g, " ").trim(); return t.length > 30 ? `${t.slice(0, 30)}…` : t || "(빈칸)"; };
     const names = plan.changes.slice(0, 8).map((c) => `${c.id}\n${Object.entries(c.patch).map(([k, v]) => `  ${TC_COLUMNS.find(([x]) => x === k)![1]}: ${short(c.was[k as keyof typeof c.was])} → ${short(v)}`).join("\n")}`);
-    if (!confirm(`TC ${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가할까요? 파일에 없는 TC는 그대로 둡니다.\n\n${names.join("\n")}${plan.changes.length > 8 ? `\n… 외 ${plan.changes.length - 8}건` : ""}`)) return;
+    if (!confirm(`TC ${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가할까요? 파일에 없는 TC는 그대로 둡니다.\n\n${names.join("\n")}${plan.changes.length > 8 ? `\n… 외 ${plan.changes.length - 8}건` : ""}${plan.notes.map((n) => `\n\n※ ${n}`).join("")}`)) return;
     if (!(await act({ type: "importTcs", changes: plan.changes, adds: plan.adds }, `${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가했습니다`))) return;
     setDirty(false);
     setSel(null);

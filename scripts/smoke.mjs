@@ -1676,6 +1676,9 @@ async function plants() {
     const kept = (await tcs())[0].expected;
     const which = await bring(["식물 앱 TC 검토본"], ["TC-ID", "기대 결과"], ["", "요구사항을 안 적음"]);
     check("[식물] 맨 위에 제목 줄을 넣은 엑셀도 가져오고, 틀린 줄 번호가 파일과 맞는다", kept === "제목 줄 아래에서 고침" && which.includes("3번째 줄의 REQ-ID"), `${top.slice(0, 40)} | ${which.split("\n")[2]}`);
+    const lone = await bring(["TC-ID", "검토 의견"], [one.id, "겨울 기준이 궁금해요"]);
+    const both = await bring(["TC-ID", "비고", "검토 의견", "담당"], [one.id, "다시 봄", "겨울 기준이 궁금해요", ""]);
+    check("[식물] 팀원이 새로 만든 칸을 버릴 때 어느 칸인지 알려 준다", lone.includes("달라진 내용이 없습니다") && lone.includes("가져오지 않는 칸: 검토 의견.") && both.includes("※ 가져오지 않는 칸: 검토 의견."), both.replaceAll("\n", " ").slice(0, 160));
     // (식물 화면 끝)
   } finally { await browser.close(); }
 }
