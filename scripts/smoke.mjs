@@ -1016,6 +1016,9 @@ async function trip() {
   const report = async () => (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${runId}`)).text();
   const html = await report();
   // (여행 리포트)
+  const table = html.slice(html.indexOf("전체 TC</h2>"));
+  const order = [...table.matchAll(/<tr><td>(?:<a[^>]*>)?(TC-\d+)/g)].map((m) => m[1]);
+  check("[리포트] 실패한 TC를 맨 위에, 통과한 TC를 맨 아래에 둔다", order.slice(0, 2).sort().join() === [risky, last].sort().join() && order.at(-1) === project.tcs[0].id && order.length === project.tcs.length, order.join());
   await p.act("finishManualRun", { runId });
   const ended = await report();
   check("[리포트] 끝나지 않은 실행이면 어디까지 기록한 결과인지 알려 준다", html.includes("아직 진행 중인 실행입니다") && html.includes("가운데 3건까지") && !ended.includes("아직 진행 중"));
