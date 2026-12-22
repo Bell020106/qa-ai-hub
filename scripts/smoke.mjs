@@ -1007,6 +1007,7 @@ async function photos() {
   check("[SNS] 보관 기간이 끝나기 전에는 남고, 끝나면 지워지는지 확인", want(3, "되기 하루 전").includes("남아 있다") && want(3, "지난 다음 날").includes("모두 지워져") && asked(3).includes("탈퇴한 뒤"), `${data(3)} | ${asked(3)}`);
   check("[SNS] 차단은 차단당한 쪽에서도 확인", want(4, "차단당한 계정").includes("보이지 않고") && want(4, "차단을 푼 뒤").includes("다시 보인다"), data(4));
   check("[SNS] 다시 누르면 취소되는 것을 빠르게 여러 번 눌러 확인", want(5, "두 번 누름").includes("처음으로") && want(5, "다섯 번").includes("1만"), data(5));
+  check("[SNS] 쓸 수 있는 글자와 없는 글자를 종류별로 확인", want(6, "abc123_").includes("저장된다") && want(6, "abcABC").includes("저장되지 않고") && want(6, "가나다").includes("한글은 쓸 수 없다"), data(6));
   // (SNS 점검 끝)
 }
 

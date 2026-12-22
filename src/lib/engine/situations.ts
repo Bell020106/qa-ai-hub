@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -685,6 +685,31 @@ function toggled(text: string): Situations | undefined {
     { label: "한 번", value: `${what} 한 번 누름`, applies: false, expected: `${josa(what, "이", "가")} 켜지고 개수가 1 늘어난다` },
     { label: "두 번", value: `${what} 두 번 누름`, applies: true, expected: "꺼지고 개수가 처음으로 돌아간다. 새로 고쳐도 같다" },
     { label: "빠르게 여러 번", value: `${what} 1초 안에 다섯 번 누름`, applies: true, expected: "켜진 채로 끝나고 개수가 1만 늘어난다. 새로 고쳐도 같다" },
+  ] };
+}
+
+/** "아이디는 영문 소문자와 숫자, 밑줄만 쓸 수 있다" */
+function onlyLetters(text: string): Situations | undefined {
+  const m = text.match(/([가-힣 ]{1,12}?)[은는에]{1,2}\s+((?:영문|영어|한글|숫자|소문자|대문자)[가-힣,·() _.-]*?)만\s*(?:쓸|입력|사용|넣을)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, name, list] = m;
+  const lower = /소문자/.test(list);
+  const upper = /대문자/.test(list);
+  const latin = /영문|영어/.test(list);
+  const kinds: [string, string, boolean][] = [
+    ["영문 소문자", "abc", lower || (latin && !upper)],
+    ["영문 대문자", "ABC", upper || (latin && !lower)],
+    ["숫자", "123", /숫자/.test(list)],
+    ["한글", "가나다", /한글/.test(list)],
+    ["밑줄", "_", /밑줄|_/.test(list)],
+    ["공백", "a b", /공백|띄어쓰기/.test(list)],
+    ["그림 문자", "😀", /이모지|그림/.test(list)],
+  ];
+  const ok = kinds.filter((k) => k[2]);
+  const mix = ok.map((k) => k[1]).join("");
+  return { axis: "경계값", note: `${name.trim()}에 쓸 수 있는 글자`, ask: `${name.trim()}에 쓸 수 없는 글자를 넣으면(예: ${kinds.find((k) => !k[2])?.[0]})`, points: [
+    { label: "허용된 글자를 모두 섞음", value: mix, applies: true, expected: "저장된다" },
+    ...kinds.filter((k) => !k[2]).map(([kind, sample]) => ({ label: `${kind} 섞음`, value: `${ok[0]?.[1] ?? ""}${sample}`, applies: false, expected: `저장되지 않고, ${josa(kind, "은", "는")} 쓸 수 없다는 것을 알 수 있다` })),
   ] };
 }
 
