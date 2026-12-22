@@ -1030,6 +1030,11 @@ async function photos() {
     const text = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=defects-md`)).text();
     const order = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
     check("[결함] 내보낸 문서는 열린 것 먼저, 심각한 것부터", order.join() === "급한 것,사진을 돌리면 화면이 멈춤,사소한 것,고친 것", order.join());
+    const run = (await p.act("startManualRun", { tcIds: [(await p.get()).project.tcs[0].id] })).project.runs[0];
+    await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "PASS", message: "" });
+    await p.act("finishManualRun", { runId: run.id });
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${run.id}`)).text();
+    check("[결함] 직접 찾은 결함도 결과 리포트에 나온다", html.includes("사진을 돌리면 화면이 멈춤") && !html.includes("고친 것"));
     // (SNS 화면 끝)
   } finally {
     await browser.close();

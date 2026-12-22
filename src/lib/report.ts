@@ -5,6 +5,7 @@ import { resolveDomain } from "./domains";
 import { tcMetrics } from "./pipeline";
 import { compareRuns } from "./runs";
 import type { Project, Run, RunResult } from "./types";
+import { DIRECT, isOpenDefect } from "./types";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -29,7 +30,8 @@ export function reportHtml(p: Project, run: Run) {
   const failed = new Set(run.results.filter((r) => final(r) === "FAIL").map((r) => r.tcId));
   const own = (tcId: string) => p.defects.filter((d) => d.tcId === tcId && d.tcVersion === run.tcVersion);
   const LEVEL = ["Critical", "Major", "Minor", "Trivial"];
-  const defects = p.defects.filter((d) => d.status !== "dismissed" && (d.runId === run.id || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
+  // TC 없이 직접 찾은 결함은 가장 최근 실행의 리포트에 함께 싣는다
+  const defects = p.defects.filter((d) => d.status !== "dismissed" && ((d.tcId === DIRECT && isOpenDefect(d) && run.id === p.runs[0]?.id) || d.runId === run.id || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
     // 화면과 글은 이 실행에서 본 것으로
     .map((d) => { const r = d.runId === run.id ? undefined : run.results.find((x) => x.tcId === d.tcId); return r ? { ...d, actual: r.message, screenshot: r.screenshot } : d; })
     .sort((a, b) => LEVEL.indexOf(a.severity) - LEVEL.indexOf(b.severity));
