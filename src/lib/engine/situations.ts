@@ -5410,7 +5410,7 @@ function keepGap(text: string): Situations | undefined {
     { label: `${n - 1}분 뒤`, value: `13:00에 끝나는 ${what} 뒤에 ${at(n - 1)} 시작`, applies: false, expected: "예약할 수 없다" },
     { label: `${n}분 뒤`, value: `13:00에 끝나는 ${what} 뒤에 ${at(n)} 시작`, applies: true, expected: "예약할 수 있다" },
     { label: "앞에 넣음", value: `${at(n)}에 시작하는 ${what} 앞에 13:01에 끝나는 것을 넣음`, applies: false, expected: "예약할 수 없다" },
-    { label: "사이를 취소", value: `가운데 ${josa(what, "을", "를")} 취소`, applies: true, expected: "비운 시간까지 함께 풀린다" },
+    { label: "사이를 취소", value: `가운데 ${josa(what, "을", "를")} 취소`, applies: true, expected: "그 시간에 같은 길이로 다시 예약할 수 있다" },
   ] };
 }
 
