@@ -1015,6 +1015,7 @@ async function study() {
     const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
     check("[스터디] 눌러서 나오는 문구 속 숫자는 조건으로 읽지 않고, 입력 길이를 알려 주는 문구는 읽는다", of(1).length === 1 && of(1)[0].expected.includes("20분 안에") && data(8).includes("7자"), `${data(1)} | ${data(8)}`);
       check("[스터디] 남은 시간 알림을 11분, 처음부터 짧음, 먼저 끝냄으로 확인", want(3, "11분").includes("아직") && want(3, "처음부터").includes("PM에게") && want(3, "끝냄").includes("오지 않는다"), data(3));
+    check("[스터디] 다음 예약을 바로 뒤, 사이가 빔, 그 사이에 생김, 취소로 확인", want(4, "끝나자마자").includes("막히고") && want(4, "1시간 뒤").includes("PM에게") && want(4, "다른 사람이 예약을").includes("빠지지") && want(4, "예약이 취소됨").includes("바뀐다"), data(4));
   // (스터디 점검 끝)
     await p.act("scanScreen", { path: "/" });
     await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
