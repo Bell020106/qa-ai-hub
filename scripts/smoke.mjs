@@ -1374,6 +1374,7 @@ async function lostFound() {
   check("[유실물] 날과 노선을 하나씩 비우고, 내일 날짜도 넣어 본다", want("잃어버린 날", "노선만").includes("잃어버린 날이 빠졌다") && want("잃어버린 날", "잃어버린 날만").includes("노선이 빠졌다") && want("잃어버린 날", "내일 날짜").includes("되지 않는다"), `${data("잃어버린 날")} | ${asked("잃어버린 날")}`);
   check("[유실물] '비슷한 물건이 들어오면'을 종류가 다른 물건과 먼저 들어온 물건으로 확인한다", want("비슷한 물건", "종류가 다른").includes("알리지 않는다") && want("비슷한 물건", "어제 들어온").includes("PM에게") && asked("비슷한 물건").includes("무엇이 같아야"), `${data("비슷한 물건")} | ${asked("비슷한 물건")}`);
   check("[유실물] 사진을 감춘 물건을 상세 화면, 알림, 네트워크 응답에서도 확인한다", want("지갑과", "네트워크 응답").includes("주소가 들어 있지") && want("지갑과", "우산").startsWith("사진이 보이고") && want("지갑과", "휴대폰 하나").includes("직접 문의"), data("지갑과"));
+  check("[유실물] 신분증 확인을 이름이 다른 때와 신분증을 잃어버린 때로 확인한다", want("신분증을", "이름과 다른").includes("없다") && want("신분증을", "잃어버려").includes("PM에게") && asked("신분증을").includes("어린이나 외국인"), `${data("신분증을")} | ${asked("신분증을")}`);
   // (유실물 점검 끝)
   const browser = await chromium.launch();
   try {
