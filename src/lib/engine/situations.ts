@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3041,6 +3041,21 @@ function tokenAuth(text: string): Situations | undefined {
     { label: "고친 토큰", value: "유효한 토큰의 마지막 글자를 바꾼 값", applies: true, expected: no },
     { label: "형식이 다름", value: "Bearer를 빼고 토큰만 넣은 값, 빈 값", applies: true, expected: no },
     { label: "유효한 토큰", value: "만료 1분 전인 토큰", applies: false, expected: "정상으로 응답한다" },
+  ] };
+}
+
+/** "분당 60회를 초과하면 429를 반환한다" */
+function tooMany(text: string): Situations | undefined {
+  const m = text.match(/(초|분|시간)당 (\d[\d,]*)\s*(?:회|건|번)[을를]? (?:초과하면|넘으면)\s[^.]*429/);
+  if (!m) return undefined;
+  const [, per, n] = m;
+  const over = Number(n.replace(/,/g, "")) + 1;
+  const wait = /Retry-After/i.test(text);
+  return { axis: "경계값", note: `${per}당 ${n}회`, ask: "한도를 토큰, 계정, IP 가운데 무엇으로 세는지에 따라", points: [
+    { label: "한도까지", value: `1${per} 안에 ${n}번째 요청`, applies: false, expected: "정상으로 응답한다" },
+    { label: "한도를 넘음", value: `1${per} 안에 ${over}번째 요청`, applies: true, expected: `429를 응답하고 요청한 일은 처리되지 않는다${wait ? ". Retry-After 헤더에 0보다 큰 값이 있다" : ""}` },
+    { label: "기다린 뒤", value: wait ? "429를 받고 Retry-After만큼 기다린 뒤 다시 요청" : `429를 받고 1${per} 뒤에 다시 요청`, applies: false, expected: "정상으로 응답한다" },
+    { label: "다른 사용자", value: "한 사용자가 한도를 넘긴 상태에서 다른 토큰으로 요청", applies: false, open: true, expected: "다른 사용자의 요청까지 막히는지 기록해 PM에게 확인한다" },
   ] };
 }
 

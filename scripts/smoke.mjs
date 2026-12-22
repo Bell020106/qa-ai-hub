@@ -1072,6 +1072,7 @@ async function carPrice() {
   check("[시세] '선택이며 0 이상 1,000,000 이하'의 조건 이름에 앞말을 붙이지 않는다", by("mileage").every((x) => !/선택이며|^이상/.test(x.depth3)) && by("mileage").length >= 5, by("mileage").map((x) => x.depth3).join(" / "));
   check("[시세] '1990 이상 올해 이하'를 양쪽 끝, 내년, 숫자가 아닌 값, 생략으로 확인한다", data("year").includes("year 1989") && want("year", "내년").includes("받지 않고") && want("year", "올해").includes("받아들인다") && want("year", "없이").includes("필수"), data("year"));
   check("[시세] '토큰이 없거나 만료되면 401'을 없음, 만료, 고친 값, 유효함으로 확인한다", want("Authorization", "만료된 지").startsWith("401") && want("Authorization", "마지막 글자").startsWith("401") && want("Authorization", "만료 1분 전").includes("정상"), data("Authorization"));
+  check("[시세] '분당 60회를 초과하면 429'를 한도, 초과, 기다린 뒤, 다른 사용자로 확인한다", want("분당 60회", "60번째").includes("정상") && want("분당 60회", "61번째").includes("Retry-After") && want("분당 60회", "기다린 뒤").includes("정상") && want("분당 60회", "다른 토큰").includes("PM에게"), data("분당 60회"));
   // (시세 점검 끝)
 }
 
