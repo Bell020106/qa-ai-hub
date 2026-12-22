@@ -1271,6 +1271,8 @@ async function moving() {
     const first = project.tcs[0];
     const told = await bring([{ "TC-ID": first.id, "테스트 데이터": "사진 3장", ...Object.fromEntries([["REQ-ID", first.reqId], ["플랫폼", first.platform], ["대분류", first.depth1], ["중분류", first.depth2], ["소분류", first.depth3], ["테스트 유형", first.type], ["우선순위", first.priority], ["리스크", first.risk], ["사전 조건", first.precondition], ["기대 결과", "신청되지 않는다"], ["비고", first.note]]) }]);
     check("[이사] 엑셀을 가져오기 전에 무엇이 무엇으로 바뀌는지 보여 준다", told.includes(`테스트 데이터: ${first.testData} → 사진 3장`) && told.includes("→ 신청되지 않는다") && told.includes("→ (빈칸)"), told);
+    const lost = await bring([{ "테스트 데이터": "요구사항 없는 줄", "기대 결과": "무엇" }]);
+    check("[이사] 요구사항을 비운 새 줄은 REQ-001에 붙이지 않고 알려 준다", lost.includes("2번째 줄의 REQ-ID를 적어 주세요") && (await p.get()).project.tcs.length === project.tcs.length, lost.split("\n").at(-1));
     // (이사 화면 끝)
   } finally { await browser.close(); }
 }

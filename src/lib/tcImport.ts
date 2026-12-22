@@ -41,6 +41,8 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
       if (tc) was[k] = String(tc[k] ?? "");
     }
     if (!Object.keys(patch).length) return;
+    // 요구사항을 비운 새 줄을 아무 데나 붙이면 추적표가 틀어진다
+    if (!tc && !patch.reqId && !plan.errors.some((e) => e.startsWith(`${name}의 REQ-ID`))) return plan.errors.push(`${name}의 REQ-ID를 적어 주세요. 어느 요구사항을 확인하는 TC인지 알아야 합니다.`);
     if (tc) plan.changes.push({ id, patch, was });
     else plan.adds.push(patch);
   });
