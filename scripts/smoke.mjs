@@ -1017,6 +1017,13 @@ async function meal() {
     await page.getByRole("heading", { name: "급식 신청 v2" }).waitFor();
     const list = await (await fetch(`${HUB}/api/projects`)).json();
     check("[과제] 이름을 바꾸면 목록에도 바뀐다", list.some((x) => x.id === p.id && x.name === "급식 신청 v2"));
+    let said = "";
+    page.on("dialog", (d) => { said = d.message(); d.accept(); });
+    await page.route(`**/api/projects/${p.id}`, (r) => (r.request().method() === "DELETE" ? r.fulfill({ status: 500, json: { error: "디스크가 가득 찼습니다." } }) : r.continue()));
+    await page.getByRole("button", { name: "삭제", exact: true }).first().click();
+    const failed = page.getByText("삭제하지 못했습니다");
+    await failed.waitFor();
+    check("[과제] 지울 내용을 알려 주고, 못 지우면 알린다", said.includes("급식 신청 v2") && said.includes(`TC ${project.tcs.length}건`), said);
     // (급식 화면 끝)
   } finally {
     await browser.close();

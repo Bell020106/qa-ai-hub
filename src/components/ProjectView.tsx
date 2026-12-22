@@ -155,7 +155,7 @@ export default function ProjectView({ id }: { id: string }) {
           <span className="badge accent">{view.domain.label}</span>
           <span className="grow" />
           <span className="muted small">최근 변경 {fmtTime(p.updatedAt)}</span>
-          <button className="btn sm danger" onClick={async () => { if (confirm("이 과제를 삭제할까요? 되돌릴 수 없습니다.")) { await call(`/api/projects/${id}`, undefined, "DELETE"); router.push("/"); } }}>삭제</button>
+          <button className="btn sm danger" onClick={() => confirm(`"${p.name}" 과제를 삭제할까요? TC ${p.tcs.length}건, 실행 ${p.runs.length}회, 결함 ${p.defects.length}건도 함께 지워지며 되돌릴 수 없습니다.`) && call(`/api/projects/${id}`, undefined, "DELETE").then(() => router.push("/"), (e) => notify(`삭제하지 못했습니다. ${(e as Error).message}`, true))}>삭제</button>
         </div>
         {!view.env.claude && (
           <div className="callout mt small">
