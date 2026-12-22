@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -769,6 +769,19 @@ function checkIn(text: string): Situations | undefined {
     { label: "기한이 지남", value: `마지막으로 ${did}한 지 ${josa(span, "을", "를")} ${small} 넘김`, applies: false, expected: `막히고, ${did}해야 한다는 것을 알 수 있다` },
     { label: "다시 함", value: `막힌 뒤 다시 ${did}`, applies: true, expected: `처음부터 다시 준비하지 않아도 된다: ${rest.trim()}` },
     { label: "기기 시계를 돌림", value: `기한이 지난 뒤 기기 날짜를 앞당겨 되돌림`, applies: false, expected: "여전히 막힌다" },
+  ] };
+}
+
+/** "전화가 오면 재생을 멈추고 통화가 끝나면 이어서 재생한다" */
+function phoneCall(text: string): Situations | undefined {
+  const m = text.match(/전화가 오면\s+(?:하던 )?([가-힣]+)[을를이가]\s*(?:잠시 |일시 ?)?(?:멈|정지|중지)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  const back = /(이어서|다시|계속)/.test(text);
+  return { axis: "경계값", note: "전화가 올 때", ...(!back && { ask: `통화가 끝난 뒤 멈췄던 ${josa(what, "은", "는")}` }), points: [
+    { label: "전화를 받음", value: `${what} 중에 온 전화를 받고 끊음`, applies: true, expected: back ? `통화 중에는 멈추고, 끝나면 멈춘 자리부터 이어진다` : "통화 중에는 멈춘다" },
+    { label: "전화를 받지 않음", value: `${what} 중에 온 전화를 거절하거나 받지 않음`, applies: true, expected: back ? "벨이 그치면 멈춘 자리부터 이어진다" : "벨이 울리는 동안 멈춘다" },
+    { label: "멈춰 둔 채 전화", value: `${josa(what, "을", "를")} 직접 멈춰 둔 채 전화를 받고 끊음`, applies: false, expected: "저절로 시작되지 않고 멈춘 채로 있다" },
   ] };
 }
 
