@@ -1482,6 +1482,7 @@ async function escapeRoom() {
   const rules = await read("이 페이지는 로그인한 사용자만 볼 수 있다.\n버전: 1.2 미만은 업데이트해야 한다.\n목표: 하루 10,000보를 채우면 배지를 준다.\n이 문서는 앱의 요구사항을 정의한다.\n버전: 1.0");
   check("[방탈출] '이 페이지는 로그인해야 볼 수 있다', '목표를 채우면 배지를 준다'는 요구사항으로 남긴다", rules.keyRequirements.length === 3 && !rules.keyRequirements.some((k) => k.includes("이 문서는")), rules.keyRequirements.join(" / "));
   check("[방탈출] 보호자가 누구인지 묻는 문장이 자연스럽다", asked("보호자가") === "보호자로 보는 사람이 부모뿐인지, 다른 어른도 되는지 정해 주세요.", asked("보호자가"));
+  check("[방탈출] '만 15세 이상만' 다음에 보호자 예외가 있으면 14세를 막힌다고만 적지 않는다", want("공포 테마는", "14세").includes("보호자가 함께 오면 만 12세부터") && !by("공포 테마는").some((x) => x.expected.includes("실패 안내")), want("공포 테마는", "14세"));
   // (방탈출 점검 끝)
 }
 

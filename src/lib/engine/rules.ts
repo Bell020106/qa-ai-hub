@@ -263,6 +263,9 @@ function siblingRule(reqs: string[], i: number) {
   if (table) return table.gaps.length === 1 && table.gaps[0][0] === 0 ? reqs.find((r, j) => j !== i && /당일/.test(r))?.replace(/\.$/, "") : undefined;
   const next = reqs[i + 1] ?? "";
   const limits = openLimits(extractBounds(reqs[i]));
+  // "만 15세 이상만 예약할 수 있다" 다음의 "보호자가 함께 오면 만 12세부터 가능하다": 더 어려도 되는 때다
+  const [age, less] = [reqs[i].match(/(\d+)세 이상(?:만|이어야)/), next.match(/^(?:보호자|부모|어른|성인)[이가]? ?(?:와|과)? ?(?:함께|같이|동반).{0,10}?(\d+)세(?:부터| 이상| 이상도|도)/)];
+  if (age && less && Number(less[1]) < Number(age[1])) return next.replace(/\.$/, "");
   const over = extractBounds(next).find((b) => b.conditional && limits.some((l) => isFork(b, l) || isFork(l, b)));
   if (over === undefined && limits.length) {
     // "출발 4시간 전까지 온라인으로 살 수 있다" 다음의 "이후에는 카운터에서만 구매 가능"
