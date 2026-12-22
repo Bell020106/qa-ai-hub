@@ -2073,6 +2073,7 @@ async function farmMarket() {
   check("[직거래] 문장이 제목으로 시작하면 제목을 또 붙이지 않는다", echoed[0] === "주차는 두 시간까지 무료다." && echoed[1].startsWith("주차: "), echoed.join(" | "));
   check("[직거래] 테스트 데이터의 상황에 목록 제목이 끼어들지 않는다", data("수확한 날을").includes(`"수확한 날을 적지 않으면"`) && !project.tcs.some((x) => /(?:상황: |")(?:상품 올리기|주문): /.test(x.testData)), data("수확한 날을"));
   check("[직거래] '나중에 정한다'는 TC를 만들지 않고 보류로 두고 묻는다", project.design.requirements.find((r) => r.description.includes("해외 배송")).scope === "보류" && !by("해외 배송").length && asked("해외 배송").includes("미정 부분"), asked("해외 배송"));
+  check("[직거래] TODO로 남긴 메모를 버리지 않고 문의로 올린다", project.analysis.questions.some((q) => q.question.includes("농부 인증 방법")) && !reqOf("농부 인증 방법"), project.analysis.questions.filter((q) => !q.reqRef).map((q) => q.question).join(" | "));
   // (직거래 점검 끝)
 }
 

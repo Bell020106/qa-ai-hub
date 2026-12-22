@@ -186,7 +186,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     if (!text) return;
     if (ABOUT.test(text) || (!m && META.test(text) && !/(?:해야|없|있|한)다\.?$/.test(text))) return;
     // 결론이 없는 줄은 요구사항으로 만들지 않고 물어본다
-    const asked = text.replace(/^Q\d*[.:)]\s*/i, "");
+    const asked = text.replace(/^(?:Q\d*[.:)]|(?:TODO|FIXME)\s*[:：)]?|(?:정할 것|결정할 것|물어볼 것)\s*[:：])\s*/i, "");
     if (section !== "open" && asked.length >= 6 && (asked !== text || /\?\s*\([^)]*\)$/.test(text) || (!m && UNDECIDED.test(text) && !LOOKS_LIKE_RULE.test(text)))) return void open.push(asked);
     if (section === "open" || (/\?$/.test(text) && text.length >= 6) || (raw.trim().startsWith(">") && UNDECIDED.test(text))) {
       if (text.length >= 4) open.push(text);
