@@ -297,10 +297,11 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
         <RunBtn busy={busy} id="x" disabled={!d.gate.passed} onClick={() => go(3)}>다음: ③ TC 생성 →</RunBtn>
       </div>
       {late.length > 0 && <div className="callout warn small">설계한 뒤에 바뀐 PM 답변이 {late.length}건 있습니다 ({late.map((q) => q.id).join(", ")}). [다시 설계]를 눌러야 요구사항과 TC에 반영됩니다.</div>}
+      {d.tcsBehind && <div className="callout warn small">TC를 만든 뒤에 범위나 리스크를 바꿨습니다. <button className="btn sm" disabled={!!busy || !d.gate.passed} onClick={() => act({ type: "generateTcs", force: true }, "TC를 다시 생성했습니다")}>TC 다시 생성</button> 바뀌지 않은 TC의 검수·수정 내용은 이어받습니다.</div>}
       <Gate gate={d.gate} title="설계 게이트 (통과해야 TC 생성 가능)" />
 
       <div className="panel">
-        <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ</span></div>
+        <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ · 범위와 리스크는 직접 바꿀 수 있고, 다시 설계해도 이어집니다</span></div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>REQ-ID</th><th>제목</th><th>범위</th><th>리스크</th><th>조건</th><th>기대 결과</th></tr></thead>
@@ -309,8 +310,8 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
                 <tr key={r.id} style={r.scope === "보류" || r.scope === "제외" ? { opacity: 0.6 } : undefined}>
                   <td className="nowrap">{r.id}</td>
                   <td><b>{r.title}</b><div className="small muted">{r.description}</div></td>
-                  <td><Badge k={r.scope === "진행" ? "accent" : r.scope === "회귀" ? "ok" : ""}>{r.scope}</Badge></td>
-                  <td><Badge k={r.risk}>{r.risk}</Badge></td>
+                  <td><select aria-label={`${r.id} 범위`} disabled={!!busy} value={r.scope} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { scope: e.target.value } }, `${r.id}의 범위를 바꿨습니다`)}>{["진행", "회귀", "보류", "제외"].map((x) => <option key={x}>{x}</option>)}</select></td>
+                  <td><select aria-label={`${r.id} 리스크`} disabled={!!busy} value={r.risk} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { risk: e.target.value } }, `${r.id}의 리스크를 바꿨습니다`)}>{["R1", "R2", "R3", "R4"].map((x) => <option key={x}>{x}</option>)}</select>{p.decisions?.[r.description.trim()] && <div className="small muted nowrap">QA가 정함</div>}</td>
                   <td className="small">{r.conditions.join(" · ")}</td>
                   <td className="small">{r.expected}</td>
                 </tr>

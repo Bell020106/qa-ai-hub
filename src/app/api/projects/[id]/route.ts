@@ -2,7 +2,8 @@ import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
 import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
-import { analyze, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
+import { checkDesign } from "@/lib/gates";
+import { analyze, applyDecisions, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
 import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
@@ -45,6 +46,7 @@ type Body = {
   answer?: string; from?: string;
   answers?: { qid: string; answer: string }[];
   tcId?: string;
+  reqId?: string;
   patch?: Record<string, unknown>;
   /** 고친 칸의 고치기 전 값과, 화면이 보고 있던 결과물 */
   was?: Record<string, unknown>;
@@ -124,7 +126,7 @@ function guard(now: object, was: Record<string, unknown> | undefined, patch: Rec
 }
 
 const BY_ANALYSIS = ["reviseSpec", "answerQuestion", "answerQuestions"];
-const BY_TC = ["updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
+const BY_TC = ["decideReq", "updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
 
 /** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
 function checkSeen(id: string, b: Body) {
@@ -197,6 +199,20 @@ export async function POST(req: Request, { params }: Ctx) {
         }, "화면 요소 읽기 요청"));
 
       // ── ③ TC 검수 ──
+      // QA가 범위와 리스크를 정한다. AI나 규칙이 고른 값보다 앞선다
+      case "decideReq":
+        return view(updateProject(id, (p) => {
+          const r = p.design?.requirements.find((x) => x.id === b.reqId);
+          if (!p.design || !r) throw new HttpError(404, "요구사항을 찾을 수 없습니다.");
+          const { scope, risk } = b.patch ?? {};
+          if ((scope !== undefined && !["진행", "회귀", "보류", "제외"].includes(String(scope))) || (risk !== undefined && !["R1", "R2", "R3", "R4"].includes(String(risk)))) throw new HttpError(400, "쓸 수 없는 범위나 리스크입니다.");
+          const key = r.description.trim();
+          p.decisions = { ...p.decisions, [key]: { ...p.decisions?.[key], ...(scope !== undefined && { scope: scope as typeof r.scope }), ...(risk !== undefined && { risk: risk as typeof r.risk }) } };
+          applyDecisions(p.design, p.platforms, { [key]: p.decisions[key] });
+          p.design.gate = checkDesign(p.design.requirements, p.design.matrix, p.design.budget);
+          if (p.tcs.length) p.design.tcsBehind = true;
+          regate(p);
+        }, `② ${b.reqId} ${[b.patch?.scope && `범위를 ${b.patch.scope}(으)로`, b.patch?.risk && `리스크를 ${b.patch.risk}(으)로`].filter(Boolean).join(", ")} 바꿈`));
       case "updateTc":
         return view(updateProject(id, (p) => {
           const t = p.tcs.find((x) => x.id === b.tcId);

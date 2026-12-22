@@ -496,6 +496,11 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
     }
   }
 
+  return { requirements: reqs, ...planOf(reqs, platforms) };
+}
+
+/** 요구사항마다 어떤 축으로 몇 건을 만들지 정한다 */
+export function planOf(reqs: Requirement[], platforms: Platform[]) {
   const matrix: MatrixRow[] = [];
   for (const r of reqs) {
     if (r.scope !== "진행" && r.scope !== "회귀") continue;
@@ -528,7 +533,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
     const est = matrix.filter((m) => m.platform === p).reduce((s, m) => s + m.planned, 0);
     return { platform: p, estimated: est, cap: Math.ceil(est * 1.3) + 2, rationale: `진행 REQ ${reqs.filter((r) => r.scope === "진행").length}개 × 축(정상/경계값/예외). 경계값은 경계마다 3점(직전·경계·직후) 기준.` };
   });
-  return { requirements: reqs, matrix, budget };
+  return { matrix, budget };
 }
 
 /** "사진은 30장까지 올릴 수 있고, 다른 아이 얼굴은 흐리게 처리한다": 숫자 조건 뒤에 이어 적힌 다른 규칙 */

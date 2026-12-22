@@ -1009,6 +1009,30 @@ async function wedding() {
   check("[청첩장] 본인을 넣어 5명이면 다른 사람은 4명까지", want(5, "다른 사람 4명").includes("모두 5명") && want(5, "다른 사람 5명").includes("막히고") && want(5, "혼자").startsWith("된다"), `${data(5)} | ${asked(5)}`);
   check("[청첩장] 바꾼 뒤 다시 공유했을 때 옛 미리보기가 나오지 않는지 확인", want(6, "다시 공유").includes("바꾼 내용") && want(6, "로그인하지 않은").includes("바로 열린다") && asked(6).includes("먼저 보낸"), `${data(6)} | ${asked(6)}`);
   check("[청첩장] 처음에 꺼진 것을 처음, 켠 뒤, 다시 들어온 뒤로 확인", want(7, "아무것도 누르지").includes("꺼져 있다") && want(7, "눌러 켬").includes("켜지고") && asked(7).includes("다시 들어오면"), `${data(7)} | ${asked(7)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(2).click();
+    const map = project.design.requirements.find((r) => r.id === "REQ-008");
+    await page.getByLabel("REQ-008 리스크").selectOption("R1");
+    await page.getByText("REQ-008의 리스크를 바꿨습니다").first().waitFor();
+    await page.getByLabel("REQ-001 범위").selectOption("제외");
+    await page.getByText("REQ-001의 범위를 바꿨습니다").first().waitFor();
+    await page.getByRole("button", { name: "TC 다시 생성" }).click();
+    await page.getByText("TC를 다시 생성했습니다").first().waitFor();
+    const got = (await p.get()).project;
+    check("[설계] QA가 정한 범위와 리스크로 TC를 만든다", map.risk !== "R1" && got.tcs.some((t) => t.reqId === "REQ-008" && t.risk === "R1" && (t.type === "예외" || t.type === "경계값")) && !got.tcs.some((t) => t.reqId === "REQ-001") && got.design.gate.passed && !got.design.tcsBehind, `${map.risk} → R1, TC ${project.tcs.length}건 → ${got.tcs.length}건`);
+    await p.act("design", {});
+    const again = (await p.get()).project.design;
+    check("[설계] 다시 설계해도 QA가 정한 것이 이어진다", again.requirements.find((r) => r.id === "REQ-008").risk === "R1" && again.requirements.find((r) => r.id === "REQ-001").scope === "제외" && again.gate.passed);
+    await p.act("decideReq", { reqId: "REQ-001", patch: { scope: "진행" } });
+    const back = (await p.get()).project.design;
+    check("[설계] 뺐던 요구사항을 다시 넣으면 계획도 돌아온다", back.gate.passed && back.matrix.some((m) => m.reqId === "REQ-001" && m.planned === 3), back.matrix.filter((m) => m.reqId === "REQ-001").map((m) => `${m.axis} ${m.planned}`).join());
+  } finally {
+    await browser.close();
+  }
   // (청첩장 점검 끝)
 }
 

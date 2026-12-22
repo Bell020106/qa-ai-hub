@@ -90,6 +90,8 @@ export interface Design {
   gate: GateResult;
   engine: EngineKind;
   createdAt: string;
+  /** TC를 만든 뒤 QA가 범위나 리스크를 바꿨다. TC를 다시 만들어야 반영된다 */
+  tcsBehind?: boolean;
 }
 
 /** 워커가 실행하는 결정적 액션. 없으면 워커가 AI 에이전트 모드로 자연어 절차를 해석한다. */
@@ -285,6 +287,8 @@ export interface Project {
   tcGate?: GateResult;
   runs: Run[];
   defects: Defect[];
+  /** QA가 요구사항마다 정한 범위와 리스크. 다시 설계해도 문장이 같으면 이어진다 */
+  decisions?: Record<string, Partial<Pick<Requirement, "scope" | "risk">>>;
   events: HubEvent[];
 }
 

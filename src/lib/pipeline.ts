@@ -1,12 +1,12 @@
 import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
-import { rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
+import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
 import { carryAnswers, carryTcs, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
-import type { Defect, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
+import type { Defect, Design, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
 
 // ─────────────────────────────────────────────────────────────
 // 파이프라인 오케스트레이터
@@ -66,6 +66,26 @@ export async function analyze(id: string) {
   }, `① 요구사항 분석 완료 — PM 문의 ${a.questions.length}건 (P0 ${a.questions.filter((q) => q.priority === "P0").length}건)`);
 }
 
+/** QA가 정한 범위와 리스크를 설계에 반영한다 */
+export function applyDecisions(d: Pick<Design, "requirements" | "matrix">, platforms: Project["platforms"], decisions: Project["decisions"] = {}) {
+  for (const r of d.requirements) {
+    const picked = decisions[r.description.trim()];
+    if (!picked) continue;
+    Object.assign(r, picked);
+    if (r.scope !== "진행" && r.scope !== "회귀") {
+      d.matrix = d.matrix.filter((m) => m.reqId !== r.id);
+      continue;
+    }
+    const mine = d.matrix.filter((m) => m.reqId === r.id);
+    const rows = planOf([r], platforms).matrix;
+    // 뺐다가 다시 넣었거나, 고위험으로 올려 예외·경계값이 더 필요해진 만큼만 더한다
+    const more = !mine.length ? rows : r.risk === "R1" && !mine.some((m) => m.axis === "예외" || m.axis === "경계값") ? rows.filter((m) => m.axis === "예외" || m.axis === "경계값") : [];
+    d.matrix.push(...more);
+  }
+  const at = new Map(d.requirements.map((r, i) => [r.id, i]));
+  d.matrix.sort((a, b) => (at.get(a.reqId) ?? 0) - (at.get(b.reqId) ?? 0));
+}
+
 export async function design(id: string) {
   const p = mustGet(id);
   if (!p.analysis) throw new HttpError(400, "요구사항 분석을 먼저 실행하세요.");
@@ -79,6 +99,7 @@ export async function design(id: string) {
       : engine === "demo" && sample
         ? structuredClone({ requirements: sample.requirements, matrix: sample.matrix, budget: sample.budget })
         : rulesDesign(p.spec, p.platforms, dom, p.analysis.questions);
+  applyDecisions(d, p.platforms, p.decisions);
   const gate = checkDesign(d.requirements, d.matrix, d.budget);
   return updateProject(id, (x) => {
     stashTcs(x);
@@ -101,7 +122,7 @@ export async function generateTcs(id: string, force = false) {
     engine === "claude"
       ? await claudeTcs(p.spec, p.policy, p.design.requirements, p.design.matrix, golden, p.screenMap, resolveDomain(p))
       : engine === "demo"
-        ? findSample(p.spec)!.testCases()
+        ? findSample(p.spec)!.testCases().filter((t) => p.design!.matrix.some((m) => m.reqId === t.reqId)).map((t) => ({ ...t, risk: p.design!.requirements.find((r) => r.id === t.reqId)?.risk ?? t.risk }))
         : rulesTcs(p.design.requirements, p.design.matrix, p.spec);
   tcs.forEach((t) => Object.assign(t, { aiSnapshot: snapshot(t), aiNote: t.note }));
   const reqs = p.design.requirements;
@@ -114,6 +135,7 @@ export async function generateTcs(id: string, force = false) {
     x.tcs = done?.tcs ?? tcs;
     x.carrySummary = done?.summary;
     x.carry = undefined;
+    if (x.design) x.design.tcsBehind = undefined;
     if (done) moveDefects(x, done.moved);
     x.tcVersion = (x.tcVersion ?? 0) + 1;
     x.tcGate = checkTcs(x.tcs, reqs, matrix);
