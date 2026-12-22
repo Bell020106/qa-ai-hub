@@ -148,7 +148,8 @@ export function SpecStage({ view, act, busy, go }: StageProps) {
 export function AnalysisStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const a = p.analysis;
-  const [filter, setFilter] = useState<"all" | "open">("all");
+  const [filter, setFilter] = useState("all");
+  const [find, setFind] = useState("");
   const [pasting, setPasting] = useState(false);
   // 적어 둔 답변을 저장하지 않고 단계를 옮기기 전에 묻는다
   const edited = useRef(new Set<string>());
@@ -166,7 +167,11 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
       </Empty>
     );
 
-  const qs = a.questions.filter((q) => filter === "all" || q.status === "open" || edited.current.has(q.id)); // 적고 있는 답은 가리지 않는다
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = (q: (typeof a.questions)[number]) =>
+    (filter === "all" || (filter === "open" ? q.status === "open" : q.priority === filter)) &&
+    words.every((w) => [q.id, q.reqRef, q.category, q.question, q.basis, q.answer].join(" ").toLowerCase().includes(w));
+  const qs = a.questions.filter((q) => fits(q) || edited.current.has(q.id)); // 적고 있는 답은 가리지 않는다
   const open = a.questions.filter((q) => q.status === "open");
   const fresh = open.filter((q) => !q.sentAt);
   const count = (pr: string) => a.questions.filter((q) => q.priority === pr).length;
@@ -197,8 +202,8 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
         <div className="panel-head">
           <h2>PM 문의표 <span className="small muted">답변 {a.questions.filter((q) => q.status === "answered").length}/{a.questions.filter((q) => q.status !== "dropped").length}</span></h2>
           <Badge k="P0">P0 {count("P0")}</Badge><Badge k="P1">P1 {count("P1")}</Badge><Badge k="P2">P2 {count("P2")}</Badge>
-          <select style={{ width: 130 }} aria-label="문의 고르기" value={filter} onChange={(e) => setFilter(e.target.value as "all" | "open")}>
-            <option value="all">전체</option><option value="open">미답변만</option>
+          <select style={{ width: 130 }} aria-label="문의 고르기" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">전체</option><option value="open">미답변만</option>{["P0", "P1", "P2"].map((x) => <option key={x} value={x}>{x}만</option>)}
           </select>
           <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>엑셀용 CSV 내보내기</a>
           <CopyQuestions name={p.name} questions={open} act={act} />
@@ -209,10 +214,14 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
         {pasting && <AnswerPaste questions={a.questions} act={act} busy={busy} onDone={() => setPasting(false)} />}
         <NewQuestion spec={p.spec} act={act} busy={busy} />
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
+        {a.questions.length > 10 && <div className="row mb">
+          <input style={{ maxWidth: 260 }} aria-label="문의 찾기" placeholder="번호·REQ·문장으로 찾기" value={find} onChange={(e) => setFind(e.target.value)} />
+          {qs.length < a.questions.length && <span className="muted small" role="status">{a.questions.length}건 중 {qs.length}건</span>}
+        </div>}
         <div className="table-wrap cards">
           <table>
             <thead><tr><th>ID</th><th>우선</th><th>분류</th><th>REQ</th><th style={{ width: "34%" }}>문의</th><th>근거</th><th style={{ width: "22%" }}>PM 답변</th></tr></thead>
-            <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && x.status === "open" && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
+            <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{words.length || filter.startsWith("P") ? <>조건에 맞는 문의가 없습니다. <button className="btn sm" onClick={() => { setFind(""); setFilter("all"); }}>전체 보기</button></> : a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && x.status === "open" && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
           </table>
         </div>
       </div>

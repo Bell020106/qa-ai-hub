@@ -1965,6 +1965,16 @@ async function skiResort() {
     const none = await tab.getByText("찾는 TC가 없습니다").isVisible();
     await seek.fill("");
     check("[스키장] 긴 실행에서 TC를 찾아, 찾은 것만 이어서 기록한다", hits > 10 && hits < 200 && first.includes("멈추면") && second.includes("멈추면") && rest.includes(`남은 ${hits - 1}건`) && none, `${hits}건, ${second}, ${rest}`);
+    await tab.locator(".step").nth(1).click();
+    const box = tab.getByLabel("문의 찾기");
+    await box.fill("3구역 환불");
+    const table = tab.locator(".table-wrap.cards tbody tr");
+    const some = await table.count();
+    await box.fill("");
+    await tab.getByLabel("문의 고르기").selectOption("P0");
+    const urgent = await table.count();
+    const p0 = all.analysis.questions.filter((q) => q.priority === "P0").length;
+    check("[스키장] 문의가 많으면 찾거나 급한 것(P0)만 골라 본다", some > 0 && some < 5 && urgent === p0 && p0 < all.analysis.questions.length, `3구역 환불 ${some}건, P0 ${urgent}건`);
     // (스키장 화면 끝)
   } finally { await browser.close(); }
 }
