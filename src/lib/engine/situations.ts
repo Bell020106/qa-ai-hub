@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -944,6 +944,19 @@ function lastKnown(text: string): Situations | undefined {
     { label: "받은 뒤 끊김", value: `${josa(what, "을", "를")} 받은 뒤 인터넷을 끔`, applies: true, expected: `마지막 ${josa(what, "이", "가")} 나오고, 지금 값이 아니라는 것을 알 수 있다` },
     { label: "처음부터 끊김", value: "설치한 뒤 인터넷 없이 처음 엶", applies: false, open: true, expected: "빈 화면이나 0으로 나오지 않는다. 무엇이 나오는지 기록해 PM에게 확인한다" },
     { label: "다시 연결", value: "끊긴 화면을 둔 채 인터넷을 켬", applies: false, expected: "새 값으로 바뀌고 끊겼다는 표시가 사라진다" },
+  ] };
+}
+
+/** "특보가 발효되면 맨 위에 표시하고 해제되면 사라진다" */
+function raisedCleared(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[이가]\s*(발효|발령|발생|시작)(?:되|하)면\s+[^."]*(?:표시|보여|띄우|나오|알리)[^."]*(해제|종료|끝나|복구)(?:되|하)?면\s+[^."]*(?:사라|없어|숨|내려|지워)/);
+  if (!m) return undefined;
+  const [, what, on, off] = m;
+  return { axis: "경계값", note: `${what} ${on}과 ${off}`, ask: `${josa(what, "이", "가")} 두 가지 이상 함께 ${on}되면`, points: [
+    { label: `${on} 전`, value: `${josa(what, "이", "가")} 없는 상태`, applies: false, expected: "표시도 빈 자리도 없다" },
+    { label: `${on} 중`, value: `${what} ${on}`, applies: true, expected: "표시된다" },
+    { label: "화면을 보는 중", value: `화면을 켜 둔 채 ${what} ${on}`, applies: true, expected: "다시 들어오지 않아도 표시된다" },
+    { label: `${off} 뒤`, value: `${what} ${off.replace("끝나", "종료")}`, applies: false, expected: "표시가 사라지고, 다시 들어와도 나오지 않는다" },
   ] };
 }
 
