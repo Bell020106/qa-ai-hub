@@ -5307,7 +5307,7 @@ function lateFeeAnHour(text: string): Situations | undefined {
   const [, what, won] = m;
   const fee = Number(won.replace(/,/g, ""));
   const s = (x: number) => x.toLocaleString("en-US");
-  return { axis: "경계값", note: `${josa(what, "을", "를")} 늦게 반납하면 1시간마다 ${s(fee)}원`, ask: `1시간을 다 채우지 못해도 ${s(fee)}원을 받는지, 가장 많이 얼마까지 받는지에 따라`, points: [
+  return { axis: "경계값", note: `${josa(what, "을", "를")} 늦게 반납하면 1시간마다 ${s(fee)}원`, ask: `가장 많이 얼마까지 받는지에 따라`, points: [
     { label: "제시간", value: `18:00까지인 ${josa(what, "을", "를")} 18:00에 반납`, applies: false, expected: "더 받지 않는다" },
     { label: "1시간 늦음", value: `18:00까지인 ${josa(what, "을", "를")} 19:00에 반납`, applies: true, expected: `${s(fee)}원을 더 받는다` },
     { label: "3시간 늦음", value: `18:00까지인 ${josa(what, "을", "를")} 21:00에 반납`, applies: true, expected: `${s(fee * 3)}원을 더 받는다` },
