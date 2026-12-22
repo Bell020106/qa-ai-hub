@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? refundOrNot(text) ?? depositRest(text) ?? overOne(text) ?? dayRaise(text) ?? repliesUpTo(text) ?? stepFee(text) ?? shownAfter(text) ?? changeUntil(text) ?? remindLeft(text) ?? proxyPaper(text) ?? secretVote(text) ?? openSpan(text) ?? needAll(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? payDouble(text) ?? refundOrNot(text) ?? depositRest(text) ?? overOne(text) ?? dayRaise(text) ?? repliesUpTo(text) ?? stepFee(text) ?? shownAfter(text) ?? changeUntil(text) ?? remindLeft(text) ?? proxyPaper(text) ?? secretVote(text) ?? openSpan(text) ?? needAll(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3656,6 +3656,20 @@ function refundOrNot(text: string): Situations | undefined {
     { label: "2일 전 밤", value: `${what} 2일 전 23:59에 취소`, applies: true, expected: `${josa(money, "을", "를")} 돌려받는다. 시각이 아니라 날짜로 센다` },
     { label: "하루 전 0시", value: `${what} 하루 전 00:00에 취소`, applies: false, expected: `${josa(money, "을", "를")} 돌려받지 못한다. 취소하기 전에 그것을 알 수 있다` },
     { label: "당일", value: `${what} 당일에 취소`, applies: false, open: true, expected: "취소되는지와 더 내야 하는 돈이 있는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "업체가 당일에 취소하면 계약금의 두 배를 돌려준다" */
+function payDouble(text: string): Situations | undefined {
+  const m = text.match(/^([가-힣]+)[이가] (?:([가-힣]+)에 )?취소하면 ([가-힣]+)의 (두|세|2|3) ?배를 (?:돌려준다|물어 준다|배상한다|환불한다)/);
+  if (!m) return undefined;
+  const [, who, when, money, x] = m;
+  const times = x === "세" || x === "3" ? 3 : 2;
+  const on = when ? `${when}에 ` : "";
+  return { axis: "정상", note: `${josa(who, "이", "가")} 취소하면 ${money} ${times}배`, ask: `${money}보다 더 주는 돈을 누가 언제 보내는지에 따라`, points: [
+    { label: `${who} 취소`, value: `${money} 100,000원, ${josa(who, "이", "가")} ${on}취소`, applies: true, expected: `고객이 모두 ${(100000 * times).toLocaleString("ko-KR")}원을 받는다` },
+    { label: "고객 취소", value: `${money} 100,000원, 고객이 ${on}취소`, applies: false, expected: `${times}배를 받지 않는다` },
+    { label: `${who}의 부탁으로 고객이 누름`, value: `${josa(who, "이", "가")} 고객에게 대신 취소해 달라고 함`, applies: false, open: true, expected: "고객이 취소하기 전에, 받는 돈이 달라진다는 것을 알 수 있는지 기록해 PM에게 확인한다" },
   ] };
 }
 
