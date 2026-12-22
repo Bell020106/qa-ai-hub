@@ -1624,6 +1624,11 @@ async function healthCheck() {
     await tab.getByRole("row").filter({ hasText: "4명까지 직후" }).first().click();
     const why = await tab.getByRole("dialog").getByLabel("근거", { exact: true }).innerText();
     check("[건강검진] 바뀐 TC를 열면 고치기 전 문장이 보이고, 새로 생긴 규칙은 따로 표시된다", fresh.includes("새 규칙") && why.includes("고치기 전: 한 시간대에 6명까지") && later.tcs.filter((t) => t.before === "").length === later.tcs.filter((t) => t.depth2.includes("가족에게")).length, why.replaceAll("\n", " ").slice(0, 160));
+    await tab.keyboard.press("Escape");
+    await tab.getByRole("button", { name: /⑤ 결함/ }).click();
+    for (const b of await tab.getByRole("button", { name: "펼치기" }).all()) await b.click();
+    const cards = await tab.locator("main").innerText();
+    check("[건강검진] 기획서가 바뀌어 낡은 결함에 지금 규칙이 무엇인지 나온다", cards.includes("지금 기획서: 한 시간대에 4명까지") && cards.includes("지금 기획서에는 이 규칙이 없습니다"), later.defects.map((d) => `${d.nowRule}`).join(" / "));
     // (건강검진 화면 끝)
   } finally { await browser.close(); }
 }

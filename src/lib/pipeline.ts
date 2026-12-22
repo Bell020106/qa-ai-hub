@@ -1,4 +1,5 @@
 import { draftActions, screensOf } from "./draftActions";
+import { specChange } from "./specChange";
 import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
@@ -160,9 +161,10 @@ export async function generateTcs(id: string, force = false) {
       }
     }
     x.carrySummary = done?.summary;
+    const was = x.carry?.reqs;
     x.carry = undefined;
     if (x.design) x.design.tcsBehind = undefined;
-    if (done) moveDefects(x, done.moved);
+    if (done) moveDefects(x, done.moved, was);
     x.tcVersion = (x.tcVersion ?? 0) + 1;
     x.tcGate = checkTcs(x.tcs, reqs, matrix);
   }, `③ TC ${tcs.length}건 생성${openP0 ? ` (미해결 P0 문의 ${openP0}건 경고)` : ""}`);
@@ -240,12 +242,18 @@ function closeRuns(p: Project) {
 }
 
 /** TC를 다시 만들면 번호가 바뀐다. 이어받은 TC의 결함은 새 번호로 옮겨, 다시 실패해도 같은 결함으로 이어지게 한다. */
-function moveDefects(p: Project, moved: Record<string, string>) {
+function moveDefects(p: Project, moved: Record<string, string>, was: { id: string; description: string }[] = []) {
+  const now = (p.design?.requirements ?? []).map((r) => r.description);
+  const { edited } = specChange(was.map((r) => r.description), now);
   for (const d of p.defects) {
     if (d.tcVersion !== p.tcVersion) continue;
     const tc = p.tcs.find((t) => t.id === moved[d.tcId]);
     if (!tc) {
-      if (d.status !== "dismissed" && d.status !== "resolved") d.outdated = true;
+      if (d.status !== "dismissed" && d.status !== "resolved") {
+        d.outdated = true;
+        const rule = was.find((r) => r.id === d.reqId)?.description;
+        d.nowRule = rule === undefined ? undefined : now.includes(rule) ? rule : edited.find((e) => e.from === rule)?.to ?? "";
+      }
       continue;
     }
     d.expected = d.expected.replace(`(근거: ${d.reqId}`, `(근거: ${tc.reqId}`);
