@@ -466,8 +466,12 @@ export const formatValue = (v: number, b: Pick<Bound, "step" | "unit">) => v ===
 /** 벗어났을 때의 동작을 물어야 하는 조건만 (갈림길은 양쪽 다 정의되어 있고, 지속 시간은 벗어나는 것이 정상) */
 export const openLimits = (bounds: Bound[]) => bounds.filter((b) => !b.duration && !b.perf && !b.guarantee && !b.event && !b.cap && !b.beyond && !bounds.some((o) => isFork(o, b) || (o.beyond && o.unit === b.unit && b.value === o.value + o.step)));
 
+/** "산 날부터 1년 안에": 0년과 2년이 아니라 하루 차이로 확인한다 */
+const isSpan = (b: Bound) => !b.duration && b.kind === "max" && !b.conditional && /^(년|개월)$/.test(b.unit) && Number.isInteger(b.value) && /(안에|이내|내에)/.test(b.text);
+
 /** 조건을 벗어나는 가장 가까운 값 */
 export function outsideOf(b: Bound): string | undefined {
+  if (isSpan(b)) return `${b.value}${b.unit}이 지난 다음 날`;
   const v = b.kind === "min" ? (b.inclusive ? b.value - b.step : b.value) : b.inclusive ? b.value + b.step : b.value;
   return impossible(v, b) ? undefined : withSubject(formatValue(round(v, b), b), b);
 }
@@ -552,6 +556,11 @@ export function boundPoints(bounds: Bound[]): BoundPoint[] {
     if (b.duration && b.value === 1 && /^(년|개월|주)$/.test(b.unit)) {
       const t = `1${b.unit}`;
       for (const [name, value, inside] of [["직전", `${t}이 되기 하루 전`, true], ["경계", `${t}이 되는 날`, true], ["직후", `${t}이 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value.replace("1주이", "1주가")})`, value: value.replace("1주이", "1주가"), inside, conditional: b.conditional, duration: true });
+      continue;
+    }
+    if (isSpan(b)) {
+      const t = `${b.value}${b.unit}이`;
+      for (const [name, value, inside] of [["직전", `${t} 되기 하루 전`, true], ["경계", `${t} 되는 날`, true], ["직후", `${t} 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value})`, value: withSubject(value, b), inside, conditional: false, beyond: b.beyond });
       continue;
     }
     for (const [d, name] of [[-1, "직전"], [0, "경계"], [1, "직후"]] as const) {
