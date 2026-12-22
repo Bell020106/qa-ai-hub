@@ -230,6 +230,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   };
 
   async function record(status: RunStatus) {
+    if (!tc) return;
     if (status !== "PASS" && !note.trim()) { setNeed(cur); box.current?.focus(); return; }
     setNeed(null);
     if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
@@ -242,6 +243,23 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     const done = [...doneIds, cur];
     if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
   }
+
+  // 기기를 든 채 마우스를 오가지 않도록 Alt+1·2·3으로 기록한다
+  const press = useRef(record);
+  press.current = record;
+  const saving = useRef(false);
+  useEffect(() => {
+    const key = async (e: KeyboardEvent) => {
+      const i = ["Digit1", "Digit2", "Digit3"].indexOf(e.code);
+      if (i < 0 || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      if (e.repeat || saving.current) return;
+      saving.current = true;
+      try { await press.current((["PASS", "FAIL", "BLOCKED"] as const)[i]); } finally { saving.current = false; }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   return (
     <div className="grid2" style={{ gridTemplateColumns: "1fr 1.4fr", alignItems: "start" }}>
@@ -295,7 +313,8 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
             {shotErr && <span className="small" role="alert" style={{ color: "var(--fail)" }}>{shotErr}</span>}
             {shot && <img className="screenshot" style={{ maxHeight: 260, width: "auto", maxWidth: "100%", objectFit: "contain", alignSelf: "flex-start" }} src={shot} alt={`${cur}에 붙인 화면`} />}
             <div className="row">
-              {(["PASS", "FAIL", "BLOCKED"] as const).map((s) => <button key={s} className="btn" style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}
+              {(["PASS", "FAIL", "BLOCKED"] as const).map((s, i) => <button key={s} className="btn" title={`Alt+${i + 1}`} style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}
+              {!prev && <span className="small muted">Alt+1·2·3으로도 기록합니다.</span>}
               {prev && <><span className="small muted">이미 {prev.status}로 기록됨. 다시 누르면 고칩니다.</span><button className="btn sm ghost" onClick={() => confirm(`${cur}의 기록을 지우고 아직 확인하지 않은 것으로 둘까요?${prev.screenshot ? " 붙인 화면도 지워집니다." : ""}`) && act({ type: "clearManual", runId: run.id, tcId: cur }, `${cur} 기록을 지웠습니다`)}>기록 지우기</button></>}
             </div>
           </>

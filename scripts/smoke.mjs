@@ -1027,6 +1027,16 @@ async function ebook() {
     const basis = await page.getByLabel("근거").innerText();
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
     check("[수동 실행] 확인하는 TC의 기획서 문장과 PM 답변을 함께 보여 준다", basis.includes("글자 크기를 바꾸면") && basis.includes("보던 문장을 유지한다"), basis);
+    const first = await head.innerText();
+    await page.keyboard.press("Alt+2");
+    const warned = await page.getByText("무엇이 달랐는지").isVisible();
+    await page.keyboard.type("쪽이 처음으로 돌아감");
+    await page.keyboard.press("Alt+2");
+    await page.waitForFunction((t) => document.querySelector(".panel.col h3")?.innerText !== t, await page.locator(".panel.col h3").innerText());
+    await page.keyboard.press("Alt+1");
+    await page.waitForFunction(() => document.body.innerText.includes("TC-002 PASS 기록"));
+    const got = (await results()).map((r) => `${r.tcId} ${r.status} ${r.message}`).join(" | ");
+    check("[수동 실행] Alt+1·2·3으로 기록하고 다음 TC로 간다. 내용 없는 FAIL은 막는다", !!first && warned && got.includes("TC-001 FAIL 쪽이 처음으로 돌아감") && got.includes("TC-002 PASS"), got);
     // (전자책 화면 끝)
   } finally {
     await browser.close();
