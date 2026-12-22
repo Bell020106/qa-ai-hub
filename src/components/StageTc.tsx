@@ -59,9 +59,10 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const shown = rows.filter((t) => t.status !== "deleted").map((t) => t.id);
   // 보이지 않는 것까지 바꾸지 않도록 지금 목록에 있는 것만 고른 것으로 본다
   const chosen = rows.filter((t) => picked.includes(t.id)).map((t) => t.id);
+  // 우선순위를 바꾼 뒤 이어서 검수할 수 있게 고른 것을 남겨 둔다
   const bulk = async (patch: Record<string, string>, msg: string) => {
     if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 바꿀까요?")) return;
-    if (await act({ type: "bulkTcs", tcIds: chosen, patch }, msg)) { setPicked([]); setDirty(false); setSel(null); }
+    if (await act({ type: "bulkTcs", tcIds: chosen, patch }, msg)) { if (!patch.priority) setPicked([]); setDirty(false); setSel(null); }
   };
   const showAll = () => {
     setQ("");

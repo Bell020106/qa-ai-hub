@@ -1021,6 +1021,12 @@ async function swim() {
     await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /③/ }).first().click();
     const row = page.getByRole("group", { name: "고른 TC" });
+    for (const i of [1, 2, 3]) await page.getByRole("checkbox", { name: /고르기$/ }).nth(i).check();
+    await page.getByLabel("고른 TC 우선순위").selectOption("High");
+    await page.getByText("3건의 우선순위를 바꿨습니다").waitFor();
+    check("[수영] 여러 건의 우선순위를 바꾼 뒤에도 고른 것이 남아 바로 검수할 수 있다", (await row.innerText()).includes("3건 고름"));
+    await row.getByRole("button", { name: "검수 완료" }).click();
+    await row.waitFor({ state: "detached" });
     // (수영 화면 끝)
   } finally {
     await browser.close();
