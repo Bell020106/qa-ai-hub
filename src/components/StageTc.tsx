@@ -14,13 +14,15 @@ type Tc = View["project"]["tcs"][number];
 export function TcStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const m = view.metrics;
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(() => window.location.hash.match(/^#tc\/(TC-\d+)$/)?.[1] ?? null);
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [state, setState] = useState("");
   const [dirty, setDirty] = useState(false);
   // 단계 탭으로 옮길 때도 물어볼 수 있게 알린다
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
+  // 연 TC를 주소에 담아, 새로고침해도 이어 보고 그 TC의 주소를 남에게 보낼 수 있게 한다
+  useEffect(() => { window.history.replaceState(null, "", sel ? `#tc/${sel}` : "#tc"); }, [sel]);
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
   const file = useRef<HTMLInputElement>(null);

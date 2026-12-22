@@ -51,7 +51,11 @@ export default function ProjectView({ id }: { id: string }) {
       const rebuilt = seen.current && JSON.stringify(seenOf(seen.current)) !== JSON.stringify(seenOf(v));
       // 적고 있던 내용이 사라지거나 다른 TC에 섞이지 않도록 바꾸지 않고 알린다
       if (rebuilt && unsaved.current) return setStale(true);
-      if (rebuilt) setEpoch((n) => n + 1);
+      if (rebuilt) {
+        // 다시 만든 TC는 번호가 같아도 다른 것이다
+        window.history.replaceState(null, "", window.location.hash.split("/")[0]);
+        setEpoch((n) => n + 1);
+      }
       show(v);
     } catch (e) {
       // 이미 화면이 떠 있으면 잠깐 끊긴 것만으로 적던 내용까지 치우지 않는다
@@ -115,8 +119,10 @@ export default function ProjectView({ id }: { id: string }) {
     if (tab === null) return;
     const move = () => {
       const i = stepAt();
-      if (i < 0 || i === tab) return;
+      const other = i === tab && window.location.hash.includes("/"); // 다른 TC의 주소를 붙여 넣음
+      if (i < 0 || (i === tab && !other)) return;
       if (unsaved.current && !confirm(LEAVE)) return window.history.pushState(null, "", `#${HASH[tab]}`);
+      if (other) setEpoch((n) => n + 1);
       setTab(i);
     };
     window.addEventListener("popstate", move);

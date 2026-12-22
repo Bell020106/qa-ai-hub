@@ -1847,6 +1847,16 @@ async function careHome() {
     await tab.goBack();
     const left = await on("② 테스트 설계");
     check("[요양원] 고치던 글이 있으면 뒤로 가기 전에 묻고, 취소하면 그대로 남는다", stay && left, `${stay} ${left}`);
+    await step(3);
+    await tab.locator("tbody tr").nth(6).click();
+    const opened = at();
+    await tab.reload();
+    const kept = await tab.locator(".drawer").getByText(opened.slice(4), { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+    await tab.evaluate(() => { location.hash = "#tc/TC-002"; });
+    const linked = await tab.locator(".drawer").getByText("TC-002", { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+    await tab.keyboard.press("Escape");
+    await tab.locator(".drawer").waitFor({ state: "detached" });
+    check("[요양원] 연 TC가 주소에 담겨 새로고침해도 이어 보고, 주소로 바로 연다", /^#tc.TC-/.test(opened) && kept && linked && at() === "#tc", `${opened} ${kept} ${linked} ${at()}`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
