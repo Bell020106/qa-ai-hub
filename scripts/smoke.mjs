@@ -999,6 +999,27 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function study() {
+  // ── 스터디카페: 기획서를 고친 뒤 ──
+  const server = http.createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(`<title>스터디</title><button id="k">자리 비움</button><button id="x">연장</button><p id="m"></p><script>k.onclick=()=>m.textContent="30분 안에 돌아와 주세요";x.onclick=()=>m.textContent="연장했습니다"</script>`);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const spec = "# 스터디카페\n1. 자리 비움을 누르면 \"20분 안에 돌아와 주세요\"가 나온다.\n2. 연장을 누르면 \"연장했습니다\"가 나온다.\n3. 이용 시간이 10분 남으면 알림을 보낸다.\n4. 다음 예약이 있으면 연장할 수 없다.\n5. 남은 좌석을 실시간으로 보여 준다.\n6. 입구에서 QR 코드를 찍으면 문이 열린다.\n7. 음료를 제외한 음식은 먹을 수 없다.\n8. 비밀번호를 짧게 적고 저장을 누르면 \"8자 이상 적어 주세요\"가 나온다.";
+    const p = await create({ name: "스터디 시험", domain: "custom", domainName: "스터디카페", spec, targetUrl: `http://127.0.0.1:${server.address().port}/` });
+    const { project } = await pipeline(p);
+    const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+    const data = (n) => of(n).map((t) => t.testData).join(" / ");
+    const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+    check("[스터디] 눌러서 나오는 문구 속 숫자는 조건으로 읽지 않고, 입력 길이를 알려 주는 문구는 읽는다", of(1).length === 1 && of(1)[0].expected.includes("20분 안에") && data(8).includes("7자"), `${data(1)} | ${data(8)}`);
+    // (스터디 점검 끝)
+  } finally {
+    server.close();
+  }
+}
+
 async function flowers() {
   // ── 꽃 배달 ──
   const p = await create({ name: "꽃 시험", domain: "custom", domainName: "꽃 배달", platforms: ["Android"], targetUrl: "", spec: "# 꽃 배달\n1. 오후 2시 이전 주문은 당일 배송한다.\n2. 기념일을 등록하면 7일 전에 알려 준다.\n3. 받는 사람이 없으면 문 앞에 두고 사진을 보낸다.\n4. 보내는 사람 이름을 숨길 수 있다.\n5. 품절된 꽃은 비슷한 꽃으로 바꿔 보낸다." });
@@ -3107,7 +3128,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

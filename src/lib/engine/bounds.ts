@@ -225,6 +225,8 @@ export function feeHours(text: string) {
 export function extractBounds(text: string): Bound[] {
   if (feeHours(text)) return [];
   if (rateTable(text) || stagesOf(text)) return [];
+  // 버튼을 눌렀을 때 나오는 문구 속 숫자는 조건이 아니다: 자리 비움을 누르면 "20분 안에 돌아와 주세요"가 나온다
+  if (/(?:누르|클릭하|탭하)면,?\s*"/.test(text) && !/(입력|적|짧|길|넘|많|적게)/.test(text.split('"')[0])) text = text.replace(/"[^"]*"/g, (m) => " ".repeat(m.length));
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
