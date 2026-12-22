@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3008,6 +3008,25 @@ function butWhen(text: string): Situations | undefined {
     { label: "단서에 해당함", value: `"${when}"에 해당하는 상태`, applies: true, expected: `원래 규칙 대신 다음이 일어난다: ${act}` },
     { label: "도중에 바뀜", value: `처음에는 아니었다가 "${when}"에 해당하게 된 상태`, applies: true, expected: `바뀐 때부터 다음이 일어난다: ${act}` },
     { label: "풀림", value: `"${when}"에 해당했다가 다시 아니게 된 상태`, applies: false, open: true, expected: "이미 처리한 것을 그대로 두는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "year는 필수이며 1990 이상 올해 이하의 정수이다" */
+function yearRange(text: string): Situations | undefined {
+  const m = text.match(/^([\w가-힣 ]{1,14}?)[은는]\s[^.]*?((?:19|20)\d\d)년? 이상 (올해|현재 연도|(?:19|20)\d\d)년? 이하/);
+  if (!m) return undefined;
+  const [, name, from, to] = m;
+  const now = /^\d/.test(to);
+  const last = now ? to : "올해";
+  const next = now ? String(Number(to) + 1) : "내년";
+  const must = /필수/.test(text);
+  return { axis: "경계값", note: `${name}: ${from}~${last}`, ...(!now && { ask: "올해를 어느 나라 시간으로 정하는지에 따라" }), points: [
+    { label: `${from} 직전`, value: `${name} ${Number(from) - 1}`, applies: false, expected: "받지 않고 오류로 응답한다" },
+    { label: `${from}`, value: `${name} ${from}`, applies: true, expected: "받아들인다" },
+    { label: last, value: `${name} ${last}`, applies: true, expected: "받아들인다" },
+    { label: next, value: `${name} ${next}`, applies: false, expected: "받지 않고 오류로 응답한다" },
+    { label: "숫자가 아님", value: `${name} "이천이십", 2020.5, 20`, applies: false, expected: "세 값 모두 받지 않고 오류로 응답한다" },
+    { label: "보내지 않음", value: `${name} 없이 요청`, applies: false, expected: must ? "필수 값이 빠졌다는 오류로 응답한다" : "생략했을 때의 규칙대로 처리한다" },
   ] };
 }
 
