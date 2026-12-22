@@ -1003,6 +1003,7 @@ async function salon() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[미용실] '그 뒤에는'에 적힌 규칙을 기대 결과로 쓴다", want(1, "2시간 전").includes("돌려주지 않는다") && !want(1, "2시간 전").includes("전액") && !asked(1), want(1, "2시간 전"));
+  check("[미용실] 1시간 전의 바로 뒤는 0시간 전이 아니라 59분 전", want(2, "59분 전").includes("허용되지 않") && !`${data(2)}${asked(2)}`.includes("0시간 전"), data(2));
   // (미용실 점검 끝)
 }
 

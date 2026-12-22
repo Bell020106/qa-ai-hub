@@ -460,7 +460,8 @@ const RECUR = new RegExp(`(매일|매주\\s*[월화수목금토일]요일|매월
 
 const clock = (v: number) => `${String(Math.floor(v / 60) % 24).padStart(2, "0")}:${String(((v % 60) + 60) % 60).padStart(2, "0")}`;
 
-export const formatValue = (v: number, b: Pick<Bound, "step" | "unit">) => b.unit === "시간" && b.step < 1 && Math.abs(v * 60 - Math.round(v * 60)) < 1e-3 ? [Math.floor(v + 1e-6) && `${Math.floor(v + 1e-6)}시간`, Math.round(v * 60) % 60 && `${Math.round(v * 60) % 60}분`].filter(Boolean).join(" ") || "0분" : b.unit === TODAY ? (v ? (v < 0 ? "어제" : "내일") : "오늘") : b.unit === TIME ? clock(v) : b.unit === DAY || b.unit === MOMENT ? dateText(v, b.unit === MOMENT) : `${v.toLocaleString("ko-KR", { minimumFractionDigits: decimals(String(b.step)), maximumFractionDigits: 6 })}${b.unit}`;
+// "1시간 전까지"를 막 넘긴 때는 0시간 전이 아니라 59분 전이다
+export const formatValue = (v: number, b: Pick<Bound, "step" | "unit">) => v === 0 && /^시간\s*전$/.test(b.unit) ? "59분 전" : b.unit === "시간" && b.step < 1 && Math.abs(v * 60 - Math.round(v * 60)) < 1e-3 ? [Math.floor(v + 1e-6) && `${Math.floor(v + 1e-6)}시간`, Math.round(v * 60) % 60 && `${Math.round(v * 60) % 60}분`].filter(Boolean).join(" ") || "0분" : b.unit === TODAY ? (v ? (v < 0 ? "어제" : "내일") : "오늘") : b.unit === TIME ? clock(v) : b.unit === DAY || b.unit === MOMENT ? dateText(v, b.unit === MOMENT) : `${v.toLocaleString("ko-KR", { minimumFractionDigits: decimals(String(b.step)), maximumFractionDigits: 6 })}${b.unit}`;
 
 /** 벗어났을 때의 동작을 물어야 하는 조건만 (갈림길은 양쪽 다 정의되어 있고, 지속 시간은 벗어나는 것이 정상) */
 export const openLimits = (bounds: Bound[]) => bounds.filter((b) => !b.duration && !b.perf && !b.guarantee && !b.event && !b.cap && !b.beyond && !bounds.some((o) => isFork(o, b) || (o.beyond && o.unit === b.unit && b.value === o.value + o.step)));
