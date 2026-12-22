@@ -1019,6 +1019,13 @@ async function salon() {
     const none = await page.getByText("조건에 맞는 TC가 없습니다").isVisible();
     await page.getByRole("button", { name: "전체 보기" }).click();
     check("[TC 검수] 찾는 TC가 없으면 알리고 전체로 돌아간다", none && (await count()) === project.tcs.length, String(await count()));
+    await p.act("setTcStatus", { tcId: project.tcs[0].id, patch: { status: "reviewed" } });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    await page.getByLabel("상태 고르기").selectOption("draft");
+    const left = await count();
+    await page.getByLabel("상태 고르기").selectOption("reviewed");
+    check("[TC 검수] 초안과 검수 완료를 나눠 본다", left === project.tcs.length - 1 && (await count()) === 1, `초안 ${left}`);
     // (미용실 화면 끝)
   } finally {
     await browser.close();

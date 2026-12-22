@@ -14,6 +14,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
+  const [state, setState] = useState("");
   const [dirty, setDirty] = useState(false);
   // 단계 탭으로 옮길 때도 물어볼 수 있게 알린다
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
@@ -43,15 +44,17 @@ export function TcStage({ view, act, busy, go }: StageProps) {
       (showDeleted || t.status !== "deleted") &&
       (!onlyChanged || (t.changed && t.status === "draft")) &&
       (!type || t.type === type) &&
+      (!state || (state === "edited" ? t.edited : state === "manual" ? t.origin === "manual" : t.status === state)) &&
       words.every((w) => [t.id, t.reqId, t.type, t.depth1, t.depth2, t.depth3, t.testData, t.precondition, t.steps, t.expected, t.note].join(" ").toLowerCase().includes(w)),
   );
   const selected = p.tcs.find((t) => t.id === sel) ?? null;
   // 일괄 검수는 지금 목록에 보이는 초안에만 적용한다
   const drafts = rows.filter((t) => t.status === "draft").map((t) => t.id);
-  const filtered = Boolean(q || type || onlyChanged);
+  const filtered = Boolean(q || type || state || onlyChanged);
   const showAll = () => {
     setQ("");
     setType("");
+    setState("");
     setOnlyChanged(false);
   };
   // 저장하지 않은 수정이 있으면 다른 TC로 옮기거나 닫기 전에 묻는다
@@ -110,6 +113,13 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           <select aria-label="유형 고르기" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">모든 유형</option>
             {["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <select aria-label="상태 고르기" style={{ width: 130 }} value={state} onChange={(e) => setState(e.target.value)}>
+            <option value="">모든 상태</option>
+            <option value="draft">초안</option>
+            <option value="reviewed">검수 완료</option>
+            <option value="edited">수정됨</option>
+            <option value="manual">QA 작성</option>
           </select>
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 삭제된 TC 보기</label>
           <span className="muted small grow" role="status">{filtered && `${p.tcs.filter((t) => showDeleted || t.status !== "deleted").length}건 중 ${rows.length}건`}</span>
