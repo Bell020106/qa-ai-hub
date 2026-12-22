@@ -275,6 +275,8 @@ export interface Project {
   riskWords?: string;
   createdAt: string;
   updatedAt: string;
+  /** 끝난 과제를 첫 화면 목록에서 치워 둔 때. 내용은 그대로 남는다 */
+  archivedAt?: string;
   spec: string;
   policy: string;
   /** 기획서를 고치기 전의 내용 (최근 것부터) */

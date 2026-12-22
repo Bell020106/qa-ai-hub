@@ -1030,6 +1030,20 @@ async function webtoon() {
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     const renamed = await row().getByText("웹툰 새 이름").waitFor({ timeout: 5000 }).then(() => true, () => false);
     check("[첫 화면] 다른 창에서 바꾼 내용이 창으로 돌아오면 보인다", renamed);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    await row().getByRole("button", { name: /보관$/ }).click();
+    await row().waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /보관한 과제 \d+개/ }).click();
+    const kept = await row().count();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    const inside = (await p.get()).project;
+    const twin = await api("/api/projects", { copyOf: p.id });
+    created.push(twin.id);
+    const copied = (await api(`/api/projects/${twin.id}`)).project.archivedAt;
+    await row().getByRole("button", { name: /꺼내기$/ }).click();
+    await page.getByRole("heading", { name: "과제 목록" }).waitFor().catch(() => {});
+    const out = (await p.get()).project;
+    check("[첫 화면] 끝난 과제를 보관했다가 그대로 꺼낸다. 복제본은 보관되지 않는다", kept === 1 && !!inside.archivedAt && inside.tcs.length === project.tcs.length && !copied && !out.archivedAt, `TC ${out.tcs.length}건`);
     // (웹툰 화면 끝)
   } finally {
     await browser.close();

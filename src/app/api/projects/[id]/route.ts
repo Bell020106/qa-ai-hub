@@ -63,7 +63,7 @@ type Body = {
   defectId?: string;
   /** 묶을 때 남길 결함 */
   into?: string;
-  fields?: Partial<Project>;
+  on?: boolean; fields?: Partial<Project>;
   path?: string;
   status?: RunStatus;
   message?: string;
@@ -218,6 +218,14 @@ export async function POST(req: Request, { params }: Ctx) {
         const name = String(b.fields?.name ?? "").trim().slice(0, 100);
         if (!name) throw new HttpError(400, "과제 이름을 입력하세요.");
         return view(updateProject(id, (p) => { p.name = name; }, `과제 이름을 "${name}"(으)로 바꿈`));
+      }
+
+      // 끝난 과제를 목록에서 치운다. 지우지 않으며 언제든 꺼낸다
+      case "archive": {
+        const on = b.on === true;
+        const p = getProject(id);
+        if (on && p?.runs.some((r) => r.kind !== "manual" && isActive(r))) throw new HttpError(409, "실행 중인 과제는 실행이 끝난 뒤 보관할 수 있습니다.");
+        return view(updateProject(id, (x) => { x.archivedAt = on ? now() : undefined; }, on ? "과제 보관" : "보관한 과제를 다시 꺼냄"));
       }
 
       case "updateSettings":

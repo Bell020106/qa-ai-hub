@@ -22,6 +22,7 @@ export async function GET() {
       name: p.name,
       domain: resolveDomain(p).label,
       updatedAt: p.updatedAt,
+      archived: !!p.archivedAt,
       engine: p.engine,
       stage: p.defects.length ? 5 : p.runs.length ? 4 : p.tcs.length ? 3 : p.design ? 2 : p.analysis ? 1 : 0,
       openP0: p.analysis?.questions.filter((q) => q.priority === "P0" && q.status === "open").length ?? 0,

@@ -10,7 +10,7 @@ import { DOMAINS } from "@/lib/domains";
 import type { Recovery } from "@/lib/types";
 
 type Row = {
-  id: string; name: string; domain: string; updatedAt: string; engine: string; stage: number; openP0: number; tcCount: number; defects: number;
+  id: string; name: string; domain: string; updatedAt: string; archived: boolean; engine: string; stage: number; openP0: number; tcCount: number; defects: number;
   metrics: { aiTotal: number; utilization: number; editRate: number };
   lastRun?: { status: string; manual: boolean; at: string; done: number; all: number; pass: number; fail: number; blocked: number };
 };
@@ -38,6 +38,7 @@ export default function Home() {
   const [lost, setLost] = useState<Recovery | null>(null);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("recent");
+  const [stored, setStored] = useState(false);
 
   // 과제를 열었다가 돌아와도 찾던 목록 그대로이게 한다
   useEffect(() => {
@@ -100,9 +101,19 @@ export default function Home() {
   }
 
   // 과제를 지워 검색 칸이 사라졌으면 남은 검색어로 목록을 거르지 않는다
+  const put = async (r: Row) => {
+    setBusy(r.id);
+    try {
+      await call(`/api/projects/${r.id}`, { type: "archive", on: !r.archived });
+      setRows(await call<Row[]>("/api/projects"));
+    } catch (e) { alert((e as Error).message); }
+    setBusy(null);
+  };
+  const away = rows?.filter((r) => r.archived).length ?? 0;
+  const inStore = stored && away > 0; // 마지막 하나를 꺼내면 원래 목록으로 돌아온다
   const words = ((rows?.length ?? 0) > 5 ? q : "").toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (rows ?? [])
-    .filter((r) => words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w)))
+    .filter((r) => r.archived === inStore && words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w)))
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name, "ko", { numeric: true }) : sort === "p0" ? b.openP0 - a.openP0 : sort === "defects" ? b.defects - a.defects : 0);
 
   const ai = rows?.reduce((s, r) => s + r.metrics.aiTotal, 0) ?? 0;
@@ -161,7 +172,8 @@ export default function Home() {
 
         <div className="panel">
           <div className="panel-head">
-            <h2>과제 목록</h2>
+            <h2>{inStore ? "보관한 과제" : "과제 목록"}</h2>
+            {away > 0 && <button className="btn sm" onClick={() => setStored(!inStore)}>{inStore ? "← 과제 목록으로" : `보관한 과제 ${away}개`}</button>}
             {(rows?.length ?? 0) > 5 && (<>
               <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·단계로 찾기" value={q} onChange={(e) => find({ q: e.target.value })} />
               <select aria-label="정렬" style={{ width: 150 }} value={sort} onChange={(e) => find({ sort: e.target.value })}>
@@ -178,13 +190,15 @@ export default function Home() {
             <div className="empty"><span className="spin" /></div>
           ) : rows.length === 0 ? (
             <div className="empty">아직 과제가 없습니다. 위의 <b>샘플</b>을 눌러 전체 흐름을 바로 볼 수 있어요.</div>
+          ) : !shown.length && !words.length ? (
+            <div className="empty">모든 과제를 보관했습니다. <button className="btn sm" onClick={() => setStored(true)}>보관한 과제 보기</button></div>
           ) : !shown.length ? (
             <div className="empty">&quot;{q}&quot;에 맞는 과제가 없습니다. <button className="btn sm" onClick={() => find({ q: "" })}>검색 지우기</button></div>
           ) : (
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>마지막 실행</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th></tr>
+                  <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>마지막 실행</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th><th aria-label="보관" /></tr>
                 </thead>
                 <tbody>
                   {shown.map((r) => (
@@ -199,6 +213,7 @@ export default function Home() {
                       <td>{r.metrics.aiTotal ? `${r.metrics.utilization}% / ${r.metrics.editRate}%` : "-"}</td>
                       <td>{r.defects || "-"}</td>
                       <td className="muted small nowrap">{fmtTime(r.updatedAt)}</td>
+                      <td><button className="btn sm ghost" disabled={!!busy} aria-label={`${r.name} ${r.archived ? "꺼내기" : "보관"}`} title={r.archived ? undefined : "목록에서 치웁니다. 내용은 그대로 남습니다"} onClick={(e) => { e.stopPropagation(); put(r); }}>{r.archived ? "꺼내기" : "보관"}</button></td>
                     </tr>
                   ))}
                 </tbody>
