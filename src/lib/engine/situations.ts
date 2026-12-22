@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1184,6 +1184,25 @@ function inOrder(text: string): Situations | undefined {
     ...list.slice(1).map((x, i) => ({ label: x, value: `${list[i]} 상태에서 다음 단계로 바뀜`, applies: true, expected: `"${x}"${josa(x, "으로", "로").slice(x.length)} 바뀌고, 열어 둔 화면에도 나온다` })),
     { label: "건너뜀", value: `${list[0]}에서 바로 ${josa(list[2], "으로", "로")} 바꾸려 함`, applies: false, open: true, expected: "막히는지, 건너뛸 수 있는지 기록해 PM에게 확인한다" },
     { label: "되돌아감", value: `${last} 뒤에 앞 단계의 소식이 늦게 들어옴`, applies: false, expected: `"${last}"에서 되돌아가지 않는다` },
+  ] };
+}
+
+/** "오후 2시 전에 접수하면 그날 출발한다": 늦으면 막는 것이 아니라 다음 날로 넘어간다 */
+function sameDayCutoff(text: string): Situations | undefined {
+  const m = text.match(/(오전|오후)?\s*(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)\s*(전에?|이전에?|까지)\s+([가-힣]+)(?:하면|되면)\s+(?:그날|당일|오늘)(?:에)?\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const h = Number(m[2]) + (m[1] === "오후" && Number(m[2]) < 12 ? 12 : 0);
+  const at = h * 60 + Number(m[3] ?? m[4] ?? 0);
+  if (at < 2 || at > 1437) return undefined;
+  const clock = (x: number) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  const [, , , , , how, what, act] = m;
+  const incl = how === "까지";
+  return { axis: "경계값", note: `${clock(at)} 마감`, ask: `${clock(at)} 뒤나 쉬는 날에 ${what}하면`, points: [
+    { label: "마감 직전", value: `${clock(at - 1)}에 ${what}`, applies: true, expected: `그날 ${act.trim()}` },
+    { label: "마감 시각", value: `${clock(at)}에 ${what}`, applies: incl, ...(incl ? { open: true } : {}), expected: incl ? "그날로 치는지 기록해 PM에게 확인한다" : "그날이 아니라 다음 날로 넘어가고, 그것을 미리 알 수 있다" },
+    { label: "마감 뒤", value: `${clock(at + 1)}에 ${what}`, applies: false, expected: "그날이 아니라 다음 날로 넘어가고, 그것을 미리 알 수 있다" },
+    { label: "화면을 연 채 넘김", value: `${clock(at - 1)}에 화면을 열고 ${clock(at + 1)}에 ${what}`, applies: false, expected: "처음 본 안내가 아니라 실제로 누른 시각을 기준으로 한다" },
+    { label: "쉬는 날 앞", value: `금요일 ${clock(at + 1)}에 ${what}`, applies: false, open: true, expected: "토요일인지 월요일인지 기록해 PM에게 확인한다" },
   ] };
 }
 

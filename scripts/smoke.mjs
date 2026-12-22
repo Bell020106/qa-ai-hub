@@ -1004,6 +1004,7 @@ async function parcel() {
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[택배] 번호를 실제 숫자로, 0으로 시작하거나 글자가 섞인 것도 확인", of(1).some((t) => t.testData === "123456789012") && want(1, "012345678901").includes("맨 앞의 0") && want(1, "1234-5678-9012").includes("하이픈") && want(1, "A").includes("받아들여지지 않고"), `${data(1)} | ${asked(1)}`);
   check("[택배] 상태를 한 단계씩, 건너뛸 때와 늦게 온 소식까지 확인", want(2, "접수 상태에서").includes('"이동 중"으로') && want(2, "배송 중 상태에서").includes('"배송 완료"로') && want(2, "늦게 들어옴").includes("되돌아가지") && asked(2).includes("거치지 않고"), `${data(2)} | ${asked(2)}`);
+  check("[택배] 접수 마감 뒤에는 막지 않고 다음 날로 넘어가는 것으로 확인", want(3, "13:59에 접수").startsWith("그날 출발한다") && want(3, "14:00에 접수").includes("다음 날") && want(3, "금요일").includes("PM에게") && asked(3).includes("쉬는 날"), `${data(3)} | ${asked(3)}`);
   // (택배 점검 끝)
 }
 
