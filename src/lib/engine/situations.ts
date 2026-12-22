@@ -2920,7 +2920,7 @@ function halfOf(text: string): Situations | undefined {
   const act = m[3].trim();
   const yes = `다음이 일어난다: ${act}`;
   const no = `다음이 일어나지 않는다: ${act}`;
-  return { axis: "경계값", note: `절반 ${m[1]}`, ask: "절반을 셀 때 전체에 무엇을 넣는지(취소되거나 빠진 것도 세는지)에 따라", points: [
+  return { axis: "경계값", note: `절반 ${m[1]}`, ask: "절반을 셀 때 취소되거나 빠진 것도 전체에 넣는지에 따라", points: [
     { label: "절반에 하나 모자람", value: "전체 10 가운데 4", applies: false, expected: no },
     { label: "꼭 절반", value: "전체 10 가운데 5", applies: incl, expected: incl ? yes : no },
     { label: "절반보다 하나 많음", value: "전체 10 가운데 6", applies: true, expected: yes },
@@ -2935,7 +2935,7 @@ function passTest(text: string): Situations | undefined {
   if (!m || !/(테스트|시험|심사|평가|검사|인증)$/.test(m[1])) return undefined;
   const [, what, ok, rest] = m;
   const act = rest.trim();
-  return { axis: "경계값", note: `${what} ${ok}과 그렇지 않을 때`, ask: `${josa(what, "을", "를")} ${ok}하지 못하면`, points: [
+  return { axis: "경계값", note: `${what} ${ok}과 그렇지 않을 때`, ask: `${what}에 ${ok}하지 못하면`, points: [
     { label: ok, value: `${what}에 ${ok}함`, applies: true, expected: `다음이 일어난다: ${act}` },
     { label: `${ok}하지 못함`, value: `${what}에 ${ok}하지 못함`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
     { label: "결과가 나오기 전", value: `${josa(what, "을", "를")} 치렀지만 결과가 아직 없음`, applies: false, expected: `아직 다음이 일어나지 않고, 결과를 기다리는 중임을 알 수 있다: ${act}` },
