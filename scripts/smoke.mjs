@@ -1049,6 +1049,16 @@ async function dating() {
     await page.getByText("1건을 삭제했습니다").first().waitFor();
     const now2 = Object.fromEntries((await state()).map((t) => [t.id, `${t.priority} ${t.status}`]));
     check("[검수] 여러 TC를 골라 우선순위를 바꾸고 지운다. 안 보이는 것은 그대로", closed === 0 && now2[a] === "Low draft" && now2[b] === "Low deleted" && now2[c].endsWith("draft"), `${now2[a]} / ${now2[b]} / ${now2[c]}`);
+    await open();
+    const target = (await state())[9];
+    await page.locator(`#row-${target.id}`).click();
+    await page.getByRole("dialog").getByRole("textbox", { name: "기대 결과", exact: true }).fill("잘못 고친 내용");
+    await page.keyboard.press("Control+s");
+    await page.getByRole("button", { name: "AI 초안으로 되돌리기" }).click();
+    await page.getByText("AI 초안으로 되돌렸습니다").first().waitFor();
+    const back = (await state())[9];
+    const field = await page.getByRole("dialog").getByRole("textbox", { name: "기대 결과", exact: true }).inputValue();
+    check("[검수] 잘못 고친 TC를 AI 초안으로 되돌린다", back.expected === target.expected && !back.edited && field === target.expected, field.slice(0, 40));
     // (소개팅 화면 끝)
   } finally {
     await browser.close();

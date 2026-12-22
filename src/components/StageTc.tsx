@@ -367,7 +367,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
         )}
         {tc.edited && original && (
           <div className="callout small">
-            <b>AI 초안 대비 변경</b>
+            <div className="row"><b className="grow">AI 초안 대비 변경</b><button className="btn sm" disabled={dirty || !!busy} title={dirty ? "고치던 내용을 먼저 저장하세요" : undefined} onClick={() => confirm("QA가 고친 내용을 버리고 AI가 처음 쓴 내용으로 되돌릴까요?") && act({ type: "updateTc", tcId: tc.id, patch: Object.fromEntries(Object.entries(original!).filter(([k, v]) => String(tc[k as keyof Tc]) !== v)) }, "AI 초안으로 되돌렸습니다")}>AI 초안으로 되돌리기</button></div>
             {Object.entries(original).filter(([k, v]) => String(tc[k as keyof Tc]) !== v).map(([k, v]) => (
               <div key={k} style={{ marginTop: 4 }}><b>{FIELDS.find(([f]) => f === k)?.[1] ?? { type: "유형", priority: "우선순위", reqId: "REQ" }[k] ?? k}</b>: <s>{v}</s></div>
             ))}
