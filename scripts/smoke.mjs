@@ -1780,6 +1780,10 @@ async function repairVisit() {
     const foot = await paper.evaluate(() => [...document.styleSheets[0].cssRules].filter((r) => r.type === 6).map((r) => r.cssText).join(""));
     check("[출장수리] 인쇄한 종이마다 과제 이름과 쪽 번호가 있다", foot.includes("counter(pages)") && foot.includes("출장  수리   시험") && !foot.includes("<"), foot.slice(0, 160));
     check("[출장수리] 리포트의 글이 낱말 중간에서 끊기지 않는다", (await paper.evaluate(() => getComputedStyle(document.querySelector("table.t td")).wordBreak)) === "keep-all", "keep-all");
+    const early = await paper.locator(".now").innerText();
+    await p.act("finishManualRun", { runId: run.id });
+    await paper.setContent(await report());
+    check("[출장수리] 다 적고 마무리하지 않은 리포트는 결함이 빠졌다고 알리고, 마무리하면 결함이 실린다", early.includes("모두 기록했지만") && early.includes("[수동 실행 마무리]") && !(await paper.locator(".now").count()) && (await paper.locator("article").count()) === 1, early);
     // (출장수리 화면 끝)
   } finally { await browser.close(); }
 }
