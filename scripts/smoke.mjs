@@ -1005,6 +1005,7 @@ async function locker() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[사물함] 기본 요금과 추가 요금을 직접 계산해 확인", want(1, "5시간").startsWith("2,500원") && want(1, "7시간").startsWith("3,500원") && want(1, "4시간 1분").includes("PM에게"), data(1));
+  check("[사물함] 상태별 색을 보는 도중 바뀔 때와 흑백 화면으로 확인", want(2, "빈 칸").startsWith("초록색") && data(2).includes("사용 중인 칸") && want(2, "켜 둔 채").includes("회색으로") && want(2, "흑백").includes("글자나 그림"), data(2));
   // (사물함 점검 끝)
 }
 
