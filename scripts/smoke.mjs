@@ -2086,6 +2086,31 @@ async function farmMarket() {
   // (직거래 점검 끝)
 }
 
+async function karaoke() {
+  // ── 코인 노래방: 방·곡 수·녹음 규칙, 그리고 Windows 고대비 화면 ──
+  const spec = "# 코인 노래방 앱\n## 방\n- 빈 방은 초록색, 쓰는 방은 빨간색으로 보인다.\n- 방을 고르면 5분 동안 다른 사람이 고를 수 없다.\n- 밤 10시부터는 청소년이 들어갈 수 없다.\n- 방에 사람이 없으면 10분 뒤 불이 꺼진다.\n## 노래\n- 1,000원에 세 곡을 부를 수 있다.\n- 남은 곡은 다음에 와서 쓸 수 있다.\n- 반주가 시작되고 30초 안에 끄면 곡 수가 줄지 않는다.\n- 예약한 노래는 순서를 바꿀 수 있다.\n- 점수는 0점부터 100점까지 나온다.\n- 100점이 나오면 한 곡을 더 준다.\n- 노래 제목의 첫 글자만 적어도 찾을 수 있다.\n## 녹음\n- 녹음한 노래는 30일 뒤에 지워진다.\n- 녹음은 본인만 들을 수 있다.\n- 녹음을 공유하면 링크가 만들어진다.\n## 고장\n- 마이크가 고장 나면 직원을 부를 수 있다.\n- 기계가 멈추면 쓰던 곡 수를 돌려준다.\n- 기계가 돈을 먹으면 신고한 뒤 돌려받는다.";
+  const p = await create({ name: "노래방 시험", domain: "custom", domainName: "코인 노래방", platforms: ["iOS", "Android"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s) && x.platform === "iOS");
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  // (노래방 점검 끝)
+  const first = (await p.act("startManualRun")).project.runs[0];
+  await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
+  const browser = await chromium.launch();
+  try {
+    const tab = await (await browser.newContext({ viewport: { width: 1280, height: 850 }, forcedColors: "active" })).newPage();
+    await tab.goto(`${HUB}/projects/${p.id}#run`);
+    await tab.locator("#record").waitFor();
+    const line = (sel) => tab.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return `${c.outlineStyle} ${c.outlineWidth}`; });
+    const steps = [await line(".step.active"), await line(".step:not(.active)")];
+    check("[노래방] 고대비 화면에서도 지금 보는 단계를 알 수 있다", steps[0] === "solid 3px" && steps[1].startsWith("none"), steps.join(" / "));
+    // (노래방 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -4413,7 +4438,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
