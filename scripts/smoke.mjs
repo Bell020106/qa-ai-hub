@@ -1307,6 +1307,7 @@ async function kidsCafe() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[키즈] '2시간 넘으면 10분마다 1,000원'을 2시간 10분과 30분의 금액으로 확인한다", want("기본 이용 시간", "2시간 10분").startsWith("1,000원") && want("기본 이용 시간", "2시간 30분").startsWith("3,000원") && want("기본 이용 시간", "2시간 1분").includes("PM에게"), `${data("기본 이용 시간")} | ${asked("기본 이용 시간")}`);
   check("[키즈] 보호자와 함께 와야 하는 입장을 혼자, 형제끼리로 확인한다", want("보호자와 함께", "혼자 온").includes("할 수 없다") && want("보호자와 함께", "둘이 온").includes("세지 않는다") && asked("보호자와 함께").includes("먼저 나가면"), `${data("보호자와 함께")} | ${asked("보호자와 함께")}`);
+  check("[키즈] '보호자 한 명에 세 명까지'를 보호자가 두 명일 때까지 확인한다", want("보호자 한 명이", "보호자 2명, 어린이 6명").includes("수 있다") && want("보호자 한 명이", "보호자 2명, 어린이 7명").includes("수 없다") && want("보호자 한 명이", "1명 더 옴").includes("앞서 온"), `${data("보호자 한 명이")} | ${asked("보호자 한 명이")}`);
   // (키즈 점검 끝)
   const browser = await chromium.launch();
   try {
