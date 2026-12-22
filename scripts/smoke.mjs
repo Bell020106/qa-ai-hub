@@ -1104,6 +1104,7 @@ async function museum() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   check("[박물관] '20명부터 10% 할인'을 10%에서 20%까지로 읽지 않는다", !/9%|19%|21%/.test(data("20명부터")) && by("20명부터").length > 0, data("20명부터"));
   check("[박물관] '20명부터 10% 할인'을 19명, 20명, 21명의 금액과 할인 뒤 취소로 확인한다", want("20명부터", "원, 19명").includes("19,000원") && want("20명부터", "원, 20명").includes("18,000원") && want("20명부터", "취소").includes("PM에게"), data("20명부터"));
+  check("[박물관] '65세 이상과 6세 이하 무료'에서 64세를 막지 않고 요금을 내게 한다", want("65세 이상", "65번째 생일 하루 전").includes("요금을 낸다") && want("65세 이상", "65번째 생일 당일").startsWith("무료이다") && want("65세 이상", "7번째 생일 당일").includes("요금을 낸다") && !by("65세 이상").some((x) => x.expected.includes("허용되지")), data("65세 이상"));
   // (박물관 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {

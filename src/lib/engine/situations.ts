@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3158,6 +3158,20 @@ function groupFrom(text: string): Situations | undefined {
     { label: `${from}${unit}`, value: `1${unit}에 1,000원, ${from}${unit}`, applies: true, expected: `${from}${unit} 모두 할인되어 ${won(from, true)}원이다` },
     { label: `${from + 1}${unit}`, value: `1${unit}에 1,000원, ${from + 1}${unit}`, applies: true, expected: `${from + 1}${unit} 모두 할인되어 ${won(from + 1, true)}원이다` },
     { label: "할인 뒤에 줄어듦", value: `${from}${unit}으로 할인받은 뒤 1${unit}을 취소`, applies: false, open: true, expected: "할인을 거두는지 그대로 두는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "만 65세 이상과 만 6세 이하는 무료" */
+function freeAges(text: string): Situations | undefined {
+  const m = text.match(/(\d+)세 이상(?:과|이나|이거나|또는|,|및)\s*(?:만\s*)?(\d+)세 이하[는은]?\s*(?:[가-힣 ]{0,8})(무료|면제)/);
+  if (!m || Number(m[1]) <= Number(m[2])) return undefined;
+  const [old, young] = [Number(m[1]), Number(m[2])];
+  return { axis: "경계값", note: `${old}세 이상, ${young}세 이하 무료`, ask: "나이를 무엇으로 확인하는지에 따라", points: [
+    { label: `${old - 1}세`, value: `${old}번째 생일 하루 전`, applies: false, expected: "무료가 아니라 정해진 요금을 낸다" },
+    { label: `${old}세`, value: `${old}번째 생일 당일`, applies: true, expected: "무료이다" },
+    { label: `${young}세`, value: `${young + 1}번째 생일 하루 전`, applies: true, expected: "무료이다" },
+    { label: `${young + 1}세`, value: `${young + 1}번째 생일 당일`, applies: false, expected: "무료가 아니라 정해진 요금을 낸다" },
+    { label: "나이를 확인할 수 없음", value: "신분증이나 증명서를 보이지 않음", applies: false, open: true, expected: "무료로 들여보내는지 기록해 PM에게 확인한다" },
   ] };
 }
 
