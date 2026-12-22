@@ -159,6 +159,17 @@ function codeOf(text: string) {
   return cause ? { cause, code: codes[0] } : undefined;
 }
 
+/** "분당 60회를 초과하면 429", "분당 요청 한도는 100회" */
+function callRate(text: string) {
+  const m = /429|(?:요청|호출) ?(?:한도|수|횟수|제한)/.test(text) && text.match(/(초당|분당|시간당|하루|일일)[^\d.]{0,14}(\d[\d,]*)\s*(?:회|건|번)/);
+  return m ? { per: m[1] === "일일" ? "하루" : m[1], n: `${m[2]}회` } : undefined;
+}
+/** "limit은 최대 100", "목록은 한 번에 최대 50건" */
+function pageMax(text: string) {
+  const m = text.match(/^(?:limit|page_?size|per_page|size)[은는이가]?\s[^.]*?최대 (\d[\d,]*)/i) ?? (/목록|페이지/.test(text) ? text.match(/(?:한 번에|한 페이지에?|페이지당) 최대 (\d[\d,]*)\s*(?:건|개)/) : null);
+  return m ? { per: "목록 한 번에", n: `${m[1]}건` } : undefined;
+}
+
 /** "2번"과 "1회", "2년"과 "24개월", "1일"과 "24시간"을 같은 잣대로 견준다 */
 const SCALES: Record<string, [string, number]> = { 번: ["회", 1], 인: ["명", 1], 사람: ["명", 1], 년: ["개월", 12], 시간: ["분", 60], 일: ["분", 1440], 주: ["분", 10080] };
 const sameScale = <T extends { value: number; unit: string }>(b: T): T => {
@@ -183,6 +194,7 @@ function comparePolicy(reqs: string[], policy: string) {
     const alike = (x: Set<string>) => (2 * [...words].filter((w) => x.has(w)).length) / (words.size + x.size || 1);
     let clash = false;
     const code = codeOf(line);
+    const [rate, page] = [callRate(line), pageMax(line)];
     // 정책의 주제가 요구사항에 모두 들어 있으면, 요구사항에 다른 내용이 더 있어도 같은 규칙이다
     const within = (x: Set<string>) => words.size > 1 && [...words].every((w) => x.has(w));
     const fee = priceOf(line);
@@ -193,6 +205,13 @@ function comparePolicy(reqs: string[], policy: string) {
         if (mineCode.code !== code.code) conflicts.push({ req: i, spec: `${code.cause} ${mineCode.code}`, policy: `${code.cause} ${code.code}`, line });
         return;
       }
+      // 요청 한도와 한 페이지의 최대 건수는 쓰는 낱말이 서로 달라도 같은 규칙이다
+      for (const [a, b] of [[rate, rate && callRate(reqs[i])], [page, page && pageMax(reqs[i])]]) {
+        if (!a || !b || a.per !== b.per) continue;
+        clash = true;
+        if (a.n !== b.n) conflicts.push({ req: i, spec: `${b.per} 최대 ${b.n}`, policy: `${a.per} 최대 ${a.n}`, line });
+      }
+      if (clash && (rate || page)) return;
       const same = alike(r.words);
       const price = fee && priceOf(reqs[i]);
       if (price && price.name === fee.name && price.free !== fee.free) {

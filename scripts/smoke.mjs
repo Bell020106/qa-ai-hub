@@ -1067,6 +1067,7 @@ async function carPrice() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   check("[시세] 오류 코드가 정책과 다르면 충돌로 묻고, 같으면 묻지 않는다", clash("다른 사람의 것이면 403") === 1 && !asks.some((q) => /이미 있/.test(q.question)), asks.map((q) => q.question).join(" | "));
+  check("[시세] 요청 한도와 한 페이지 최대 건수가 정책과 다르면 충돌로 묻는다", clash("분당 최대 60회") === 1 && clash("목록 한 번에 최대 100건") === 1 && asks.filter((q) => q.category === "정책 충돌").length === 3, asks.filter((q) => q.category === "정책 충돌").map((q) => q.question).join(" | "));
   // (시세 점검 끝)
 }
 
