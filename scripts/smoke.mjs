@@ -1014,6 +1014,7 @@ async function remit() {
   const seen = (await pipeline(look)).project.tcs;
   const doubled = seen.filter((t) => t.testData.includes("두 번")).map((t) => t.reqId).join();
   check("[송금] 내역을 보기만 하는 문장에는 중복 요청 TC를 만들지 않는다", doubled === "REQ-002", doubled);
+  check("[송금] 맨 위 고정을 둘 고정, 풀었을 때, 새것이 생긴 때로 확인", want(6, "더 고정함").includes("둘 다") && want(6, "고정을 풂").includes("원래 순서") && want(6, "새로 생김").includes("새것보다 위"), data(6));
   // (송금 점검 끝)
 }
 
