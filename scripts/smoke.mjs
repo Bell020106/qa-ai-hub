@@ -1201,6 +1201,20 @@ async function voting() {
   // (전자투표 점검 끝)
   const browser = await chromium.launch();
   try {
+    {
+      const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await pg.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+      await pg.locator("button", { hasText: "기획서" }).first().click();
+      await pg.getByRole("button", { name: "기획서 수정" }).click();
+      const now = project.spec.replace("3번 틀리면 30분", "5번 틀리면 10분").replace("- 결과는 총회가 끝난 뒤 공개한다.\n", "") + "\n- 해외 주주는 영어 화면을 본다.";
+      await pg.getByRole("textbox", { name: "기획서", exact: true }).fill(now);
+      const box = pg.getByLabel("바뀌는 요구사항");
+      const text = await box.innerText();
+      check("[전자투표] 기획서를 고치면 바뀐 문장을 앞뒤로 짝지어 보여 준다", /1개는 바뀌고, 1개는 새로 생기고, 1개는 사라집니다/.test(text) && /바뀜: 본인 인증을 3번 틀리면.* → 본인 인증을 5번 틀리면/.test(text) && text.includes("+ 해외 주주는") && text.includes("− 결과는 총회가"), text);
+      await pg.getByRole("textbox", { name: "기획서", exact: true }).fill(project.spec.replace("3번 틀리면 30분", "5번 틀리면 10분"));
+      check("[전자투표] 한 문장만 고치면 바뀐 것만 말한다", /그대로, 1개는 바뀝니다\./.test(await box.innerText()) && !/사라|생기/.test(await box.innerText()), await box.innerText());
+      await pg.close();
+    }
     // (전자투표 화면 끝)
   } finally { await browser.close(); }
 }
@@ -2051,7 +2065,7 @@ async function remit() {
     await page.getByRole("textbox", { name: "기획서", exact: true }).fill(`${spec.replace("3개월", "1년")}\n7. 보낸 뒤에는 취소할 수 없다.`);
     const notice = await page.getByLabel("바뀌는 요구사항").innerText();
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
-    check("[이력] 저장하기 전에 바뀌는 요구사항을 미리 보여 준다", notice.includes("5개는 그대로") && notice.includes("2개는 새로") && notice.includes("1개는 사라") && notice.includes("+ 송금 내역은 최근 1년"), notice.split("\n")[0]);
+    check("[이력] 저장하기 전에 바뀌는 요구사항을 미리 보여 준다", notice.includes("5개는 그대로") && notice.includes("1개는 바뀌고") && notice.includes("1개는 새로") && !notice.includes("사라") && notice.includes("→ 송금 내역은 최근 1년"), notice.split("\n")[0]);
     // (송금 화면 끝)
   } finally {
     await browser.close();

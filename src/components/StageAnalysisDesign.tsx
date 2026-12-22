@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { splitRequirements } from "@/lib/engine/rules";
+import { specChange } from "@/lib/specChange";
 import { readTable } from "@/lib/readFile";
 import FileLoad from "./FileLoad";
 import DomainFields from "./DomainFields";
@@ -28,9 +29,7 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
   // 저장하면 무엇이 다시 만들어지는지 미리 알린다
   const change = useMemo(() => {
     if (!draft) return null;
-    const was = splitRequirements(p.spec);
-    const now = splitRequirements(draft.spec);
-    return { gone: was.filter((t) => !now.includes(t)), come: now.filter((t) => !was.includes(t)), kept: now.filter((t) => was.includes(t)).length };
+    return specChange(splitRequirements(p.spec), splitRequirements(draft.spec));
   }, [draft, p.spec]);
   const pre = { whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" } as const;
   const save = async () => {
@@ -54,11 +53,13 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
       {draft && <div className="row"><FileLoad filled={false} onError={setFileErr} onText={(spec) => setDraft({ ...draft, spec })} /></div>}
       {draft && dirty && change && (
         <div className="callout small" role="status" aria-label="바뀌는 요구사항">
-          요구사항 {change.kept}개는 그대로, {change.come.length}개는 새로 생기거나 바뀌고, {change.gone.length}개는 사라지거나 바뀝니다.
+          {change.summary}
+          {change.edited.slice(0, 5).map((e) => <div key={e.to}>바뀜: <span className="muted">{e.from}</span> → {e.to}</div>)}
+          {change.edited.length > 5 && <div className="muted">… 바뀐 것 {change.edited.length - 5}개 더</div>}
           {change.come.slice(0, 5).map((t, i) => <div key={`+${i}`}>+ {t}</div>)}
-          {change.come.length > 5 && <div className="muted">… 외 {change.come.length - 5}개</div>}
+          {change.come.length > 5 && <div className="muted">… 새로 생긴 것 {change.come.length - 5}개 더</div>}
           {change.gone.slice(0, 5).map((t, i) => <div key={`-${i}`} className="muted">− {t}</div>)}
-          {change.gone.length > 5 && <div className="muted">… 외 {change.gone.length - 5}개</div>}
+          {change.gone.length > 5 && <div className="muted">… 사라진 것 {change.gone.length - 5}개 더</div>}
         </div>
       )}
       {draft && fileErr && <div className="callout err small">{fileErr}</div>}
