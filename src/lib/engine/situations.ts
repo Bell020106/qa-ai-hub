@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3386,6 +3386,20 @@ function strokeRange(text: string): Situations | undefined {
     { label: `파 3의 최대를 넘음`, value: `파 3 홀에 ${3 * x + 1}타`, applies: false, expected: "저장되지 않는다" },
     { label: `파 5의 최대`, value: `파 5 홀에 ${5 * x}타`, applies: true, expected: "저장된다. 다른 파의 최대로 막지 않는다" },
     { label: `파 5의 최대를 넘음`, value: `파 5 홀에 ${5 * x + 1}타`, applies: false, expected: "저장되지 않는다" },
+  ] };
+}
+
+/** "최근 20라운드 가운데 좋은 8개 평균" */
+function bestOfRecent(text: string): Situations | undefined {
+  const m = text.match(/최근 (\d+)\s?(라운드|경기|회|번|개|건)(?:의)? (?:가운데|중(?:에서)?) (좋은|높은|낮은|빠른) (\d+)\s?(?:개|건|회|번)(?:의)? 평균/);
+  if (!m || Number(m[4]) >= Number(m[1])) return undefined;
+  const [, n, unit, pick, k] = m;
+  return { axis: "경계값", note: `최근 ${n}${unit} 중 ${pick} ${k}개 평균`, ask: `기록이 ${n}${unit}보다 적으면`, points: [
+    { label: `꼭 ${n}${unit}`, value: `기록 ${n}${unit}`, applies: true, expected: `${pick} ${k}개만 골라 계산한 평균과 같다` },
+    { label: "오래된 기록이 밀려남", value: `가장 오래된 것이 가장 ${pick} 기록일 때 하나를 더함`, applies: true, expected: "밀려난 기록은 평균에서 빠진다" },
+    { label: "평균에 들지 않는 기록", value: `${k}개보다 못한 기록을 하나 더함`, applies: true, expected: "밀려난 기록이 평균에 들지 않았다면 값이 그대로이다" },
+    { label: "기록을 고침", value: `평균에 든 기록 하나를 고치거나 지움`, applies: true, expected: "고친 값으로 다시 계산된다" },
+    { label: "기록이 모자람", value: `기록 ${Number(n) - 1}${unit}`, applies: false, open: true, expected: "값이 나오는지, 몇 개로 계산하는지 기록해 PM에게 확인한다" },
   ] };
 }
 
