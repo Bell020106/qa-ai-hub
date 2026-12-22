@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2665,6 +2665,20 @@ function shareWith(text: string): Situations | undefined {
     { label: "고친 뒤", value: `공유한 뒤 내가 ${josa(what, "을", "를")} 고침`, applies: true, expected: "받은 사람에게도 고친 내용이 나온다" },
     { label: "함께 고침", value: "두 사람이 같은 곳을 거의 동시에 고침", applies: true, expected: "한쪽이 쓴 것이 말없이 사라지지 않는다" },
     { label: "그만 공유", value: "한 사람을 공유에서 뺌", applies: false, expected: "그 사람은 더는 볼 수 없고, 다른 사람은 그대로 볼 수 있다" },
+  ] };
+}
+
+/** "경비를 사람 수로 나누어 정산한다" */
+function splitBill(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]*(?:비|비용|금액|값|요금|회비))[을를]\s*(?:사람 ?수|인원 ?수|인원|머릿수)(?:로|으로|만큼|대로)\s*(?:똑같이\s*)?나[누눠]/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `${what} 나누기`, ask: `나누어떨어지지 않는 1원은 누가 내는지에 따라`, points: [
+    { label: "나누어떨어짐", value: "30,000원을 3명이 나눔", applies: true, expected: "한 사람에 10,000원이다" },
+    { label: "나누어떨어지지 않음", value: "10,000원을 3명이 나눔", applies: true, expected: "세 사람이 낼 돈을 더하면 10,000원이다. 1원이 사라지지 않는다" },
+    { label: "한 사람", value: `혼자 쓴 ${what}`, applies: false, expected: "나누지 않고 전액이다" },
+    { label: "빠진 사람", value: "3명 중 1명은 쓰지 않은 것을 나눔", applies: true, open: true, expected: "그 사람을 뺄 수 있는지 기록해 PM에게 확인한다" },
+    { label: "나중에 바뀜", value: `정산을 마친 뒤 ${josa(what, "을", "를")} 고침`, applies: true, expected: "낼 돈이 다시 계산되고, 이미 보낸 돈과의 차이를 알 수 있다" },
   ] };
 }
 

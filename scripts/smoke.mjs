@@ -1025,6 +1025,7 @@ async function trip() {
   check("[리포트] 끝나지 않은 실행이면 어디까지 기록한 결과인지 알려 준다", html.includes("아직 진행 중인 실행입니다") && html.includes("가운데 3건까지") && !ended.includes("아직 진행 중"));
   check("[여행] 경고하는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", of(6).length === 3 && !project.analysis.questions.some((q) => q.reqRef === "REQ-006"), project.analysis.questions.map((q) => q.reqRef).join());
   check("[여행] 일정 공유를 받지 않은 사람, 함께 고침, 그만 공유로 확인", want(1, "받지 않은 사람").includes("나오지 않는다") && want(1, "동시에").includes("사라지지") && want(1, "뺌").includes("더는"), data(1));
+  check("[여행] 경비 나누기를 나누어떨어지지 않음, 빠진 사람, 나중에 바뀜으로 확인", want(2, "10,000원을 3명").includes("1원이") && want(2, "쓰지 않은").includes("PM에게") && want(2, "정산을 마친 뒤").includes("다시 계산"), data(2));
   // (여행 점검 끝)
 }
 
