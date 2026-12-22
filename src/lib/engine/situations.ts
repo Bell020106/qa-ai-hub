@@ -1639,9 +1639,9 @@ function minSec(text: string): Situations | undefined {
   if (!m || /"/.test(text)) return undefined;
   const [big, small] = /^시/.test(m[2]) ? ["시간", "분"] : ["분", "초"];
   const what = m[1];
-  return { axis: "경계값", note: `${big}과 ${small}`.replace("분과", "분과"), points: [
+  return { axis: "경계값", note: `${big}과 ${small}`, points: [
     { label: "한 자리 " + small, value: `6${big} 5${small}`, applies: true, expected: `5${josa(small, "이", "가")} 50${josa(small, "으로", "로")} 읽히지 않게 나온다` },
-    { label: "올림으로 60이 됨", value: `5${big} 59.6${small}`, applies: true, expected: `5${big} 60${josa(small, "이", "가")} 아니라 5${big} 59${small}나 6${big} 0${josa(small, "으로", "로")} 나온다`.replace(/초나/, "초나").replace(/분나/, "분이나") },
+    { label: "올림으로 60이 됨", value: `5${big} 59.6${small}`, applies: true, expected: `5${big} 60${josa(small, "이", "가")} 아니라 5${big} 59${small}나 6${big} 0${josa(small, "으로", "로")} 나온다`.replace(/분나/, "분이나") },
     { label: `꼭 1${big}`, value: `1${big} 0${small}`, applies: true, expected: `60${josa(small, "이", "가")} 아니라 1${big} 0${josa(small, "으로", "로")} 나온다` },
     { label: "값을 셀 수 없음", value: `${josa(what, "을", "를")} 셀 기록이 아직 0`, applies: false, expected: "0으로 나눈 이상한 수나 NaN, Infinity가 나오지 않는다" },
   ] };
@@ -1687,7 +1687,7 @@ function keepOne(text: string): Situations | undefined {
   if (!m || /"/.test(text)) return undefined;
   const [, a, b, what] = m;
   return { axis: "경계값", note: `${a}·${b} 겹침`, ask: `${josa(what, "이", "가")} 조금 다르면 같은 것으로 보는 기준과 어느 쪽을 남기는지에 따라`, points: [
-    { label: "완전히 같음", value: `${josa(a, "와", "와").replace(/와$/, "")}·${b} 양쪽에 시작과 끝이 같은 ${what}`, applies: true, expected: "하나만 남고, 합계에도 한 번만 들어간다" },
+    { label: "완전히 같음", value: `${a}·${b} 양쪽에 시작과 끝이 같은 ${what}`, applies: true, expected: "하나만 남고, 합계에도 한 번만 들어간다" },
     { label: "조금 어긋남", value: `양쪽의 시작 시각이 30초 다른 ${what}`, applies: true, open: true, expected: "같은 것으로 보는지 기록해 PM에게 확인한다" },
     { label: "다른 것", value: `한 시간 간격으로 따로 한 ${what} 둘`, applies: false, expected: "둘 다 남는다" },
     { label: "늦게 도착함", value: `${b} 것이 먼저 저장되고 ${a} 것이 하루 뒤 들어옴`, applies: true, expected: "늦게 들어와도 하나만 남는다" },
