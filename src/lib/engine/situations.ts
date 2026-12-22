@@ -1,4 +1,4 @@
-import { bestOf, extractBounds, rateTable, ROUNDING } from "./bounds";
+import { bestOf, extractBounds, rateTable, ROUNDING, stagesOf } from "./bounds";
 
 // ─────────────────────────────────────────────────────────────
 // 숫자 경계가 없는 규칙의 시험 상황
@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -156,6 +156,23 @@ function blocked(text: string): Situations | undefined {
     { label: "차단 중", value: `차단한 ${who}이 새로 보낸 ${what}`.replace(/([가-힣])이 새로/, (_, c) => `${josa(c, "이", "가")} 새로`), applies: true, expected: `목록, 알림, 검색 결과 어디에서도 ${josa(what, "이", "가")} 보이지 않는다` },
     { label: "여럿이 함께 있는 곳", value: `차단한 ${josa(who, "과", "와")} 함께 있는 단체방이나 공용 목록`, applies: true },
     { label: "차단 해제 뒤", value: `차단을 푼 뒤 새로 온 ${what}`, applies: false, expected: `${josa(what, "이", "가")} 다시 보인다` },
+  ] };
+}
+
+/** 기준마다 하는 일이 다를 때: 앞 단계에서는 뒤 단계의 일이 일어나지 않아야 한다 */
+function staged(text: string): Situations | undefined {
+  const s = stagesOf(text);
+  if (!s) return undefined;
+  const [a, b] = s.stages;
+  const at = (n: number) => `${n.toLocaleString("ko-KR")}${s.unit}`;
+  const what = (act: string) => act.replace(/[을를]?\s*(?:보낸다|보냅니다|띄운다|표시한다|알린다)?$/, "");
+  const [first, second] = [what(a.act), what(b.act)];
+  return { axis: "경계값", note: `${at(a.from)}부터 ${first}, ${at(b.from)}부터 ${second}`, points: [
+    { label: "첫 기준 직전", value: at(a.from - 1), applies: false, expected: "아무 일도 일어나지 않는다" },
+    { label: "첫 기준", value: at(a.from), applies: true, expected: `"${first}"만 한 번 일어난다` },
+    { label: "다음 기준 직전", value: at(b.from - 1), applies: true, expected: `"${second}"은 아직 일어나지 않고, "${first}"이 되풀이되지 않는다` },
+    { label: "다음 기준", value: at(b.from), applies: true, expected: `"${second}"이 한 번 일어난다` },
+    { label: "한 번에 두 기준을 넘김", value: `${at(a.from - 1)}에서 한 번에 ${at(b.from)}`, applies: true, expected: `"${second}"이 빠지지 않는다. "${first}"도 함께 일어나는지는 기록해 PM에게 확인한다` },
   ] };
 }
 

@@ -198,8 +198,17 @@ export function rateTable(text: string): RateTable | undefined {
   };
 }
 
+/** "예산의 80%를 쓰면 경고 알림을, 100%를 넘으면 초과 알림을 보낸다": 단계마다 하는 일이 다른 기준 */
+export function stagesOf(text: string) {
+  const mark = "(\\d[\\d,]*)\\s*(%|GB|MB|원|점|회|건)[을를이가에]?\\s*(쓰|사용하|소진하|채우|도달하|넘으|넘기|초과하)면\\s+";
+  const m = text.match(new RegExp(`${mark}([^,.]+?)[,，]\\s*${mark}([^.]+)`));
+  if (!m || m[2] !== m[6] || toNumber(m[1]) >= toNumber(m[5]) || /"/.test(text)) return undefined;
+  const stage = (n: string, how: string, act: string) => ({ from: toNumber(n) + (/^(넘|초과)/.test(how) ? 1 : 0), act: act.trim() });
+  return { unit: m[2], stages: [stage(m[1], m[3], m[4]), stage(m[5], m[7], m[8])] };
+}
+
 export function extractBounds(text: string): Bound[] {
-  if (rateTable(text)) return [];
+  if (rateTable(text) || stagesOf(text)) return [];
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
