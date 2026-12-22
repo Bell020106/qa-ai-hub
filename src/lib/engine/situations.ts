@@ -425,10 +425,11 @@ function lateFee(text: string): Situations | undefined {
 
 /** "한 달 60시간까지 무료로 주차할 수 있다": 넘으면 막히는지 돈을 받는지는 적혀 있지 않다 */
 function freeUpTo(text: string): Situations | undefined {
-  const m = text.match(/(?:(한 달|하루|매달|매월|매일|일주일|1년)[에]?\s*(?:최대 )?)?(\d+)\s*(시간|분)까지(?:는|만)?\s*무료(?:로|이다|입니다|다)/);
+  const m = text.match(/(?:(한 달|하루|매달|매월|매일|일주일|1년)[에]?\s*(?:최대 )?)?(\d+|한|두|세|네|다섯)\s*(시간|분)까지(?:는|만)?\s*무료(?:로|이다|입니다|다)/);
   if (!m || /이후|초과|넘으면|지나면|\d\s*원|%/.test(text)) return undefined;
-  const [, period, n, unit] = m;
-  const at = (v: number) => `${v}${unit}`;
+  const [, period, num, unit] = m;
+  const n = ({ 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5 } as Record<string, number>)[num] ?? Number(num);
+  const at = (v: number) => (v ? `${v}${unit}` : unit === "시간" ? "30분" : "30초");
   return { axis: "경계값", note: `${at(Number(n))}까지 무료`, ask: `무료 ${josa(at(Number(n)), "을", "를")} 넘기면(요금을 받는지, 막는지)`, points: [
     { label: "무료 안쪽", value: at(Number(n) - 1), applies: true, expected: "무료이다" },
     { label: "무료 끝", value: at(Number(n)), applies: true, expected: "무료이다" },

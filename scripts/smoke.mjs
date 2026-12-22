@@ -2001,6 +2001,7 @@ async function weddingHall() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[결혼식장] '두 시간까지 무료'를 넘기면 막힌다고 단정하지 않는다", want("주차는", "2시간") === want("주차는", "1시간") && want("주차는", "3시간").includes("무료가 아니다") && !want("주차는", "3시간").includes("허용되지") && asked("주차는").includes("요금을"), `${want("주차는", "3시간")} | ${asked("주차는")}`);
   // (결혼식장 점검 끝)
   const browser = await chromium.launch();
   try {
