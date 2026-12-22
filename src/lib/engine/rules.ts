@@ -48,12 +48,19 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     }
     const bounds = extractBounds(r);
     // 문구까지 정해진 조건은 다시 묻지 않는다
-    const askBounds = bounds.length > 0 && (!/"[^"]+"/.test(r) || !!sideCase(r)) && !hasErrorCode(r);
+    const askBounds = bounds.length > 0 && !/\d\s*\+/.test(r) && (!/"[^"]+"/.test(r) || !!sideCase(r)) && !hasErrorCode(r);
     const limits = openLimits(bounds);
     if (askBounds && limits.length && !siblingRule(reqs, i) && !(i && siblingRule(reqs, i - 1))) {
       const range = [...new Set(limits.map((b) => b.text))].join(", ");
       const out = [...new Set(limits.map(outsideOf).filter(Boolean))].join(", ");
       push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `"${range}" 조건을 벗어나면(예: ${out}) 어떤 동작을 하고 어떤 문구를 보여 주나요?`, reason: "조건 안의 동작만 있고 벗어났을 때의 동작이 없습니다. 경계는 결함이 가장 많이 나는 구간입니다." });
+    }
+    // "100개를 넘으면 99+로 표시": 100개일 때 100인지 99+인지 알 수 없다
+    const plus = r.match(/(\d[\d,]*)\s*(개|건|명|회|번|통)?(?:[을를이가]?\s*(넘으면|초과하면|초과 시)|\s*(이상이면|이상일 때))[^.]*?(\d[\d,]*)\s*\+/);
+    if (plus) {
+      const [from, shown] = [plus[1], plus[5]].map((x) => Number(x.replace(/,/g, "")));
+      const first = plus[3] ? from + 1 : from;
+      if (first !== shown + 1) push({ priority: "P1", category: "경계값", reqRef: ref, question: `${shown + 1}${plus[2] ?? ""}일 때 "${(shown + 1).toLocaleString("ko-KR")}"과 "${plus[5]}+" 가운데 무엇을 보여 주나요?`, reason: `"${plus[5]}+"는 ${shown + 1}부터라는 뜻인데, 기획서의 조건은 ${first}부터라서 서로 맞지 않습니다.` });
     }
     const promise = bounds.find((b) => b.promise);
     if (promise) push({ priority: "P1", category: "정의 누락", reqRef: ref, question: `"${promise.text.replace(/에$/, "")}"를 지키지 못하면 고객에게 무엇을 안내하거나 보상하나요?`, reason: "지키기로 한 기한만 있고, 늦었을 때의 안내·보상·담당자 알림이 없습니다." });
