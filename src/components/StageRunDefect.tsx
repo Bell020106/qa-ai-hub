@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Empty, RunBtn, Stat, unsaved, WorkerWait, type StageProps } from "./ui";
 import { fmtTime } from "./api";
 import { useDraft } from "./useDraft";
@@ -217,7 +217,10 @@ function RunComment({ run, onDirty, act, busy }: { run: Run; onDirty: (x: boolea
 
 /** 수동 실행: TC를 하나씩 보며 결과를 기록한다 */
 function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, shotOf, setShot }: { reqs: { id: string; description: string }[]; questions: { id: string; reqRef?: string; question: string; answer?: string; status: string }[]; run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void; shotOf: (id: string) => string | null | undefined; setShot: (id: string, x?: string | null) => void }) {
-  const tcOf = (id: string) => tcs.find((t) => t.id === id);
+  // 글자를 칠 때마다 목록을 다시 그리므로, TC가 천 건이어도 밀리지 않게 번호로 바로 찾는다
+  const tcById = useMemo(() => new Map(tcs.map((t) => [t.id, t])), [tcs]);
+  const resultOf = useMemo(() => new Map(run.results.map((r) => [r.tcId, r])), [run.results]);
+  const tcOf = (id: string) => tcById.get(id);
   // 기기를 번갈아 들지 않도록 플랫폼별로 묶고, 하나만 골라 볼 수 있게 한다
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
   const rank = (id: string) => platforms.findIndex((x) => x === tcOf(id)?.platform);
@@ -240,7 +243,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   const req = reqs.find((r) => r.id === tc?.reqId);
   const said = questions.filter((q) => q.reqRef === tc?.reqId && q.answer && q.status !== "dropped");
   const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
-  const doneIds = run.results.map((r) => r.tcId);
+  const doneIds = [...resultOf.keys()];
   const added = shotOf(cur);
   const loose = run.tcIds.filter((id) => shotOf(id) !== undefined);
   const shot = added === undefined ? prev?.screenshot : added;
@@ -367,7 +370,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
           <thead><tr><th>TC</th><th>결과</th></tr></thead>
           <tbody>
             {shown.filter((id) => !rest || id === cur || !doneIds.includes(id)).map((id) => {
-              const r = run.results.find((x) => x.tcId === id);
+              const r = resultOf.get(id);
               const t = tcOf(id);
               return (
                 <tr key={id} tabIndex={0} aria-label={`${id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} aria-current={cur === id || undefined} className={`clickable ${cur === id ? "selected" : ""}`} onClick={() => setCur(id)}>
