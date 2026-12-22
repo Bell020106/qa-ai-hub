@@ -1061,6 +1061,7 @@ async function words() {
   } finally {
     await browser.close();
   }
+  check("[단어장] 시험 이름에 조사가 겹치지 않는다", data(5).includes("있는 시험을 나갔다가"), data(5));
   // (단어장 점검 끝)
 }
 

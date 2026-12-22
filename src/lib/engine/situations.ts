@@ -2207,7 +2207,7 @@ function shuffled(text: string): Situations | undefined {
 
 /** "시험을 도중에 나가면 다음에 이어서 풀 수 있다" */
 function leaveMidway(text: string): Situations | undefined {
-  const m = text.match(/([가-힣]+)[을를에이]?서?\s*(?:도중에|중간에)\s*(?:나가|그만두|멈추|종료하|닫으?)면\s+(?:나중에|다음에|다시 들어와)?\s*(?:이어서|이어|계속)\s*([가-힣]+)\s*수 있/);
+  const m = text.match(/([가-힣]+?)[을를에이]?서?\s*(?:도중에|중간에)\s*(?:나가|그만두|멈추|종료하|닫으?)면\s+(?:나중에|다음에|다시 들어와)?\s*(?:이어서|이어|계속)\s*([가-힣]+)\s*수 있/);
   if (!m || /"/.test(text)) return undefined;
   const what = m[1];
   return { axis: "경계값", note: `${what} 도중에 나감`, ask: `이어서 할 수 있는 기간이 지나거나 ${josa(what, "이", "가")} 바뀌면`, points: [
