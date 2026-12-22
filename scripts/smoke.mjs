@@ -1166,13 +1166,14 @@ async function golf() {
   check("[골프] '파의 두 배까지'를 파 3과 파 5 홀에서 따로 확인한다", want("파의 두 배", "파 3 홀에 7타").includes("되지 않는다") && want("파의 두 배", "파 5 홀에 10타").startsWith("저장된다") && want("파의 두 배", "0타").includes("되지 않는다"), data("파의 두 배"));
   check("[골프] '최근 20라운드 중 좋은 8개 평균'을 밀려난 기록, 고친 기록, 모자란 기록으로 확인한다", want("최근 20라운드", "가장 오래된").includes("빠진다") && want("최근 20라운드", "기록 19라운드").includes("PM에게"), data("최근 20라운드"));
   const run = (await p.act("startManualRun")).project.runs[0];
-  const SEEN = ["앱이 꺼짐", "위약금이 0원으로 나옴", "저장한 이름이 모두 사라짐", "화면이 꺼지지 않음"];
+  const SEEN = ["앱이 꺼짐", "위약금이 0원으로 나옴", "저장한 이름이 모두 사라짐", "화면이 꺼지지 않음", "지운 기록이 사라지지 않음", "중복 결제 안내가 없음"];
   for (const [i, message] of SEEN.entries()) await p.act("recordManual", { runId: run.id, tcId: run.tcIds[i], status: "FAIL", message });
   const drafts = (await p.act("finishManualRun", { runId: run.id })).project.defects;
   const draft = (m) => drafts.find((d) => d.actual === m);
   check("[골프] 앱이 꺼지거나 자료가 사라진 결함은 Critical로 적는다", draft(SEEN[0]).severity === "Critical" && draft(SEEN[0]).priority === "Highest" && draft(SEEN[2]).severity === "Critical" && draft(SEEN[1]).severity === "Major" && draft(SEEN[3]).severity === "Major", drafts.map((d) => `${d.actual}: ${d.severity}`).join(" / "));
   check("[골프] 재현 절차에 '기대 결과와 비교한다'를 넣지 않는다", drafts.every((d) => d.steps.length > 0 && !d.steps.some((s) => s.includes("기대 결과와 비교"))), drafts[0].steps.join(" / "));
   check("[골프] 결함의 기대 결과에 같은 문장을 두 번 적지 않는다", drafts.every((d) => { const rule = project.design.requirements.find((r) => r.id === d.reqId).description.replace(/\.$/, ""); return d.expected.split(rule).length === 2 && d.expected.includes(d.reqId); }), drafts[0].expected);
+  check("[골프] '사라지지 않음'처럼 반대로 적은 결함은 Critical로 올리지 않는다", draft(SEEN[4]).severity === "Major" && draft(SEEN[5]).severity === "Major" && draft(SEEN[2]).severity === "Critical", drafts.map((d) => `${d.actual}: ${d.severity}`).join(" / "));
   // (골프 점검 끝)
 }
 
