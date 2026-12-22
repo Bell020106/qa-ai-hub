@@ -1025,6 +1025,8 @@ async function locker() {
   check("[리포트] 결함에 사전 조건을 싣는다", /<dt>사전 조건<\/dt><dd>[^<]+<\/dd><dt>재현 절차/.test(html));
   check("[리포트] 통과한 TC에 적은 메모도 싣고, 적지 않은 것은 비워 둔다", html.includes("영수증에는 2500으로 표시됨") && !html.includes("일치함을 확인"));
   check("[리포트] 전체 TC에서 절차와 기대 결과를 펼쳐 볼 수 있다", (html.match(/<details><summary>/g) ?? []).length === project.tcs.length && html.includes("<dt>기대 결과</dt><dd>2,000원이다"));
+  const to = html.match(/<a href="#([^"]+)">TC-001<\/a>/)?.[1];
+  check("[리포트] 실패한 TC를 누르면 그 결함으로 간다", !!to && html.includes(`<article id="${to}">`), to);
   // (리포트 점검 끝)
   // (사물함 점검 끝)
 }
