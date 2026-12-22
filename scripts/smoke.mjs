@@ -1008,6 +1008,7 @@ async function webtoon() {
   check("[웹툰] 대여 3일을 끝나기 직전, 직후, 보던 중으로 확인", want(2, "2일 23시간 59분").startsWith("볼 수 있고") && want(2, "3일 1분").startsWith("볼 수 없고") && want(2, "2분 기다림").includes("보던 것까지"), data(2));
   check("[웹툰] 이어보기를 강제 종료, 끝까지 본 뒤, 다른 기기로 확인", want(3, "강제로").includes("처음이 아니라") && want(3, "끝까지 간").includes("다음 것") && want(3, "처음 여는").includes("맨 처음"), data(3));
   check("[웹툰] 다음 회차로 넘어가기를 마지막 회차와 유료 회차로 확인", want(4, "마지막 회차").includes("마지막이라는") && want(4, "유료일 때").includes("돈이 빠지지"), `${data(4)} | ${project.analysis.questions.find((q) => q.reqRef === "REQ-004")?.question}`);
+  check("[웹툰] 성인 작품을 인증 전, 생일 전날과 당일, 주소로 바로 연 때로 확인", want(5, "성인 인증 전에").includes("보이지 않는다") && want(5, "하루 전").includes("볼 수 없다") && want(5, "로그아웃").includes("다른 사람이"), data(5));
   // (웹툰 점검 끝)
 }
 

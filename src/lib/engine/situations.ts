@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1517,6 +1517,20 @@ function goNext(text: string): Situations | undefined {
     { label: "마지막 것", value: `마지막 ${josa(what, "을", "를")} 끝까지 감`, applies: false, expected: "넘어가지 않고, 마지막이라는 것을 알 수 있다" },
     { label: "다음 것이 유료", value: `${josa(next, "이", "가")} 사지 않은 유료일 때 끝까지 감`, applies: false, expected: "묻지 않고 돈이 빠지지 않는다" },
     { label: "넘어가는 도중 나감", value: "넘어가기 직전에 뒤로 가기", applies: false, expected: `${josa(next, "으로", "로")} 넘어가지 않는다` },
+  ] };
+}
+
+/** "19세 이상 작품은 성인 인증을 해야 볼 수 있다": 나이는 작품의 등급이고, 갈리는 것은 인증 여부다 */
+function adultOnly(text: string): Situations | undefined {
+  const m = text.match(/(\d+)세\s*(?:이상|이용가)?\s*([가-힣]+)[은는]\s+(성인 인증|본인 인증|나이 확인|연령 확인)[을를]?\s*(?:해야|받아야|거쳐야|마쳐야|한 뒤|한 사람만)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, age, what, gate] = m;
+  return { axis: "경계값", note: `${gate}`, ask: `${gate} 결과가 ${age}세 미만이면`, points: [
+    { label: "인증 안 함", value: `${gate} 전`, applies: false, expected: `내용이 보이지 않고 ${gate} 화면으로 간다. 목록의 그림도 가려져 있다` },
+    { label: "생일 전날", value: `만 ${age}세가 되기 하루 전인 사람이 ${gate}`, applies: false, expected: "볼 수 없다" },
+    { label: "생일 당일", value: `오늘 만 ${age}세가 된 사람이 ${gate}`, applies: true, open: true, expected: `만 나이로 세는지, 그해 1월 1일부터 되는지 기록해 PM에게 확인한다` },
+    { label: "주소로 바로", value: `${gate} 전에 ${what} 주소를 바로 엶`, applies: false, expected: "내용이 보이지 않는다" },
+    { label: "로그아웃", value: `${gate}한 뒤 로그아웃하고 다시 엶`, applies: false, expected: "다른 사람이 같은 기기에서 볼 수 없다" },
   ] };
 }
 
