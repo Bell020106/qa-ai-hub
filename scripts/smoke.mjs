@@ -1085,6 +1085,7 @@ async function carPrice() {
   const fixed = (await c.act("design")).project.design.requirements.map((r) => r.description);
   check("[시세] 정책이 맞다고 답하면 요구사항의 숫자가 바뀌고, 기획서가 맞다고 답하면 그대로다", fixed.some((r) => r.startsWith("분당 60회를 초과하면 429를")) && fixed.includes("limit은 최대 50이며 넘으면 50으로 처리한다.") && fixed.includes("다른 사람의 관심 차량을 조회하면 404를 반환한다."), fixed.join(" | "));
   check("[시세] DELETE를 삭제, 나머지 유지, 없는 id, 두 번 삭제, 다른 사람의 것으로 확인한다", want("DELETE", "있는 id로").includes("2xx") && want("DELETE", "두 번 요청").includes("404를 응답") && want("DELETE", "다른 사용자").includes("지워지지 않고"), data("DELETE"));
+  check("[시세] '…요청으로 수행한다' 대신 '…요청한다'로 적는다", by("limit").every((x) => !x.steps.includes("요청으로 수행")) && by("limit").some((x) => x.steps.includes("limit 없이 요청한다")), by("limit").at(-1).steps);
   // (시세 점검 끝)
 }
 

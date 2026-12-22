@@ -3090,7 +3090,7 @@ function clampTo(text: string): Situations | undefined {
   if (!m || m[2] !== m[3]) return undefined;
   const [, name, n] = m;
   const max = Number(n.replace(/,/g, ""));
-  return { axis: "경계값", note: `${name} 최대 ${n}`, ask: `${josa(name, "이", "가")} 0이거나 음수이면`, points: [
+  return { axis: "경계값", note: `${name} 최대 ${n}`, ask: `${name}에 0이나 음수를 넣으면`, points: [
     { label: "최댓값", value: `${name}=${max}`, applies: true, expected: `오류 없이 ${n}까지 처리한다` },
     { label: "최댓값을 넘음", value: `${name}=${max + 1}`, applies: true, expected: `오류를 내지 않고 ${n}으로 처리한다` },
     { label: "아주 큰 값", value: `${name}=999999999999`, applies: true, expected: `서버 오류 없이 ${n}으로 처리한다` },
