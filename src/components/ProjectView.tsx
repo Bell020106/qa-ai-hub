@@ -14,6 +14,10 @@ const ENGINE: Record<string, string> = { claude: "Claude", demo: "데모 엔진 
 
 /** 화면이 보고 있는 문의표·설계·TC가 언제 만든 것인가. 다시 만들면 번호가 같아도 내용이 다르다. */
 const seenOf = ({ project: p }: View) => ({ analysis: p.analysis?.createdAt ?? "", design: p.design?.createdAt ?? "", tc: p.tcVersion ?? 0 });
+/** 단계마다 주소를 두어 뒤로 가기, 새로고침, 즐겨찾기가 보던 단계로 가게 한다 */
+const HASH = ["spec", "analysis", "design", "tc", "run", "defect"];
+const stepAt = () => HASH.indexOf(window.location.hash.slice(1).split("/")[0]);
+const LEAVE = "저장하지 않은 수정이 있습니다. 버리고 이동할까요?";
 const STALE = "다른 창에서 기획서나 TC를 다시 만들었습니다.";
 
 export default function ProjectView({ id }: { id: string }) {
@@ -106,6 +110,19 @@ export default function ProjectView({ id }: { id: string }) {
     }
   }, [id, load, show]);
 
+  // 뒤로 가기·앞으로 가기로 단계를 옮긴다
+  useEffect(() => {
+    if (tab === null) return;
+    const move = () => {
+      const i = stepAt();
+      if (i < 0 || i === tab) return;
+      if (unsaved.current && !confirm(LEAVE)) return window.history.pushState(null, "", `#${HASH[tab]}`);
+      setTab(i);
+    };
+    window.addEventListener("popstate", move);
+    return () => window.removeEventListener("popstate", move);
+  }, [tab]);
+
   // 창을 여러 개 띄워 두었을 때 어느 과제인지 구별되게 한다
   const heading = view?.project.name;
   useEffect(() => {
@@ -131,9 +148,14 @@ export default function ProjectView({ id }: { id: string }) {
   const nextTab = steps.findIndex((s) => !s.done);
   // 처음 열었을 때만 '다음 할 단계'로 이동하고, 이후에는 사용자가 고른 탭을 유지
   const current = tab ?? (nextTab === -1 ? 5 : Math.max(1, nextTab));
-  if (tab === null) queueMicrotask(() => setTab(window.location.hash === "#analysis" ? 1 : current));
+  if (tab === null) queueMicrotask(() => {
+    const asked = stepAt();
+    if (asked < 0) window.history.replaceState(null, "", `#${HASH[current]}`);
+    setTab(asked < 0 ? current : asked);
+  });
   const go = (i: number) => {
-    if (i !== current && unsaved.current && !confirm("저장하지 않은 수정이 있습니다. 버리고 이동할까요?")) return;
+    if (i !== current && unsaved.current && !confirm(LEAVE)) return;
+    if (i !== current) window.history.pushState(null, "", `#${HASH[i]}`);
     setTab(i);
   };
   const rename = async () => {

@@ -1810,6 +1810,36 @@ async function repairVisit() {
   } finally { await browser.close(); }
 }
 
+async function careHome() {
+  // ── 요양원 보호자 앱: 면회·이용료 규칙, 그리고 주소와 뒤로 가기로 오가기 ──
+  const p = await create({ name: "요양원 시험", domain: "custom", domainName: "요양원", platforms: ["iOS"], targetUrl: "", spec: "# 요양원 보호자 앱\n## 면회\n- 면회는 하루 전까지 예약해야 한다.\n- 한 번에 보호자 네 명까지 들어갈 수 있다.\n- 면회 시간은 30분이고 끝나기 5분 전에 알려 준다.\n- 열이 37.5도 이상이면 면회할 수 없다.\n- 같은 날 한 어르신에게 면회는 한 번만 잡을 수 있다.\n## 소식\n- 식사량은 끼니마다 전부, 절반, 거의 못 드심 가운데 하나로 적는다.\n- 어르신이 넘어지면 보호자에게 바로 전화한다.\n- 사진은 등록된 보호자만 볼 수 있다.\n- 하루 소식은 저녁 7시에 한 번에 보낸다.\n- 담당 요양보호사가 바뀌면 보호자에게 알린다.\n## 돈\n- 이용료는 매달 25일에 청구한다.\n- 외박한 날은 식비를 빼 준다.\n- 보호자가 여러 명이면 이용료를 나누어 낼 수 있다.\n## 보호자\n- 대표 보호자는 한 명이고 바꾸려면 지금 대표가 동의해야 한다.\n- 외출은 대표 보호자가 신청하고 시설이 승인해야 한다.\n- 돌아오기로 한 시간보다 30분 늦으면 보호자에게 전화한다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  // (요양원 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    const tab = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+    const on = (t) => tab.locator("[aria-current=step] .t", { hasText: t }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const step = (i) => tab.locator(".step").nth(i).click();
+    const at = () => new URL(tab.url()).hash;
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await on("④ 실행");
+    await step(1); await step(2);
+    await tab.goBack();
+    const back = await on("① 요구사항 분석");
+    await tab.goForward();
+    const forth = await on("② 테스트 설계");
+    await tab.reload();
+    const again = await on("② 테스트 설계");
+    check("[요양원] 뒤로·앞으로 가기와 새로고침이 보던 단계로 간다", back && forth && again && at() === "#design", `${back} ${forth} ${again} ${at()}`);
+    // (요양원 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -4137,7 +4167,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
