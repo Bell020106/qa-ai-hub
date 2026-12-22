@@ -1046,6 +1046,7 @@ async function camping() {
   const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  check("[캠핑] 글머리로 쓴 ㅇ을 문장에 남기지 않는다", reqs.includes("이용 당일에는 환불하지 않는다.") && !reqs.some((r) => /^ㅇ/.test(r)), reqs.join(" | "));
   // (캠핑 점검 끝)
 }
 

@@ -32,7 +32,7 @@ const EXCLUDED = /^(제외$|제외 ?(범위|사항|항목)|범위 ?(외|밖|제�
 const OPEN = /(^질문(?: ?사항)?(?=$|[\s/·,])|^미결|^미정|논의|확인 ?필요|결정 ?필요|오픈 이슈|open questions?|^TBD)/i;
 const UNDECIDED = /(미정|협의|논의 ?(중|필요|예정)|TBD|검토 ?(중|예정)|확인 ?필요)/i;
 
-const BULLET = /^(?:\(?\d+[.)]\s|[-*•·‧∙ㆍ◦○●■□◆◇▶▷▪※☐☑✓✔]\s|[①-⑳]|[가-하][.)]\s|\[[A-Za-z]+-?\d+\])\s*(.+)$/;
+const BULLET = /^(?:\(?\d+[.)]\s|[-*•·‧∙ㆍ◦○●■□◆◇▶▷▪※☐☑✓✔ㅇㅁo]\s|[①-⑳]|[가-하][.)]\s|\[[A-Za-z]+-?\d+\])\s*(.+)$/;
 const SENTENCE = /(다|요|함|됨|음|불가|가능|금지|필수|제공|노출|표시|이동|처리|제한|적용|확인)\.?$/;
 const LOOKS_LIKE_RULE = /(다\.?$|다\. |제공|노출|가능|불가|해야)/;
 
@@ -120,7 +120,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
   lines.forEach((raw, i) => {
     const l = raw.trim().replace(/^>\s?/, "").replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+(?=\S)/u, "");
     // 마크다운 제목, 또는 "■ 보상"처럼 기호로 시작하고 문장이 아닌 줄
-    const h = l.match(/^#+\s*(.+)$/) ?? l.match(/^[■□◆◇▶▣●]\s*(.{1,24}[^다.\s])$/);
+    const h = l.match(/^#+\s*(.+)$/) ?? l.match(/^[■□ㅁ◆◇▶▣●]\s*(.{1,24}[^다.\s])$/);
     if (h) {
       const title = plain(h[1]).replace(/^\d+(\.\d+)*[.)]?\s*/, "").trim();
       section = PROSE.test(title) ? "prose" : EXCLUDED.test(title) ? "excluded" : OPEN.test(title) && !/자주/.test(title) ? "open" : "rule";
