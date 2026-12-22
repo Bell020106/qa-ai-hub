@@ -1024,6 +1024,7 @@ async function reading() {
   check("[읽기] '결제할 때는', '쉬면', '아기는 무료다'를 막는 조건으로 읽지 않는다", more(4) === "49,999원x 50,000원o 50,001원o" && more(5) === "1주x 2주o 3주o" && more(6) === "11개월o 12개월o 13개월x" && !tcs2.some((t) => /^REQ-00[456]$/.test(t.reqId) && t.expected.includes("허용되지 않고")), [4,5,6].map(more).join(" / "));
   check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간o 8시간o 9시간x", [7,13,8].map(more).join(" / "));
   check("[읽기] '많아야 10장', '적어도 3명', '2매로 제한'을 읽는다", more(9) === "9장o 10장o 11장x" && more(10) === "2명x 3명o 4명o" && more(14) === "1매o 2매o 3매x", [9,10,14].map(more).join(" / "));
+  check("[읽기] '18도와 26도 사이일 때만'을 읽는다", more(11) === "17도x 18도o 19도o 25도o 26도o 27도x", [11].map(more).join(" / "));
   // (읽기 2차 끝)
 }
 
