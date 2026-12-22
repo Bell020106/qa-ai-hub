@@ -228,6 +228,13 @@ body:has(.drawer) .toast { bottom: 84px; }
 .action-row { display: grid; grid-template-columns: 132px 1fr 1fr auto; gap: 6px; margin-bottom: 6px; }
 .action-row input, .action-row select { padding: 5px 8px; font-size: 12.5px; }
 
+/* 휴대폰: 판정 버튼을 늘 손 닿는 곳에 크게 둔다 */
+@media (max-width: 760px) {
+  .verdict { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px; padding: 10px 18px; background: #fff; border-top: 1px solid var(--line); }
+  .verdict > .btn:not(.ghost) { flex: 1 1 0; min-height: 48px; justify-content: center; }
+  body:has(.verdict) .toast { bottom: 96px; }
+}
+
 /* 휴대폰에는 없는 단축키는 알리지 않는다 */
 @media (hover: none) and (pointer: coarse) { .keys { display: none; } }
 

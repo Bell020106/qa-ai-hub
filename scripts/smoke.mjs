@@ -1327,6 +1327,9 @@ async function kidsCafe() {
     await pass.waitFor();
     check("[키즈] 휴대폰에서는 Alt와 Ctrl+V 안내를 보이지 않는다", !(await pg.getByText("Alt+1·2·3으로도").isVisible()) && !(await pg.getByText("Ctrl+V로 붙여도").isVisible()), "감춤");
     const inside = async (el) => { const b = await el.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 780; };
+    await pg.locator("h3", { hasText: project.tcs[0].id }).evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 110));
+    const size = await pass.boundingBox();
+    check("[키즈] 휴대폰에서 TC를 읽는 동안에도 판정 버튼이 보이고 누르기 쉽다", (await inside(pass)) && (await inside(pg.getByRole("button", { name: "BLOCKED", exact: true }))) && size.height >= 48 && size.width >= 90, `${Math.round(size.width)}×${Math.round(size.height)}`);
     // (키즈 화면 끝)
   } finally { await browser.close(); }
 }
