@@ -2135,7 +2135,7 @@ function sendsProof(text: string): Situations | undefined {
 
 /** "비밀번호를 잊으면 휴대폰 인증으로 찾을 수 있다" */
 function forgotten(text: string): Situations | undefined {
-  const m = text.match(/(비밀번호|아이디|인증 번호|보관 번호|예약 번호|핀 번호)[을를]\s*(?:잊으면|잊었으면|잊어버리면|잃어버리면|모르면|잊은 경우)\s+([가-힣]+(?: [가-힣]+)?)(?:으로|로)\s*(?:다시\s*)?(찾|재설정|바꾸|새로 정|확인|변경)[가-힣]*\s*(?:수 있|한다|된다)/);
+  const m = text.match(/(비밀번호|아이디|인증 번호|보관 번호|예약 번호|핀 번호)[을를]\s*(?:잊으면|잊었으면|잊어버리면|잃어버리면|모르면|잊은 경우)\s+([가-힣]+?(?: [가-힣]+?)??)(?:으로|로)\s*(?:다시\s*)?(찾|재설정|바꾸|새로 정|확인|변경)[가-힣]*\s*(?:수 있|한다|된다)/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, by] = m;
   return { axis: "경계값", note: `${what} 잊음`, ask: `휴대폰 번호가 바뀌어 ${josa(by, "을", "를")} 할 수 없으면`, points: [

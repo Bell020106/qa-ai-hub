@@ -1050,6 +1050,7 @@ async function locker() {
     await browser.close();
   }
   // (리포트 점검 끝)
+  check("[사물함] 인증 방법의 이름이 잘리지 않는다", !/인증으(?!로)/.test(data(7)) && data(7).includes("등록한 사람이 휴대폰 인증 /"), data(7));
   // (사물함 점검 끝)
 }
 
