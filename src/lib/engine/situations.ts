@@ -3774,13 +3774,12 @@ function perGuardian(text: string): Situations | undefined {
 
 /** "12개월 미만 아기는 무료이다" */
 function babyFree(text: string): Situations | undefined {
-  const m = text.match(/(\d+)개월 (미만|이하)(?:의)? ([가-힣]+)[은는] (?:요금이 )?(?:무료|공짜)/);
+  const m = text.match(/(\d+)개월 미만(?:의)? ([가-힣]+)[은는] (?:요금이 )?(?:무료|공짜)/);
   if (!m) return undefined;
-  const [, n, how, who] = m;
-  const free = how === "이하";
-  return { axis: "경계값", note: `${n}개월 ${how} 무료`, ask: `나이를 무엇으로 확인하는지에 따라`, points: [
+  const [, n, who] = m;
+  return { axis: "경계값", note: `${n}개월 미만 무료`, ask: `나이를 무엇으로 확인하는지에 따라`, points: [
     { label: `${n}개월이 되기 하루 전`, value: `내일 ${n}개월이 되는 ${who}`, applies: true, expected: "무료이다" },
-    { label: `${n}개월이 되는 날`, value: `오늘 ${n}개월이 된 ${who}`, applies: free, expected: `${free ? "무료이다" : "요금을 받는다"}` },
+    { label: `${n}개월이 되는 날`, value: `오늘 ${n}개월이 된 ${who}`, applies: false, expected: "요금을 받는다" },
     { label: "예약한 뒤 자람", value: `예약할 때는 ${n}개월이 안 됐고, 오는 날 ${n}개월을 넘긴 ${who}`, applies: false, open: true, expected: "예약한 날과 오는 날 가운데 어느 쪽 나이로 세는지 기록해 PM에게 확인한다" },
     { label: "함께 온 사람", value: `${josa(who, "과", "와")} 함께 온 손위 형제`, applies: false, expected: "요금을 받는다" },
   ] };
