@@ -1037,6 +1037,12 @@ async function remit() {
     await page.getByText("기획서를 바꾸고 다시 분석했습니다").first().waitFor();
     const after = (await p.get()).project;
     check("[이력] 이전 기획서로 되돌린다. 저장 전에는 바뀌지 않는다", loaded.includes("200만") && untouched && after.spec === spec && after.specHistory.length === 3, `이력 ${after.specHistory.length}개`);
+    await open();
+    await page.getByRole("button", { name: "기획서 수정" }).click();
+    await page.getByRole("textbox", { name: "기획서", exact: true }).fill(`${spec.replace("3개월", "1년")}\n7. 보낸 뒤에는 취소할 수 없다.`);
+    const notice = await page.getByLabel("바뀌는 요구사항").innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    check("[이력] 저장하기 전에 바뀌는 요구사항을 미리 보여 준다", notice.includes("5개는 그대로") && notice.includes("2개는 새로") && notice.includes("1개는 사라") && notice.includes("+ 송금 내역은 최근 1년"), notice.split("\n")[0]);
     // (송금 화면 끝)
   } finally {
     await browser.close();

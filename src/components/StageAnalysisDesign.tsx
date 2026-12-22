@@ -24,6 +24,13 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
   const [back, setBack] = useState(0);
   const history = p.specHistory ?? [];
   const last = history[back] ?? history[0];
+  // 저장하면 무엇이 다시 만들어지는지 미리 알린다
+  const change = useMemo(() => {
+    if (!draft) return null;
+    const was = splitRequirements(p.spec);
+    const now = splitRequirements(draft.spec);
+    return { gone: was.filter((t) => !now.includes(t)), come: now.filter((t) => !was.includes(t)), kept: now.filter((t) => was.includes(t)).length };
+  }, [draft, p.spec]);
   const pre = { whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" } as const;
   const save = async () => {
     if (!draft || !(await act({ type: "reviseSpec", ...draft }, "기획서를 바꾸고 다시 분석했습니다"))) return;
@@ -44,6 +51,15 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
         ) : <button className="btn" onClick={() => setDraft({ spec: p.spec, policy: p.policy })}>기획서 수정</button>}
       </div>
       {draft && <div className="row"><FileLoad filled={false} onError={setFileErr} onText={(spec) => setDraft({ ...draft, spec })} /></div>}
+      {draft && dirty && change && (
+        <div className="callout small" role="status" aria-label="바뀌는 요구사항">
+          요구사항 {change.kept}개는 그대로, {change.come.length}개는 새로 생기거나 바뀌고, {change.gone.length}개는 사라지거나 바뀝니다.
+          {change.come.slice(0, 5).map((t, i) => <div key={`+${i}`}>+ {t}</div>)}
+          {change.come.length > 5 && <div className="muted">… 외 {change.come.length - 5}개</div>}
+          {change.gone.slice(0, 5).map((t, i) => <div key={`-${i}`} className="muted">− {t}</div>)}
+          {change.gone.length > 5 && <div className="muted">… 외 {change.gone.length - 5}개</div>}
+        </div>
+      )}
       {draft && fileErr && <div className="callout err small">{fileErr}</div>}
       <div className="grid2">
         {([["spec", "기획서"], ["policy", "도메인 마스터 정책"]] as const).map(([k, title]) => (
