@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3459,6 +3459,19 @@ function lockedAfter(text: string): Situations | undefined {
     { label: "마친 뒤", value: `${josa(what, "을", "를")} ${done} 뒤 다시 들어옴`, applies: false, expected: `내용은 볼 수 있어도 ${can} 수 없다` },
     { label: "뒤로 가기", value: `${josa(what, "을", "를")} ${done} 뒤 뒤로 가기를 눌러 다시 보냄`, applies: false, expected: "처음에 보낸 내용이 그대로 남는다" },
     { label: "두 기기", value: `두 기기에서 열어 두고 한쪽에서 ${josa(what, "을", "를")} ${done} 뒤 다른 쪽에서 보냄`, applies: false, expected: "처음에 보낸 내용이 그대로 남고, 두 번 세지 않는다" },
+  ] };
+}
+
+/** "주식 1주마다 1표를 준다" */
+function perShare(text: string): Situations | undefined {
+  const m = text.match(/(\d+)주(?:마다|당) (\d+)표/);
+  if (!m) return undefined;
+  const [per, vote] = [Number(m[1]), Number(m[2])];
+  return { axis: "경계값", note: `${per}주마다 ${vote}표`, ask: "의결권이 없는 주식(자기 주식, 우선주)을 가진 사람은", points: [
+    { label: `${per}주`, value: `${per}주를 가진 사람`, applies: true, expected: `${vote}표이다` },
+    { label: "많이 가짐", value: `${(per * 1234567).toLocaleString("ko-KR")}주를 가진 사람`, applies: true, expected: `${(vote * 1234567).toLocaleString("ko-KR")}표이다. 줄이거나 반올림하지 않는다` },
+    { label: "0주", value: "주식을 모두 판 사람", applies: false, expected: "표가 없다" },
+    { label: "합계", value: `${per * 3}주를 가진 사람과 ${per * 5}주를 가진 사람이 투표`, applies: true, expected: `모두 ${vote * 8}표로 센다. 사람 수로 세지 않는다` },
   ] };
 }
 
