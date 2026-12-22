@@ -23,6 +23,23 @@ export function carryAnswers(prev: Question[], next: Question[], parked: Questio
   return answered.filter((o) => !used.has(o));
 }
 
+/** QA가 직접 넣은 문의, 바꾼 우선순위, 묻지 않기로 한 것을 다시 분석한 문의표로 옮긴다 */
+export function carryChoices(prev: Question[], next: Question[], texts: string[]) {
+  const key = (q: Question) => `${plain(q.question)}\n${plain(q.basis ?? "")}`;
+  for (const old of prev) {
+    if (old.manual) {
+      const at = texts.findIndex((t) => plain(t) === plain(old.basis ?? ""));
+      const id = `Q-${String(Math.max(0, ...next.map((q) => Number(q.id.replace(/\D/g, "")) || 0)) + 1).padStart(2, "0")}`;
+      next.push({ ...old, id, reqRef: at < 0 ? undefined : `REQ-${String(at + 1).padStart(3, "0")}` });
+      continue;
+    }
+    const same = (old.picked || old.status === "dropped") && next.find((q) => key(q) === key(old));
+    if (!same) continue;
+    if (old.picked) same.priority = same.picked = old.picked;
+    if (old.status === "dropped" && !same.answer) same.status = "dropped";
+  }
+}
+
 /** "최대 5개" → "최대 6개"처럼 숫자만 바뀐, 아직 답이 없는 문의 */
 export function sameButNumbers(old: Question, list: Question[]) {
   const bare = (s: string) => s.replace(/\d[\d,.]*/g, "#");

@@ -474,7 +474,8 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       } else if (!toSpec || toPolicy) target.expected = answer; // 어느 쪽인지 알 수 없는 답은 그대로 남긴다
       continue;
     }
-    const r = reqs.find((x) => x.id === q.reqRef);
+    // QA가 직접 물은 것은 원래 문장을 바꾸는 답이 아니라 새로 정해진 규칙이다
+    const r = q.manual ? undefined : reqs.find((x) => x.id === q.reqRef);
     if (r) {
       const fixed = q.category === "경계값" ? revalued(r.description, answer) : undefined;
       if (fixed) {
@@ -490,9 +491,9 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
         r.expected = answer;
         if (r.scope === "보류") r.scope = "진행";
       }
-    } else if (answer.length >= 8) {
+    } else if (answer.length >= 8 || q.manual) {
       const bounds = extractBounds(answer);
-      reqs.push({ id: `REQ-${String(reqs.length + 1).padStart(3, "0")}`, title: titleOf(q.question.replace(/\?.*$/, "")), description: answer, scope: "진행", conditions: bounds.length ? bounds.map((b) => b.text) : [`PM 답변 ${q.id}`], expected: answer, risk: riskOf(`${q.question} ${answer}`, dom) });
+      reqs.push({ id: `REQ-${String(reqs.length + 1).padStart(3, "0")}`, title: titleOf(q.question.replace(/\?.*$/, "")), description: answer.length < 8 ? `${q.question.replace(/\?+\s*$/, "")}: ${answer}` : answer, scope: "진행", conditions: bounds.length ? bounds.map((b) => b.text) : [`PM 답변 ${q.id}`], expected: answer, risk: riskOf(`${q.question} ${answer}`, dom) });
     }
   }
 

@@ -2,7 +2,7 @@ import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
-import { carryAnswers, carryTcs, stashTcs } from "./carry";
+import { carryAnswers, carryChoices, carryTcs, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
@@ -55,7 +55,9 @@ export async function analyze(id: string) {
   return updateProject(id, (x) => {
     stampBasis(x.analysis?.questions ?? [], x.spec);
     stampBasis(a.questions, x.spec);
-    const parkedAnswers = carryAnswers(x.analysis?.questions ?? [], a.questions, x.analysis?.parkedAnswers);
+    const before = x.analysis?.questions ?? [];
+    const parkedAnswers = carryAnswers(before.filter((q) => !q.manual), a.questions, x.analysis?.parkedAnswers);
+    carryChoices(before, a.questions, splitRequirements(x.spec));
     x.analysis = { ...a, parkedAnswers, createdAt: now() };
     stashTcs(x);
     // 앞 단계가 바뀌면 뒤 단계 산출물은 무효

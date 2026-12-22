@@ -1011,6 +1011,36 @@ async function weather() {
   check("[날씨] 특보를 발효 전, 발효, 보는 중, 해제로 확인", want(6, "없는 상태").includes("빈 자리도") && want(6, "켜 둔 채").includes("표시된다") && want(6, "특보 해제").includes("사라지고") && asked(6).includes("두 가지"), `${data(6)} | ${asked(6)}`);
   check("[날씨] 위젯은 앱을 열지 않은 때와 기기를 다시 켠 뒤로 확인", want(7, "열지 않은 채 값이").includes("바뀐 값") && want(7, "껐다 켬").includes("비지 않고"), data(7));
   check("[날씨] 개수 제한에 이어 적은 순서 바꾸기도 확인", of(8).some((t) => t.expected.includes("순서를 바꾼다") && t.type === "기능") && of(8).some((t) => t.testData === "11곳"), of(8).map((t) => t.expected.slice(0, 24)).join(" / "));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(1).click();
+    await page.getByRole("button", { name: "문의 추가" }).click();
+    await page.getByLabel("물어볼 내용").fill("관심 지역이 하나도 없으면 무엇을 보여 주나요?");
+    await page.getByLabel("관련 요구사항").selectOption("REQ-008");
+    await page.getByRole("button", { name: "추가", exact: true }).click();
+    await page.getByText("문의를 추가했습니다").first().waitFor();
+    const [first] = (await p.get()).project.analysis.questions;
+    await page.getByLabel(`${first.id} 우선순위`).selectOption("P2");
+    await page.getByText("우선순위를 바꿨습니다").first().waitFor();
+    await page.locator("tr", { has: page.getByLabel(`${first.id} 우선순위`) }).getByRole("button", { name: "묻지 않기" }).click();
+    await page.getByText("묻지 않음").first().waitFor();
+    // 기획서 앞에 한 줄이 늘어 번호가 밀려도 이어진다
+    await p.act("reviseSpec", { spec: project.spec.replace("# 날씨\n1.", "# 날씨\n0. 앱을 열면 오늘 날씨가 먼저 나온다.\n1."), policy: "" });
+    const qs = (await p.get()).project.analysis.questions;
+    const mine = qs.find((q) => q.manual);
+    const old = qs.find((q) => q.question === first.question);
+    check("[문의] 직접 넣은 문의와 바꾼 우선순위, 묻지 않기가 다시 분석해도 남는다", mine?.reqRef === "REQ-009" && mine.basis.includes("관심 지역") && old.priority === "P2" && old.status === "dropped", `${mine?.id} ${mine?.reqRef} / ${old?.id} ${old?.priority} ${old?.status}`);
+    await p.act("answerQuestion", { qid: mine.id, answer: "지역을 추가하라는 안내와 버튼을 보여 준다" });
+    await p.act("design", {});
+    const reqs = (await p.get()).project.design.requirements;
+    check("[문의] 직접 넣은 문의의 답은 원래 문장을 바꾸지 않고 새 요구사항이 된다", reqs.some((r) => r.description.includes("지역을 추가하라는")) && reqs.find((r) => r.id === "REQ-009").expected.includes("10곳"), reqs.at(-1).description);
+    // (날씨 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (날씨 점검 끝)
 }
 

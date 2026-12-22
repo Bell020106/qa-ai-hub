@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { splitRequirements } from "@/lib/engine/rules";
 import { readTable } from "@/lib/readFile";
 import FileLoad from "./FileLoad";
 import DomainFields from "./DomainFields";
@@ -166,11 +167,12 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
           <CopyQuestions name={p.name} questions={a.questions.filter((q) => q.status === "open")} />
           <AnswerImport questions={a.questions} act={act} />
         </div>
+        <NewQuestion spec={p.spec} act={act} busy={busy} />
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
         <div className="table-wrap">
           <table>
             <thead><tr><th>ID</th><th>우선</th><th>분류</th><th>REQ</th><th style={{ width: "34%" }}>문의</th><th>근거</th><th style={{ width: "22%" }}>PM 답변</th></tr></thead>
-            <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
+            <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && x.status === "open" && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
           </table>
         </div>
       </div>
@@ -191,6 +193,23 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** 기획서를 읽다 QA가 떠올린 질문을 문의표에 더한다 */
+function NewQuestion({ spec, act, busy }: { spec: string; act: StageProps["act"]; busy: string | null }) {
+  const blank = { question: "", priority: "P1", reqRef: "" };
+  const [f, setF] = useState<typeof blank | null>(null);
+  const reqs = useMemo(() => splitRequirements(spec), [spec]);
+  if (!f) return <div className="row mb"><button className="btn sm" onClick={() => setF(blank)}>+ 문의 추가</button><span className="small muted">기획서를 읽다 떠오른 질문을 더하세요. 다시 분석해도 남습니다.</span></div>;
+  return (
+    <form className="row mb" onSubmit={async (e) => { e.preventDefault(); if (await act({ type: "addQuestion", patch: f }, "문의를 추가했습니다")) setF(null); }}>
+      <input className="grow" autoFocus aria-label="물어볼 내용" placeholder="예: 알림은 하루에 몇 번까지 보내나요?" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} />
+      <select style={{ width: 70 }} aria-label="새 문의 우선순위" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{["P0", "P1", "P2"].map((x) => <option key={x}>{x}</option>)}</select>
+      <select style={{ width: 240 }} aria-label="관련 요구사항" value={f.reqRef} onChange={(e) => setF({ ...f, reqRef: e.target.value })}><option value="">관련 요구사항 없음</option>{reqs.map((t, i) => <option key={i} value={`REQ-${String(i + 1).padStart(3, "0")}`}>{`REQ-${String(i + 1).padStart(3, "0")} ${t.slice(0, 40)}`}</option>)}</select>
+      <button className="btn sm primary" disabled={!!busy || f.question.trim().length < 5}>추가</button>
+      <button type="button" className="btn sm" onClick={() => (!f.question.trim() || confirm("적던 문의를 버릴까요?")) && setF(null)}>취소</button>
+    </form>
   );
 }
 
@@ -253,10 +272,18 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
   const gap = answerGap(q.question, q.answer);
   const save = () => commit((_, was) => act({ type: "answerQuestion", qid: q.id, answer: v, was }, "답변 저장"));
   useEffect(() => { onDirty(q.id, dirty); return () => onDirty(q.id, false); }, [q.id, dirty, onDirty]);
+  if (q.status === "dropped")
+    return (
+      <tr style={{ opacity: 0.6 }}>
+        <td className="nowrap">{q.id}</td><td>{q.priority}</td><td className="nowrap small">{q.category}</td><td className="nowrap small">{q.reqRef ?? "-"}</td>
+        <td colSpan={2}><s>{q.question}</s></td>
+        <td><div className="row"><Badge>묻지 않음</Badge><button className="btn sm" onClick={() => act({ type: "updateQuestion", qid: q.id, patch: { dropped: false } }, `${q.id}를 다시 묻습니다`)}>다시 묻기</button></div></td>
+      </tr>
+    );
   return (
     <tr>
       <td className="nowrap">{q.id}</td>
-      <td><Badge k={q.priority}>{q.priority}</Badge></td>
+      <td><select style={{ width: 70 }} aria-label={`${q.id} 우선순위`} value={q.priority} onChange={(e) => act({ type: "updateQuestion", qid: q.id, patch: { priority: e.target.value } }, `${q.id}의 우선순위를 바꿨습니다`)}>{["P0", "P1", "P2"].map((x) => <option key={x}>{x}</option>)}</select></td>
       <td className="nowrap small">{q.category}</td>
       <td className="nowrap small">{q.reqRef ?? "-"}</td>
       <td><b>{q.question}</b>{q.basis && <div className="small muted">기획서: {q.basis}</div>}</td>
@@ -267,6 +294,7 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
           {q.status === "answered" ? <Badge k="ok">답변 완료</Badge> : gap ? <Badge k="P1">다시 확인</Badge> : <Badge>미답변</Badge>}
           {gap && !dirty && <span className="small muted">설계에 넣지 않습니다: {gap}</span>}
           <span className="grow" />
+          {!dirty && !q.answer && <button className="btn sm ghost" title={q.manual ? "직접 넣은 문의를 지웁니다" : "이미 알고 있거나 물을 필요가 없는 문의를 뺍니다. 다시 분석해도 빠진 채로 있습니다"} onClick={() => act({ type: "updateQuestion", qid: q.id, patch: { dropped: true } }, q.manual ? "문의를 지웠습니다" : `${q.id}는 묻지 않습니다`)}>{q.manual ? "지우기" : "묻지 않기"}</button>}
           {dirty && <button className="btn sm primary" onClick={save}>저장</button>}
         </div>
         {q.answer && !dirty && twins.length > 0 && <button className="btn sm" style={{ marginTop: 4 }} title={twins.map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")} onClick={() => confirm(`문장이 같은 미답변 문의 ${twins.length}건에도 이 답변을 넣을까요?\n\n${twins.slice(0, 8).map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")}${twins.length > 8 ? `\n외 ${twins.length - 8}건` : ""}`) && act({ type: "answerQuestions", answers: twins.map((x) => ({ qid: x.id, answer: q.answer })) }, `답변 ${twins.length}건을 반영했습니다`)}>같은 문의 {twins.length}건에도 적용</button>}

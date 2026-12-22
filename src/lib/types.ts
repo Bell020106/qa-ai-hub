@@ -25,7 +25,11 @@ export interface Question {
   answeredAt?: string;
   /** 이 문의가 나온 요구사항 문장. 기획서가 바뀌어도 답변을 이어받을 수 있는지 판단한다. */
   basis?: string;
-  status: "open" | "answered";
+  /** AI가 아니라 QA가 직접 넣은 문의. 다시 분석해도 남는다 */
+  manual?: boolean;
+  /** QA가 바꾼 우선순위. 다시 분석해도 이어진다 */
+  picked?: Priority;
+  status: "open" | "answered" | "dropped";
 }
 
 export interface Analysis {

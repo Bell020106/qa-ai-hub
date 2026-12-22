@@ -2,6 +2,7 @@ import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
 import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
+import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
 import { analyze, applyDecisions, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
@@ -125,7 +126,7 @@ function guard(now: object, was: Record<string, unknown> | undefined, patch: Rec
   throw new HttpError(409, `다른 창에서 먼저 바꾼 칸이 있습니다: ${hit.map((k) => FIELD_NAME[k]).join(", ")}.${value} 그래도 바꾸려면 한 번 더 저장하세요.`, "conflict");
 }
 
-const BY_ANALYSIS = ["reviseSpec", "answerQuestion", "answerQuestions"];
+const BY_ANALYSIS = ["reviseSpec", "addQuestion", "updateQuestion", "answerQuestion", "answerQuestions"];
 const BY_TC = ["decideReq", "updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
 
 /** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
@@ -167,6 +168,34 @@ export async function POST(req: Request, { params }: Ctx) {
           const used = parked?.findIndex((x) => x.question === b.from && x.answer === q.answer) ?? -1;
           if (used >= 0) parked!.splice(used, 1);
         }, `PM 답변 기록 (${b.qid})`));
+
+      // QA가 떠올린 질문을 문의표에 더한다
+      case "addQuestion":
+        return view(updateProject(id, (p) => {
+          if (!p.analysis) throw new HttpError(400, "요구사항 분석을 먼저 실행하세요.");
+          const question = String(b.patch?.question ?? "").trim();
+          const priority = (["P0", "P1", "P2"] as const).find((x) => x === b.patch?.priority) ?? "P1";
+          if (question.length < 5) throw new HttpError(400, "물어볼 내용을 적어 주세요.");
+          const list = p.analysis.questions;
+          const n = Math.max(0, ...list.map((q) => Number(q.id.replace(/\D/g, "")) || 0)) + 1;
+          const basis = splitRequirements(p.spec)[Number(String(b.patch?.reqRef ?? "").replace(/\D/g, "")) - 1];
+          list.push({ id: `Q-${String(n).padStart(2, "0")}`, priority, category: "정의 누락", reqRef: basis ? String(b.patch!.reqRef) : undefined, basis: basis ?? "", question, reason: "QA가 직접 추가", manual: true, status: "open" });
+        }, "① QA가 문의 추가"));
+
+      // 우선순위를 바꾸거나, 물을 필요가 없는 문의를 뺀다
+      case "updateQuestion":
+        return view(updateProject(id, (p) => {
+          const list = p.analysis?.questions ?? [];
+          const q = list.find((x) => x.id === b.qid);
+          if (!q) throw new HttpError(404, "문의를 찾을 수 없습니다.");
+          const priority = (["P0", "P1", "P2"] as const).find((x) => x === b.patch?.priority);
+          if (priority) q.priority = q.picked = priority;
+          if (b.patch?.dropped === true) {
+            if (q.manual) list.splice(list.indexOf(q), 1);
+            else q.status = "dropped";
+          }
+          if (b.patch?.dropped === false) q.status = answerStatus(q.question, q.answer);
+        }, `① ${b.qid} ${b.patch?.priority ? `우선순위 ${b.patch.priority}` : b.patch?.dropped ? "묻지 않음" : "다시 묻기"}`));
 
       // PM이 채워 보낸 문의표를 한 번에 반영한다
       case "answerQuestions":
