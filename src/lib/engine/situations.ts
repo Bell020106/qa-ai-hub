@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2523,6 +2523,22 @@ function changedRoute(text: string): Situations | undefined {
     { label: "다른 것", value: `${how}하지 않는 다른 ${what}`, applies: false, expected: "안내가 나오지 않는다" },
     { label: "영향", value: `${josa(how, "으로", "로")} 들르지 않거나 늦어지는 곳을 보는 사람`, applies: true, expected: "지금 기다리는 곳에 오는지, 얼마나 늦는지 알 수 있다" },
     { label: "끝남", value: `${josa(how, "이", "가")} 끝남`, applies: false, expected: "안내가 사라지고 평소대로 보인다" },
+  ] };
+}
+
+/** "기념일을 등록하면 7일 전에 알려 준다" */
+function noticeAhead(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]*(?:일|날))[을를]\s*(?:등록|저장|추가|입력)하면\s+(\d+)일\s*전에\s*(?:알려|알린|알림|안내)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  const n = Number(m[2]);
+  if (n < 2) return undefined;
+  return { axis: "경계값", note: `${what} ${n}일 전`, ask: `${what}까지 ${n}일이 남지 않은 때 등록하면`, points: [
+    { label: `${n + 1}일 전`, value: `${what} ${n + 1}일 전`, applies: false, expected: "아직 알리지 않는다" },
+    { label: `${n}일 전`, value: `${what} ${n}일 전`, applies: true, expected: "한 번만 알린다. 어느 날인지 알 수 있다" },
+    { label: "이미 가까움", value: `${n - 1}일 뒤인 ${josa(what, "을", "를")} 오늘 등록`, applies: true, open: true, expected: "바로 알리는지, 알리지 않는지 기록해 PM에게 확인한다" },
+    { label: "다음 해", value: `지난 ${josa(what, "을", "를")} 그대로 두고 한 해가 지남`, applies: true, open: true, expected: "다음 해에도 알리는지 기록해 PM에게 확인한다" },
+    { label: "바꾸거나 지움", value: `알림이 오기 전에 ${josa(what, "을", "를")} 지움`, applies: false, expected: "지운 날에 대한 알림이 오지 않는다" },
   ] };
 }
 
