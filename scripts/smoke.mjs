@@ -2105,6 +2105,7 @@ async function karaoke() {
   check("[노래방] 첫 글자 찾기를 초성, 영어 대소문자, 없는 글자로 확인한다", want("첫 글자만", "사").includes("시작하는") && data("첫 글자만").includes("ㅅㄹ") && data("첫 글자만").includes("Love Song") && asked("첫 글자만").includes("무엇부터"), `${data("첫 글자만")} | ${asked("첫 글자만")}`);
   check("[노래방] 본인만 듣는 녹음을 다른 계정, 로그아웃, 같은 기기의 다음 사람으로 확인한다", want("본인만", "만든 계정").includes("들을 수 있다") && want("본인만", "다른 계정으로 로그인해").includes("들을 수 없고") && want("본인만", "바꿔 로그인").includes("남지 않는다") && asked("본인만").includes("보내면"), `${data("본인만")} | ${asked("본인만")}`);
   check("[노래방] 공유 링크를 지운 뒤, 주소를 고친 때, 두 번 공유한 때로 확인한다", want("공유하면", "지운 뒤").includes("열리지 않고") && want("공유하면", "끝 글자").includes("다른 사람의") && asked("공유하면").includes("다시 막을"), `${data("공유하면")} | ${asked("공유하면")}`);
+  check("[노래방] 직원 부르기를 여러 번 누른 때, 오지 않은 때, 취소한 때로 확인한다", want("고장 나면", "5번").includes("한 번만") && want("고장 나면", "오지 않음").includes("PM에게") && want("고장 나면", "취소").includes("직원에게도") && asked("고장 나면").includes("없는 시간"), `${data("고장 나면")} | ${asked("고장 나면")}`);
   // (노래방 점검 끝)
   const first = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
