@@ -1008,6 +1008,7 @@ async function cafe() {
   check("[카페] 정책이 맞다고 답하면 값만 바뀌고 경계값은 남는다", project.design.requirements[0].description === "쿠폰은 발급일로부터 60일 동안 쓸 수 있다." && data(1) === "59일 / 60일 / 61일", data(1));
   check("[카페] 1년 동안 30잔은 기간과 수를 함께 확인", want(2, "안에 29잔").includes("일어나지 않는다") && want(2, "오래된 1잔").includes("세지 않아") && !data(2).includes("하루 전") && !asked(2).includes("29잔"), data(2));
   check("[카페] 스탬프를 넘겨 모으면 남은 것이 사라지지 않는다", want(3, "9개에서 한 번에 2개").includes("남은 1개가") && want(3, "스탬프 20개").includes("두 번"), data(3));
+  check("[카페] 생일 7일 전 발급을 하루 앞뒤와 날짜 변경으로 확인", data(4).includes("8일, 7일, 6일") && data(4).includes("변경한 대상"), data(4));
   // (카페 점검 끝)
 }
 

@@ -366,7 +366,7 @@ function measureOf(text: string): { name: string; data: string; step: string; ex
 }
 /** "결제일 3일 전에 알림을 보낸다": 정해진 시점에 보내는 것 */
 function aheadOf(text: string) {
-  const m = !extractBounds(text).length && text.match(/(\d+)\s*(개월|주|일|시간|분)\s*전에\s[^.]*(보내|보낸|발송|알림|안내|전송)/);
+  const m = !extractBounds(text).length && text.match(/(\d+)\s*(개월|주|일|시간|분)\s*전에\s[^.]*(보내|보낸|발송|알림|안내|전송|발급|지급)/);
   return m ? { n: Number(m[1]), unit: m[2] } : undefined;
 }
 /** "대기 → 배차 → 탑승 → 완료 순서로 바뀐다"의 단계들 */
