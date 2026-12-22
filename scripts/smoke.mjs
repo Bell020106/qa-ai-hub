@@ -1504,6 +1504,7 @@ async function store() {
   check("[편의점] 새 상품 등록을 이미 있는 바코드와 동시에 등록한 때로 확인한다", want("등록되지 않은", "이미 등록된").includes("새로 등록되지 않고") && want("등록되지 않은", "동시에").includes("하나만") && asked("등록되지 않은").includes("누구인지"), `${data("등록되지 않은")} | ${asked("등록되지 않은")}`);
   check("[편의점] 유통기한을 1분 남은 때와 1분 지난 때, 손으로 번호를 넣은 때로 확인한다", want("지난 상품은", "1분 남은").startsWith("팔 수 있다") && want("지난 상품은", "1분 지난").startsWith("팔 수 없다") && want("지난 상품은", "손으로").startsWith("팔 수 없다") && asked("지난 상품은").includes("마치기 전에"), `${data("지난 상품은")} | ${asked("지난 상품은")}`);
   check("[편의점] '2시간 남은 도시락 30% 할인'을 3,500원과 2시간 1분으로 확인한다", want("도시락은", "꼭 2시간").includes("3,500원이다") && want("도시락은", "2시간 1분").includes("5,000원이다") && asked("도시락은").includes("모두 할인하는지"), `${data("도시락은")} | ${asked("도시락은")}`);
+  check("[편의점] 폐기 이유를 비운 때와 저장한 뒤 지운 때로 확인한다", want("폐기한", "비워 둠").includes("저장되지 않는다") && want("폐기한", "지움").includes("지운 채로") && asked("폐기한").includes("고를 수 있는 것"), `${data("폐기한")} | ${asked("폐기한")}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });
