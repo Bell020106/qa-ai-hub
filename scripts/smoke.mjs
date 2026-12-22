@@ -1011,6 +1011,28 @@ async function calendar() {
   check("[캘린더] ㄹ 받침 뒤에는 '로'를 붙인다", data(1).includes("거절로 답함") && !project.tcs.some((t) => /[절날칠글]으로/.test(t.testData + t.expected)), data(1));
   check("[캘린더] 끌어 옮기기를 제자리, 밖, 다음 달로도 확인", want(7, "다른 날로 끌어").includes("놓은 곳") && want(7, "옮길 수 없는").includes("일정이 사라지지") && want(7, "다음 달").includes("PM에게"), data(7));
   check("[캘린더] 음력을 해마다 다른 양력 날짜와 윤달로 확인", want(8, "8월 15일").includes("10월 6일") && want(8, "윤달").includes("윤달이 없는") && asked(8).includes("윤달"), `${data(8)} | ${asked(8)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    await page.getByRole("button", { name: /수동 실행$/ }).click();
+    await page.getByLabel("확인한 기기·버전").fill("Galaxy S25, Android 16, 앱 2.3.1");
+    await page.getByLabel(/^실제 결과/).fill("겹친 일정이 가려진다");
+    await page.getByRole("button", { name: "FAIL", exact: true }).click();
+    await page.getByText("FAIL 기록").first().waitFor();
+    const kept = await page.getByLabel("확인한 기기·버전").inputValue();
+    // (캘린더 화면 끝)
+    await page.getByRole("button", { name: "수동 실행 마무리" }).click();
+    await page.getByText("수동 실행을 마무리했습니다").first().waitFor();
+    const end = (await p.get()).project;
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${end.runs[0].id}`)).text();
+    check("[수동 증적] 확인한 기기가 다음 TC에 이어지고 결함과 리포트에 들어간다", kept.startsWith("Galaxy S25") && end.defects[0].environment.includes("Galaxy S25") && html.includes("확인한 기기 Galaxy S25"), end.defects[0].environment);
+    // (캘린더 마무리 끝)
+  } finally {
+    await browser.close();
+  }
   // (캘린더 점검 끝)
 }
 

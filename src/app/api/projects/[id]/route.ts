@@ -64,6 +64,7 @@ type Body = {
   path?: string;
   status?: RunStatus;
   message?: string;
+  device?: string;
 };
 
 const TC_EDITABLE: (keyof TestCase)[] = ["depth1", "depth2", "depth3", "type", "priority", "risk", "precondition", "testData", "steps", "expected", "note", "platform", "reqId"];
@@ -348,7 +349,8 @@ export async function POST(req: Request, { params }: Ctx) {
           if (!b.status || !["PASS", "FAIL", "BLOCKED"].includes(b.status)) throw new HttpError(400, "결과를 PASS, FAIL, BLOCKED 중에서 고르세요.");
           const message = b.message?.trim() ?? "";
           if (b.status !== "PASS" && !message) throw new HttpError(400, "FAIL·BLOCKED는 실제로 본 결과를 적어 주세요.");
-          const result: RunResult = { tcId, status: b.status, message: message || "QA가 기대 결과와 일치함을 확인", logs: [], durationMs: 0, mode: "manual", verdict: b.status === "FAIL" ? "confirmed" : undefined };
+          const device = b.device?.trim().slice(0, 100) || undefined;
+          const result: RunResult = { tcId, status: b.status, device, message: message || "QA가 기대 결과와 일치함을 확인", logs: [], durationMs: 0, mode: "manual", verdict: b.status === "FAIL" ? "confirmed" : undefined };
           // 같은 TC를 두 사람이 기록하면, 나중 PASS가 먼저 적은 FAIL을 말없이 지우지 않게 한다
           const old = run.results.find((r) => r.tcId === tcId);
           if (b.was && old && (old.status !== b.was.status || old.message !== b.was.message) && (old.status !== b.status || (b.status !== "PASS" && old.message !== message))) throw new HttpError(409, `다른 창에서 먼저 ${old.status}로 기록했습니다${old.status === "PASS" ? "" : `: ${old.message.slice(0, 80)}`}. 그래도 바꾸려면 한 번 더 누르세요.`, "conflict");

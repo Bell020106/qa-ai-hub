@@ -182,6 +182,8 @@ export interface RunResult {
   mode: "actions" | "agent" | "manual" | "none";
   /** QA 판정. AI 결과는 사람이 확정한다. */
   verdict?: "confirmed" | "false-fail" | "reclassified-pass" | "reclassified-fail";
+  /** 직접 확인한 기기와 버전 (수동 실행) */
+  device?: string;
 }
 
 export interface Run {

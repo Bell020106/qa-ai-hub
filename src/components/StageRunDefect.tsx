@@ -134,7 +134,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
               <b>지난 결과와 비교</b> · 새로 실패 {diff.broken.length ? <b>{diff.broken.join(", ")}</b> : "없음"} · 고쳐짐 {diff.fixed.join(", ") || "없음"} · 계속 실패 {diff.still.join(", ") || "없음"}
             </div>
           )}
-          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} /> : (
+          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} projectId={p.id} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
             <div className="col" style={{ gap: 8 }}>
             {failed.length > 0 && failed.length < run.tcIds.length && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={bad} onChange={(e) => setBad(e.target.checked)} /> 실패·BLOCKED {failed.length}건만 보기</label>}
@@ -170,7 +170,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
 }
 
 /** 수동 실행: TC를 하나씩 보며 결과를 기록한다 */
-function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void }) {
+function ManualRun({ run, projectId, tcs, act, notes, setNote }: { run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void }) {
   const tcOf = (id: string) => tcs.find((t) => t.id === id);
   // 기기를 번갈아 들지 않도록 플랫폼별로 묶고, 하나만 골라 볼 수 있게 한다
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
@@ -191,13 +191,24 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
   const doneIds = run.results.map((r) => r.tcId);
   const left = run.tcIds.length - run.results.length;
 
+  // 기기는 플랫폼마다 다르고 이 PC에서 확인하는 사람의 것이라, 다음 실행에도 쓰게 이 PC에 저장한다
+  const deviceKey = `qa-hub:device:${projectId}`;
+  const [devices, setDevices] = useState<Record<string, string>>({});
+  useEffect(() => { try { setDevices(JSON.parse(localStorage.getItem(deviceKey) ?? "{}")); } catch {} }, [deviceKey]);
+  const device = devices[tc?.platform ?? ""] ?? "";
+  const setDevice = (x: string) => {
+    const next = { ...devices, [tc?.platform ?? ""]: x };
+    setDevices(next);
+    try { localStorage.setItem(deviceKey, JSON.stringify(next)); } catch {}
+  };
+
   async function record(status: RunStatus) {
     if (status !== "PASS" && !note.trim()) { setNeed(cur); box.current?.focus(); return; }
     setNeed(null);
     if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
     // 앞서 적힌 실패 내용이 PASS의 설명으로 남지 않게, PASS에는 새로 적은 것만 보낸다
     const message = status === "PASS" ? notes[cur] ?? "" : note;
-    if (!(await act({ type: "recordManual", runId: run.id, tcId: cur, status, message, was: { status: prev?.status, message: prev?.message } }, `${cur} ${status} 기록`))) return;
+    if (!(await act({ type: "recordManual", runId: run.id, tcId: cur, status, message, device, was: { status: prev?.status, message: prev?.message } }, `${cur} ${status} 기록`))) return;
     mine.current.add(cur);
     setNote(cur, undefined);
     const done = [...doneIds, cur];
@@ -239,6 +250,9 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
             <div><b className="small">테스트 데이터</b><div>{tc.testData || "-"}</div></div>
             <div><b className="small">절차</b><div style={{ whiteSpace: "pre-wrap" }}>{tc.steps}</div></div>
             <div className="callout"><b className="small">기대 결과</b><div>{tc.expected}</div></div>
+            <label className="field">확인한 기기·버전 <span className="hint">{tc.platform} TC에 이어서 쓰고, 결함의 “환경”과 리포트에 들어갑니다.</span>
+              <input value={device} maxLength={100} placeholder={tc.platform === "Web" ? "예: Windows 11, Chrome 143" : tc.platform === "API" ? "예: 스테이징 서버 2.3.1" : tc.platform === "iOS" ? "예: iPhone 16, iOS 26, 앱 2.3.1" : tc.platform === "Android" ? "예: Galaxy S25, Android 16, 앱 2.3.1" : "예: 모델 이름, 버전 2.3.1"} onChange={(e) => setDevice(e.target.value)} />
+            </label>
             <label className="field">실제 결과 <span className="hint">FAIL·BLOCKED는 필수. 결함 리포트의 “실제 결과”가 됩니다.</span>
               <textarea ref={box} rows={3} value={note} aria-invalid={need === cur && !note.trim()} onChange={(e) => setNote(cur, e.target.value)} />
               {need === cur && !note.trim() && <span className="small" role="alert" style={{ color: "var(--fail)" }}>무엇이 달랐는지, 왜 진행하지 못했는지 적고 다시 눌러 주세요.</span>}
@@ -284,7 +298,7 @@ function ResultDetail({ r, runId, old, act }: { r?: RunResult; runId: string; ol
   const options: RunResult["verdict"][] = old ? [] : r.status === "FAIL" ? ["confirmed", "false-fail"] : r.status === "BLOCKED" ? ["reclassified-pass", "reclassified-fail"] : [];
   return (
     <div className="panel col">
-      <div className="row"><h3 className="grow">{r.tcId}</h3><Badge k={r.status}>{r.status}</Badge><span className="small muted">{r.mode === "manual" ? "QA 수동 실행" : r.mode === "agent" ? "AI 에이전트 실행" : r.mode === "actions" ? "결정적 액션 실행" : "실행 안 됨"}</span></div>
+      <div className="row"><h3 className="grow">{r.tcId}</h3><Badge k={r.status}>{r.status}</Badge><span className="small muted">{r.mode === "manual" ? "QA 수동 실행" : r.mode === "agent" ? "AI 에이전트 실행" : r.mode === "actions" ? "결정적 액션 실행" : "실행 안 됨"}{r.device && ` · ${r.device}`}</span></div>
       <div className="small">{r.message}</div>
       {options.length > 0 && (
         <div className="row">

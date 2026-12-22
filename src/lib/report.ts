@@ -49,6 +49,7 @@ export function reportHtml(p: Project, run: Run) {
   const left = total - run.results.length;
   const rest = [left && `실행하지 않은 TC ${left}건`, count("BLOCKED") && `확인하지 못한 TC ${count("BLOCKED")}건`].filter(Boolean).join("과 ");
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
+  const devices = [...new Set(run.results.flatMap((r) => (r.device ? [r.device] : [])))];
   const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
   const bar = (["PASS", "FAIL", "BLOCKED"] as const).map((s) => `<i class="${s}" style="width:${(count(s) / Math.max(1, total)) * 100}%"></i>`).join("");
 
@@ -58,7 +59,7 @@ h1{font-size:26px;margin:0}h2{font-size:18px;margin:36px 0 10px}.m{color:#6b6b7b
 .n{display:flex;gap:28px;flex-wrap:wrap;margin-top:12px}.n b{font-size:22px;display:block}table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #e4e4ec}th{color:#6b6b7b}
 td:first-child,td.PASS,td.FAIL,td.BLOCKED,td.PART{white-space:nowrap}td.PART{color:var(--b)}td.PASS,b.PASS{color:var(--p);font-weight:700}td.FAIL,b.FAIL{color:var(--f);font-weight:700}td.BLOCKED,b.BLOCKED{color:var(--b);font-weight:700}article{border:1px solid #e4e4ec;border-radius:10px;padding:16px;margin-bottom:14px;break-inside:avoid}article h3{margin:0 0 6px;font-size:16px}img{max-width:100%;border:1px solid #e4e4ec;border-radius:8px;margin-top:10px}dt{font-weight:700;margin-top:8px}dd{margin:0;white-space:pre-line}.w{white-space:pre-line}ol{margin:0;padding-left:20px}
 </style></head><body>
-<h1>${esc(p.name)}</h1><div class="m">${esc(resolveDomain(p).label)} · ${run.kind === "manual" ? "수동 실행" : "자동 실행"} · ${esc(new Date(run.createdAt).toLocaleString("ko-KR"))}${platforms.length ? ` · ${esc(platforms.join(", "))}` : ""}${run.baseUrl ? ` · 대상 ${esc(run.baseUrl)}` : ""}</div>
+<h1>${esc(p.name)}</h1><div class="m">${esc(resolveDomain(p).label)} · ${run.kind === "manual" ? "수동 실행" : "자동 실행"} · ${esc(new Date(run.createdAt).toLocaleString("ko-KR"))}${platforms.length ? ` · ${esc(platforms.join(", "))}` : ""}${devices.length ? ` · 확인한 기기 ${esc(devices.join(", "))}` : ""}${run.baseUrl ? ` · 대상 ${esc(run.baseUrl)}` : ""}</div>
 <div class="v">${verdict}</div>${waived.length ? `<p>실패 ${failed.size}건 가운데 ${waived.length}건은 QA가 결함이 아니라고 판단해 기각했습니다: ${esc(waived.join(", "))}</p>` : ""}<div class="bar">${bar}</div>
 <div class="n"><span><b class="PASS">${count("PASS")}</b>통과</span><span><b class="FAIL">${count("FAIL")}</b>실패</span><span><b class="BLOCKED">${count("BLOCKED")}</b>확인 불가</span>${left ? `<span><b>${left}</b>미실행</span>` : ""}<span><b>${total}</b>전체 TC</span>${m.aiTotal ? `<span><b>${m.utilization}%</b>AI TC 활용률</span>` : ""}</div>
 ${diff.compared ? `<p>지난 결과와 비교: 새로 실패 ${esc(diff.broken.join(", ") || "없음")} · 고쳐짐 ${esc(diff.fixed.join(", ") || "없음")} · 계속 실패 ${esc(diff.still.join(", ") || "없음")}</p>` : ""}

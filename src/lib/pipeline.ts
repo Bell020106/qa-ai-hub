@@ -188,7 +188,7 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
     title: seen ? `[${tc.depth1}] ${tc.depth2}: ${seen.length > 60 ? `${seen.slice(0, 60)}…` : seen}` : `[${tc.depth1}] ${tc.depth2} - ${tc.depth3}: 기대 결과와 다름`,
     severity: highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
     priority: highRisk ? "High" : "Medium",
-    environment: r.mode === "manual" ? `${tc.platform} / QA 수동 실행` : `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / ${p.runs.find((x) => x.id === runId)?.browser ?? "Chromium"} (Playwright)`,
+    environment: r.mode === "manual" ? `${tc.platform}${r.device ? ` / ${r.device}` : ""} / QA 수동 실행` : `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / ${p.runs.find((x) => x.id === runId)?.browser ?? "Chromium"} (Playwright)`,
     precondition: tc.precondition,
     // 절차에 값이 이미 적혀 있으면 되풀이하지 않고, 없으면 따라 하기 쉽게 맨 앞에 둔다
     steps: [...(!tc.testData || tc.steps.includes(tc.testData) ? [] : [`테스트 데이터를 준비한다: ${tc.testData}`]), ...tc.steps.split("\n").map((s) => s.replace(/^\d+\.\s*/, ""))],
