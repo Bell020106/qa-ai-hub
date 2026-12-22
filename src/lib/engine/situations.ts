@@ -952,7 +952,7 @@ function raisedCleared(text: string): Situations | undefined {
   const m = text.match(/([가-힣]+(?: [가-힣]+)?)[이가]\s*(발효|발령|발생|시작)(?:되|하)면\s+[^."]*(?:표시|보여|띄우|나오|알리)[^."]*(해제|종료|끝나|복구)(?:되|하)?면\s+[^."]*(?:사라|없어|숨|내려|지워)/);
   if (!m) return undefined;
   const [, what, on, off] = m;
-  return { axis: "경계값", note: `${what} ${on}과 ${off}`, ask: `${josa(what, "이", "가")} 두 가지 이상 함께 ${on}되면`, points: [
+  return { axis: "경계값", note: `${what} ${on}과 ${off}`, ask: `${josa(what.split(" ").at(-1)!, "이", "가")} 두 가지 이상 함께 ${on}되면`, points: [
     { label: `${on} 전`, value: `${josa(what, "이", "가")} 없는 상태`, applies: false, expected: "표시도 빈 자리도 없다" },
     { label: `${on} 중`, value: `${what} ${on}`, applies: true, expected: "표시된다" },
     { label: "화면을 보는 중", value: `화면을 켜 둔 채 ${what} ${on}`, applies: true, expected: "다시 들어오지 않아도 표시된다" },
