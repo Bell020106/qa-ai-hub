@@ -579,11 +579,15 @@ const areaOf = (spec: string) => {
 
 export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string): TestCase[] {
   const out: TestCase[] = [];
-  const area = areaOf(spec);
+  // 절이 둘 이상이면 절 이름을, 아니면 기획서 제목을 대분류로 쓴다
+  const parsed = parseSpec(spec);
+  const byReq = parsed.reqs.length === reqs.length && new Set(parsed.areas.filter(Boolean)).size > 1 ? new Map(reqs.map((r, i) => [r.id, parsed.areas[i].slice(0, 24)])) : undefined;
+  const title = areaOf(spec);
   let n = 1;
   for (const m of matrix) {
     const r = reqs.find((x) => x.id === m.reqId);
     if (!r) continue;
+    const area = byReq?.get(r.id) || title;
     const cases = situationsOf(r.description, m.platform);
     const bounds = m.axis === "경계값" && cases?.axis !== m.axis ? extractBounds(r.description) : [];
     const points = boundPoints(bounds);

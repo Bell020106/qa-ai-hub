@@ -7,6 +7,8 @@ import { extractBounds } from "./bounds";
 export type ParsedSpec = {
   /** 요구사항 문장. 순서가 곧 REQ 번호 */
   reqs: string[];
+  /** 요구사항마다 들어 있던 절의 이름. 절이 없으면 빈 글자 */
+  areas: string[];
   /** 결론 없이 남아 있는 질문·논의 → PM 문의로 올린다 */
   open: string[];
 };
@@ -95,7 +97,8 @@ function tabsToTable(lines: string[]) {
   });
 }
 
-type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; section: "rule" | "excluded" };
+type Head = { level: number; title: string };
+type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; path: Head[]; section: "rule" | "excluded" };
 
 export function parseSpec(spec: string): ParsedSpec {
   const first = read(spec, true);
@@ -110,9 +113,17 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
   // "배경"처럼 기호 없이 한 줄로 쓴 제목이 연 절인가
   let bare = false;
   let parents: Node[] = [];
+  // 지금 줄이 들어 있는 절: 큰 제목부터
+  let path: Head[] = [];
+  const heads: Head[] = [];
+  const enter = (level: number, title: string) => {
+    const head = { level, title };
+    heads.push(head);
+    path = [...path.filter((x) => x.level < level), head];
+  };
   let header: string[] = [];
-  const put = (n: Omit<Node, "kids" | "section">) => {
-    const node: Node = { ...n, kids: [], section: section === "excluded" ? "excluded" : "rule" };
+  const put = (n: Omit<Node, "kids" | "section" | "path">) => {
+    const node: Node = { ...n, kids: [], path, section: section === "excluded" ? "excluded" : "rule" };
     nodes.push(node);
     return node;
   };
@@ -120,10 +131,12 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
   lines.forEach((raw, i) => {
     const l = raw.trim().replace(/^>\s?/, "").replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+(?=\S)/u, "");
     // 마크다운 제목, 또는 "■ 보상"처럼 기호로 시작하고 문장이 아닌 줄
-    const h = l.match(/^#+\s*(.+)$/) ?? l.match(/^[■□ㅁ◆◇▶▣●]\s*(.{1,24}[^다.\s])$/);
+    const h = l.match(/^#+\s*(.+)$/) ?? l.match(/^[■□ㅁ◆◇▶▣●]\s*(.{1,24}[^다.\s])$/)
+      ?? l.match(/^(?:[Ⅰ-Ⅻ]+[.)]?|[IVX]{1,4}\.|제\s?\d{1,2}\s?장\.?)\s*(.{1,24}[^다.\s])$/);
     if (h) {
       const title = plain(h[1]).replace(/^\d+(\.\d+)*[.)]?\s*/, "").trim();
       section = PROSE.test(title) ? "prose" : EXCLUDED.test(title) ? "excluded" : OPEN.test(title) && !/자주/.test(title) ? "open" : "rule";
+      enter(l.match(/^#+/)?.[0].length ?? (/^[■□ㅁ◆◇▶▣●]/.test(l) ? 5 : 2), title);
       parents = [put({ text: title, indent: -1, kind: "heading" })];
       bare = false;
       return;
@@ -177,6 +190,10 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     }
   });
 
+  // 맨 위 제목이 하나뿐이면 문서 이름이지 절이 아니다
+  const top = Math.min(...heads.map((x) => x.level));
+  const name = heads.length > 1 && heads[0].level === top && heads.filter((x) => x.level === top).length === 1 ? heads[0] : undefined;
+  const areas: string[] = [];
   const reqs = nodes.flatMap((n) => {
     if (n.hidden && !n.kids.length) return [];
     const base = n.text.replace(/[:：]$/, "");
@@ -185,7 +202,8 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
     else if (!n.prefixed && n.text.length >= 8 && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) return [];
+    areas.push(n.path.find((x) => x !== name)?.title ?? "");
     return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
   });
-  return { reqs, open };
+  return { reqs, areas, open };
 }

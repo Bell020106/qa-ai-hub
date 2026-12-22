@@ -1052,6 +1052,7 @@ async function camping() {
   check("[캠핑] 요금표 한 줄을 칸마다, 금요일, 주중과 주말에 걸침으로 확인한다", want("데크", "데크, 주중").includes("30,000원") && want("데크", "데크, 주말").includes("45,000원") && want("데크", "금요일").includes("PM에게") && want("데크", "2박").includes("PM에게"), data("데크"));
   check("[캠핑] '이용 당일에는 환불하지 않는다'를 전날 밤, 자정, 화면을 연 채 넘김으로 확인한다", want("당일에는", "전날 23:59").includes("받지 않는다") && want("당일에는", "당일 00:00").includes("환불하지 않는다") && want("당일에는", "당일 00:01").includes("누른 시각"), data("당일에는"));
   check("[캠핑] '단, …하면'을 해당함, 아님, 도중에 바뀜, 풀림으로 확인한다", want("비가 와도", "해당하지 않는").includes("취소되지 않는다") && want("비가 와도", "해당하는 상태").includes("전액 환불한다") && want("비가 와도", "아니게 된").includes("PM에게"), data("비가 와도"));
+  check("[캠핑] 절 제목이 둘 이상이면 절 이름을 대분류로 쓴다", by("최대 6명")[0].depth1 === "예약" && by("7일 전까지")[0].depth1 === "예약" && by("비가 와도")[0].depth1 === "이용 안내", [...new Set(project.tcs.map((x) => x.depth1))].join(" / "));
   // (캠핑 점검 끝)
 }
 
@@ -3323,7 +3324,7 @@ async function extraction() {
   const g = await create({ platforms: ["Android"], spec: '겨울 이벤트\n\n■ 소환\n① 다이아 300개를 소모해 1회 소환한다.\n② 다이아가 부족하면 "다이아가 부족합니다." 팝업을 띄우고 상점으로 이동하는 버튼을 제공한다.\n■ 보상\n· 앱이 종료되면 재접속 시 결과를 다시 보여준다.' });
   const { design: gd, project: gp } = await pipeline(g);
   check("[읽기] ①·■ 기호 목록", gd.requirements.length === 3 && gd.requirements.every((r) => /^[가-힣]/.test(r.title)), gd.requirements.map((r) => r.title).join(" | "));
-  check("[읽기] 문구 뒤 동작과 영역 이름 유지", gd.requirements[1].expected.includes("상점으로 이동하는 버튼") && gp.tcs[0].depth1 === "겨울 이벤트", gd.requirements[1].expected);
+  check("[읽기] 문구 뒤 동작을 남기고 절 이름을 대분류로", gd.requirements[1].expected.includes("상점으로 이동하는 버튼") && gp.tcs[0].depth1 === "소환" && gp.tcs.at(-1).depth1 === "보상", gd.requirements[1].expected);
   const age = (v) => project.tcs.find((t) => t.reqId === "REQ-002" && t.testData === v)?.expected ?? "";
   check("[읽기] 조건 밖에서만 안내 문구를 기대", age("18세").includes("문구가 노출된다") && age("19세").includes("문구 없이 허용"), `18세: ${age("18세")} / 19세: ${age("19세")}`);
 }
