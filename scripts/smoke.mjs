@@ -1583,6 +1583,7 @@ async function shareHouse() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[셰어하우스] 공과금 나누기를 30,000원과 나누어떨어지지 않는 100,000원으로 확인한다", want("똑같이 나눈다", "90,000원, 3명").includes("30,000원") && want("똑같이 나눈다", "100,000원, 3명").includes("더하면 100,000원") && asked("똑같이 나눈다").includes("남는 돈"), `${data("똑같이 나눈다")} | ${asked("똑같이 나눈다")}`);
+  check("[셰어하우스] '산 날만큼만'을 15일 치 15,000원으로 확인한다", want("산 날만큼만", "16일에").includes("15,000원") && want("산 날만큼만", "30일에 들어온").includes("1,000원") && asked("산 날만큼만").includes("하루로 세는지"), `${data("산 날만큼만")} | ${asked("산 날만큼만")}`);
   // (셰어하우스 점검 끝)
 }
 
