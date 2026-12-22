@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2795,6 +2795,20 @@ function dayTotal(text: string): Situations | undefined {
     { label: "꺼져 있었음", value: "자정에 컴퓨터가 꺼져 있다가 아침에 켜짐", applies: true, expected: "지난날 것이 빠지지 않고 집계된다" },
     { label: "늦게 들어옴", value: "23:50의 값이 00:10에 들어옴", applies: true, open: true, expected: "어느 날 것으로 세는지 기록해 PM에게 확인한다" },
     { label: "없는 날", value: `${josa(what, "이", "가")} 하나도 없는 날`, applies: true, expected: "빈칸이 아니라 0으로 남는다" },
+  ] };
+}
+
+/** "비상 정지 버튼은 어느 화면에서나 보인다" */
+function everyScreen(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+){0,2} (?:버튼|메뉴|표시))[은는이가]\s*(?:어느|어떤|모든)\s*화면에서(?:나|도|든)?\s*(?:항상\s*)?(?:보인|나온|표시|쓸 수|누를 수)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `${what} 늘 보임`, points: [
+    { label: "화면을 옮김", value: "모든 메뉴를 하나씩 엶", applies: true, expected: "같은 자리에 보인다" },
+    { label: "창이 떠 있음", value: "안내 창이 떠 있을 때", applies: true, expected: "가려지지 않고 누를 수 있다" },
+    { label: "끝까지 내림", value: "긴 화면을 끝까지 내림", applies: true, expected: "화면과 함께 밀려 사라지지 않는다" },
+    { label: "좁은 창", value: "창을 가장 작게 줄임", applies: true, expected: "잘리거나 다른 것과 겹치지 않는다" },
+    { label: "오류가 난 화면", value: "불러오기에 실패한 화면이나 불러오는 중인 화면", applies: true, expected: "그때도 보이고 눌린다" },
   ] };
 }
 
