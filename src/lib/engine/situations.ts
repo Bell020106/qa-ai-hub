@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -448,6 +448,20 @@ function onePer(text: string): Situations | undefined {
     { label: "두 번째", value: `이미 한 ${josa(name, "이", "가")} 다시 시도`, applies: false, expected: `막히고 한 ${unit}만 남는다` },
     { label: group ? "같은 곳의 다른 사람" : "다른 기기", value: group ? `같은 ${name}의 다른 사람이 시도` : `같은 ${josa(name, "이", "가")} 다른 기기에서 시도`, applies: false, expected: `막히고 한 ${unit}만 남는다` },
     { label: "동시에 두 번", value: `같은 ${name}에서 두 기기로 동시에 시도`, applies: true, expected: `하나만 처리되고 한 ${unit}만 남는다` },
+  ] };
+}
+
+/** "같은 디자이너의 같은 시간에는 한 명만 예약할 수 있다" */
+function oneSlot(text: string): Situations | undefined {
+  const m = text.match(/같은 ([가-힣]{1,8})[의,]?\s*같은 (시간|시간대|날|날짜)에는?\s*한\s*(명|팀|건|사람)만\s*([가-힣]{2,4}?)(?:할|받을|잡을)?\s?수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, when, unit, act] = m;
+  return { axis: "경계값", note: `같은 ${what}, 같은 ${when}에 한 ${unit}`, points: [
+    { label: "빈 자리", value: `아무도 ${act}하지 않은 ${when}`, applies: true, expected: "허용된다" },
+    { label: "이미 찬 자리", value: `다른 사람이 먼저 ${act}한 ${josa(what, "과", "와")} ${when}`, applies: false, expected: "고를 수 없거나 막힌다" },
+    { label: "동시에 시도", value: `두 사람이 같은 자리를 동시에 ${act}`, applies: true, expected: `한 ${unit}만 되고, 다른 사람은 실패를 바로 안다` },
+    { label: `다른 ${what}`, value: `같은 ${when}의 다른 ${what}`, applies: true, expected: "허용된다" },
+    { label: "취소된 자리", value: `먼저 ${act}한 사람이 취소한 ${when}`, applies: true, expected: "다시 허용된다" },
   ] };
 }
 
