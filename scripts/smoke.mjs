@@ -1276,6 +1276,12 @@ async function moving() {
     await bring([{ "REQ-ID": reqOf("두 배").toLowerCase(), "우선순위": "높음", "테스트 데이터": "업체가 전날 취소", "테스트 절차": "1. 취소한다", "기대 결과": "돌려받은 금액을 기록한다" }], true);
     const made = (await p.get()).project.tcs.at(-1);
     check("[이사] 엑셀에 한글 우선순위와 소문자 REQ를 적어도 알아듣는다", made.priority === "High" && made.reqId === reqOf("두 배") && made.testData === "업체가 전날 취소", JSON.stringify([made.priority, made.reqId]));
+    await p.act("addTc", { patch: { reqId: reqOf("후기") } });
+    const own = (await p.get()).project.tcs.at(-1);
+    check("[이사] 새 TC의 대분류는 첫 TC가 아니라 같은 요구사항의 것을 따른다", own.depth1 === "이사 뒤" && own.reqId === reqOf("후기"), own.depth1);
+    await bring([{ "REQ-ID": reqOf("두 배"), "테스트 데이터": "업체가 두 번 취소", "테스트 절차": "1. 취소한다", "기대 결과": "한 번만 받는다" }], true);
+    const sheeted = (await p.get()).project.tcs.at(-1);
+    check("[이사] 엑셀로 추가한 TC의 대분류도 같다", sheeted.depth1 === "계약", sheeted.depth1);
     // (이사 화면 끝)
   } finally { await browser.close(); }
 }

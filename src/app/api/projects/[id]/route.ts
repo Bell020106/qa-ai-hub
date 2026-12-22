@@ -122,6 +122,8 @@ function pick<T>(raw: Record<string, unknown> | undefined, keys: (keyof T)[]) {
   return out;
 }
 
+/** 새 TC의 대분류. 같은 요구사항의 다른 TC를 따른다 */
+const areaOf = (p: Project, reqId?: string) => (p.tcs.find((t) => t.reqId === reqId) ?? p.tcs[0])?.depth1 ?? "";
 const FIELD_NAME: Record<string, string> = { depth1: "대분류", depth2: "중분류", depth3: "소분류", type: "유형", priority: "우선순위", precondition: "사전 조건", testData: "테스트 데이터", steps: "절차", expected: "기대 결과", note: "비고", platform: "플랫폼", reqId: "REQ", actions: "실행 액션", title: "제목", severity: "심각도", environment: "환경", actual: "실제 결과", answer: "답변" };
 
 /** 내가 보던 값이 그새 다른 창에서 바뀌었으면 덮어쓰지 않고 알린다. 새 값을 본 뒤 다시 저장하면 바뀐다. */
@@ -299,7 +301,7 @@ export async function POST(req: Request, { params }: Ctx) {
           const req = p.design?.requirements.find((r) => r.id === reqId);
           p.tcs.push({
             id: `TC-${String(max + 1).padStart(3, "0")}`, reqId, platform: p.platforms[0] ?? "Web",
-            depth1: p.tcs[0]?.depth1 ?? "", depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
+            depth1: areaOf(p, reqId), depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
             precondition: "", testData: "", steps: "1. ", expected: "", automatable: false,
             status: "draft", note: "QA 직접 작성", actions: [], origin: "manual",
             ...pick<TestCase>(b.patch, TC_EDITABLE),
@@ -328,7 +330,7 @@ export async function POST(req: Request, { params }: Ctx) {
             const req = p.design?.requirements.find((r) => r.id === patch.reqId) ?? p.design?.requirements.find((r) => r.scope === "진행");
             p.tcs.push({
               id: `TC-${String(++max).padStart(3, "0")}`, reqId: req?.id ?? "REQ-001", platform: p.platforms[0] ?? "Web",
-              depth1: p.tcs[0]?.depth1 ?? "", depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
+              depth1: areaOf(p, req?.id), depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
               precondition: "", testData: "", steps: "", expected: "", automatable: false, status: "draft", note: "엑셀에서 추가", actions: [], origin: "manual",
               ...pick<TestCase>(patch, TC_EDITABLE),
             });
