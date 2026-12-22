@@ -1733,6 +1733,15 @@ async function fanClub() {
     check("[팬클럽] 휴대폰 폭에서 단계 카드가 화면의 5분의 1을 넘지 않는다", tall < 844 / 5 && wide <= 390, `${Math.round(tall)}px, 가로 ${wide}px`);
     const barTall = (await box(".topbar")).height;
     check("[팬클럽] 휴대폰 폭에서 늘 떠 있는 머리글이 한 줄이다", barTall < 60, `${Math.round(barTall)}px`);
+    await tab.locator(".step").nth(4).click();
+    const go = tab.getByRole("button", { name: /이어서 기록/ });
+    const label = await go.innerText();
+    await go.click();
+    await tab.waitForFunction(() => { const y = document.getElementById("record").getBoundingClientRect().top; return y > 0 && y < 120; });
+    const at = (await box("#record")).y;
+    await tab.setViewportSize({ width: 1280, height: 844 });
+    const hidden = !(await go.isVisible());
+    check("[팬클럽] 좁은 창에서 돌아오면 [이어서 기록]으로 기록 칸에 바로 가고, 넓은 창에는 나오지 않는다", label.includes(`남은 ${run.tcIds.length - 1}건`) && at < 120 && hidden, `${label}, ${Math.round(at)}px`);
     // (팬클럽 화면 끝)
   } finally { await browser.close(); }
 }

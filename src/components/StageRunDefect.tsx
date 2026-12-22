@@ -97,6 +97,9 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const failed = run?.results.filter((r) => r.status !== "PASS").map((r) => r.tcId) ?? [];
   const onlyBad = bad && failed.length > 0;
   const diff = run && compareRuns(run, p.runs);
+  // 좁은 창에서는 기록 칸이 지표와 목록 아래에 있어, 다른 단계를 보고 돌아오면 바로 갈 길이 필요하다
+  const going = p.runs.find((r) => r.kind === "manual" && r.status === "running");
+  const resume = () => { setRunId(going!.id); setTimeout(() => document.getElementById("record")?.scrollIntoView({ block: "start" }), 100); };
   const startManual = async (ids: string[]) => {
     setRunId(null);
     if (!(await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"))) return;
@@ -117,6 +120,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
           {retryManual.length > 0 && retryManual.length < manualOnly.length && <button className="btn" disabled={!!busy || manualActive} onClick={() => startManual(retryManual)}>✍ 실패·BLOCKED {retryManual.length}건만 다시</button>}
           <button className={`btn ${web.length ? "" : "primary"}`} disabled={!!busy || manualActive} onClick={() => startManual((manualOnly.length ? manualOnly : live).map((t) => t.id))}>✍ {manualOnly.length ? `자동 불가 TC ${manualOnly.length}건` : `TC ${live.length}건`} 수동 실행</button>
         </div>
+        {going && <button className="btn primary narrow-only mb" onClick={resume}>↓ 이어서 기록 (남은 {going.tcIds.length - going.results.length}건)</button>}
         <div className="row small">
           {web.length > 0 && <span>대상: <b>{p.targetUrl || "(미설정 — 기획서 탭에서 입력하면 자동 실행할 수 있습니다)"}</b></span>}
           <span className="muted">{!web.length ? `앱·기기·API TC ${live.length}건` : <>· 결정적 액션 {withActions}건 / 자연어 {web.length - withActions}건 {web.length > withActions && (view.env.claude ? "(AI 에이전트가 실행)" : <>(자동 실행에서 빠집니다. <button className="btn sm" onClick={() => go(3)}>③에서 액션 넣기</button>)</>)}{live.length > web.length && ` / 앱·기기·API ${live.length - web.length}건 (수동 실행)`}</>}</span>
