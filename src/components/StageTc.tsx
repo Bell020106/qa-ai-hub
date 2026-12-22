@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { unsaved, Badge, Empty, Gate, RunBtn, Stat, type StageProps, type View } from "./ui";
 import { useDraft } from "./useDraft";
 import { adaptActions } from "@/lib/actions";
-import { ACTION_TYPES, TARGETLESS, type Action, type TestCase } from "@/lib/types";
+import { readTable } from "@/lib/readFile";
+import { planImport } from "@/lib/tcImport";
+import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type TestCase } from "@/lib/types";
 
 type Tc = View["project"]["tcs"][number];
 
@@ -20,6 +22,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
 
   if (!p.design) return <Empty>먼저 ② 테스트 설계를 실행하세요.{p.carry && ` 이전 TC ${p.carry.tcs.filter((t) => t.status !== "deleted").length}건은 보관 중이며, 다시 생성할 때 바뀌지 않은 내용을 이어받습니다.`}</Empty>;
   const openP0 = p.analysis?.questions.filter((x) => x.priority === "P0" && x.status === "open").length ?? 0;
@@ -81,6 +84,21 @@ export function TcStage({ view, act, busy, go }: StageProps) {
     setSel(`TC-${String(max + 1).padStart(3, "0")}`);
   };
 
+  const bring = async (picked?: File) => {
+    if (!picked || (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 가져올까요?"))) return;
+    let rows: string[][];
+    try { rows = await readTable(picked); } catch (e) { return alert((e as Error).message); }
+    const plan = planImport(rows, p.tcs, p.design!.requirements.map((r) => r.id), p.platforms, p.tcVersion ?? 0);
+    if (plan.errors.length) return alert(`가져오지 않았습니다. 파일에서 ${plan.errors.length}곳을 고쳐 주세요.\n\n${plan.errors.slice(0, 8).join("\n")}${plan.errors.length > 8 ? `\n… 외 ${plan.errors.length - 8}곳` : ""}`);
+    if (!plan.changes.length && !plan.adds.length) return alert("지금 TC와 달라진 내용이 없습니다.");
+    const names = plan.changes.slice(0, 8).map((c) => `${c.id}: ${Object.keys(c.patch).map((k) => TC_COLUMNS.find(([x]) => x === k)![1]).join(", ")}`);
+    if (!confirm(`TC ${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가할까요? 파일에 없는 TC는 그대로 둡니다.\n\n${names.join("\n")}${plan.changes.length > 8 ? `\n… 외 ${plan.changes.length - 8}건` : ""}`)) return;
+    if (!(await act({ type: "importTcs", changes: plan.changes, adds: plan.adds }, `${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가했습니다`))) return;
+    setDirty(false);
+    setSel(null);
+    showAll();
+  };
+
   return (
     <div className="col">
       <div className="panel-head" style={{ marginBottom: 0 }}>
@@ -124,6 +142,8 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           </select>
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 삭제된 TC 보기</label>
           <span className="muted small grow" role="status">{filtered && `${p.tcs.filter((t) => showDeleted || t.status !== "deleted").length}건 중 ${rows.length}건`}</span>
+          <input ref={file} type="file" accept=".xlsx,.csv,.tsv,.txt" hidden aria-label="엑셀에서 고친 파일" onChange={(e) => { bring(e.target.files?.[0]); e.target.value = ""; }} />
+          <button className="btn sm" disabled={!!busy} title="[CSV 내보내기]로 받은 파일을 엑셀에서 고쳐 저장한 뒤 고르세요(.csv, .xlsx). TC-ID를 비운 줄은 새 TC로 추가합니다." onClick={() => file.current?.click()}>고친 엑셀 가져오기</button>
           <button className="btn sm" onClick={() => add()}>+ TC 추가</button>
           <button className="btn sm primary" disabled={!drafts.length} onClick={() => confirm(`${filtered ? "목록에 보이는 " : ""}초안 ${drafts.length}건을 검수 완료로 바꿀까요? 검수 완료한 TC는 다음 과제의 정답 예시로 쓰입니다.`) && act({ type: "setTcStatus", tcId: "*", tcIds: drafts, patch: { status: "reviewed" } }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>{filtered ? "보이는 " : ""}초안 {drafts.length}건 일괄 검수 완료</button>
         </div>

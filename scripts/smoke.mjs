@@ -1022,6 +1022,28 @@ async function music() {
     const text = await (await fetch(HUB + href)).text();
     const ids = [...text.matchAll(/^\uFEFF?(TC-\d+),/gm)].map((m) => m[1]);
     check("[엑셀] 찾아서 추린 TC만 내보낸다", label.includes(`${ids.length}건`) && ids.length > 0 && ids.length < project.tcs.length, `${project.tcs.length}건 중 ${ids.length}건`);
+    const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`)).text();
+    const [one, two] = [project.tcs[0], project.tcs[1]];
+    const lines = csv.split("\r\n");
+    const edited = [lines[0], lines[1].replace(",기능,", ",경계값,").replace(one.expected, '"쉼표, 줄바꿈\n그리고 ""따옴표"""'), ',REQ-003,Android,음악,광고,엑셀에서 넣음,예외,High,R2,,광고 차단 중,1. 재생한다,광고가 나온다'].join("\r\n");
+    const pickFile = (name, text) => page.getByLabel("엑셀에서 고친 파일").setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+    await pickFile("tc.csv", edited);
+    await page.getByText("1건을 고치고 1건을 추가했습니다").first().waitFor();
+    const after = (await p.get()).project;
+    const added = after.tcs.at(-1);
+    check("[엑셀] 고친 CSV를 가져오면 바뀐 칸만 고치고 새 줄은 추가한다", after.tcs[0].expected === '쉼표, 줄바꿈\n그리고 "따옴표"' && after.tcs[0].steps === one.steps && after.tcs[1].expected === two.expected && after.tcs.length === project.tcs.length + 1 && added.origin === "manual" && added.priority === "High", `${project.tcs.length}건 → ${after.tcs.length}건`);
+    let said = "";
+    page.on("dialog", (d) => { said = d.message(); });
+    await pickFile("tc.csv", [lines[0], lines[1].replace(/,(High|Medium|Low),/, ",상,")].join("\r\n"));
+    await page.waitForTimeout(500);
+    check("[엑셀] 쓸 수 없는 값이 있으면 어디인지 알리고 아무것도 바꾸지 않는다", said.includes(one.id) && said.includes('"상"') && (await p.get()).project.tcs[0].priority === one.priority, said.split("\n")[2]);
+    await p.act("generateTcs", { force: true });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    const before = JSON.stringify((await p.get()).project.tcs);
+    await pickFile("tc.csv", edited);
+    await page.waitForTimeout(500);
+    check("[엑셀] TC를 다시 만들기 전에 받은 파일은 가져오지 않는다", said.includes("다시 만들기 전에") && JSON.stringify((await p.get()).project.tcs) === before, said.split("\n")[2]);
     // (음악 화면 끝)
   } finally {
     await browser.close();

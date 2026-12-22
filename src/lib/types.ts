@@ -131,6 +131,9 @@ export const TC_COLUMNS = [
   ["note", "비고"],
 ] as const;
 
+/** 내보낸 TC가 몇 번째로 만든 것인지. 다시 만들면 같은 번호가 다른 TC가 되므로 가져올 때 견준다 */
+export const TC_BATCH = "생성 차수";
+
 export type TcField = (typeof TC_COLUMNS)[number][0];
 
 /** ③ 표준 TC (16컬럼) */

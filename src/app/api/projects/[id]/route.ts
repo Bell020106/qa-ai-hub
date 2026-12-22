@@ -51,6 +51,9 @@ type Body = {
   seen?: { analysis: string; design: string; tc: number };
   force?: boolean;
   tcIds?: string[];
+  /** 엑셀에서 고쳐 온 TC */
+  changes?: { id: string; patch: Record<string, unknown>; was?: Record<string, unknown> }[];
+  adds?: Record<string, unknown>[];
   runId?: string;
   verdict?: RunResult["verdict"];
   defectId?: string;
@@ -121,7 +124,7 @@ function guard(now: object, was: Record<string, unknown> | undefined, patch: Rec
 }
 
 const BY_ANALYSIS = ["reviseSpec", "answerQuestion", "answerQuestions"];
-const BY_TC = ["updateTc", "addTc", "setTcStatus", "startRun", "startManualRun"];
+const BY_TC = ["updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
 
 /** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
 function checkSeen(id: string, b: Body) {
@@ -223,6 +226,34 @@ export async function POST(req: Request, { params }: Ctx) {
           });
           regate(p);
         }, "QA가 TC 추가"));
+      // 엑셀에서 고친 TC를 한 번에 반영한다. 하나라도 어긋나면 아무것도 바꾸지 않는다
+      case "importTcs":
+        return view(updateProject(id, (p) => {
+          const { changes = [], adds = [] } = b;
+          const known = (patch: Record<string, unknown>) => patch.reqId === undefined || p.design?.requirements.some((r) => r.id === patch.reqId);
+          for (const c of changes) {
+            const t = p.tcs.find((x) => x.id === c.id);
+            if (!t) throw new HttpError(404, `${c.id}를 찾을 수 없습니다. 그 사이 TC가 다시 만들어졌는지 확인하세요.`);
+            guard(t, c.was, c.patch);
+          }
+          if (![...changes.map((c) => c.patch), ...adds].every(known)) throw new HttpError(400, "이 과제에 없는 요구사항이 들어 있습니다.");
+          for (const c of changes) {
+            const t = p.tcs.find((x) => x.id === c.id)!;
+            Object.assign(t, pick<TestCase>(c.patch, TC_EDITABLE));
+            if (t.status === "reviewed" && !isReady(t)) t.status = "draft";
+          }
+          let max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
+          for (const patch of adds) {
+            const req = p.design?.requirements.find((r) => r.id === patch.reqId) ?? p.design?.requirements.find((r) => r.scope === "진행");
+            p.tcs.push({
+              id: `TC-${String(++max).padStart(3, "0")}`, reqId: req?.id ?? "REQ-001", platform: p.platforms[0] ?? "Web",
+              depth1: p.tcs[0]?.depth1 ?? "", depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
+              precondition: "", testData: "", steps: "", expected: "", automatable: false, status: "draft", note: "엑셀에서 추가", actions: [], origin: "manual",
+              ...pick<TestCase>(patch, TC_EDITABLE),
+            });
+          }
+          regate(p);
+        }, `③ 엑셀에서 TC 가져오기: 수정 ${b.changes?.length ?? 0}건, 추가 ${b.adds?.length ?? 0}건`));
       case "setTcStatus":
         return view(updateProject(id, (p) => {
           const status = ((b.patch?.status as string) ?? "reviewed") as TestCase["status"];
