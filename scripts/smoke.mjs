@@ -1770,6 +1770,7 @@ async function repairVisit() {
   check("[출장수리] 모델명을 모를 때 사진으로 접수하는 것을 둘 다 없는 때와 흐린 사진으로 확인한다", want("모델명", "비우고 사진").includes("접수된다") && want("모델명", "도 사진도 없음").includes("되지 않고") && asked("모델명").includes("알아볼 수 없으면"), `${data("모델명")} | ${asked("모델명")}`);
   check("[출장수리] 두 시간 단위 방문 시간을 지난 칸과 다 찬 칸으로 확인한다", want("두 시간 단위", "12:30에").includes("고를 수 없다") && want("두 시간 단위", "10:00~12:00 칸을 고름").includes("10:00~12:00") && asked("두 시간 단위").includes("몇 시부터"), `${data("두 시간 단위")} | ${asked("두 시간 단위")}`);
   check("[출장수리] 같은 제품을 다시 접수하는 것을 끝난 뒤, 다른 제품, 연달아 누른 때로 확인한다", want("같은 제품", "진행 중인").includes("접수되지 않는다") && want("같은 제품", "끝난").includes("접수된다") && want("같은 제품", "두 번").includes("하나만") && asked("같은 제품").includes("취소하면"), `${data("같은 제품")} | ${asked("같은 제품")}`);
+  check("[출장수리] 주말 추가 요금을 금·토·일·월요일과 평일로 바꾼 때로 확인한다", want("주말 방문은", "금요일").includes("없다") && want("주말 방문은", "토요일 방문").includes("2만원이 더 붙는다") && want("주말 방문은", "월요일로 바꿈").includes("빠진다") && asked("주말 방문은").includes("공휴일"), `${data("주말 방문은")} | ${asked("주말 방문은")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
