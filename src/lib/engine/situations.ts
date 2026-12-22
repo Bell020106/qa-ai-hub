@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -740,6 +740,19 @@ function everyNth(text: string): Situations | undefined {
     { label: "꼭 채움", value: `${n}${josa(unit, "을", "를")} 끝낸 뒤`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
     { label: "두 번째 차례", value: `${n * 2}${josa(unit, "을", "를")} 끝낸 뒤`, applies: true, expected: `두 번째로 일어난다: ${act.trim()}` },
     { label: "앱을 껐다 켬", value: `${n - 1}${josa(unit, "을", "를")} 끝내고 앱을 껐다 켠 뒤 1${unit} 더`, applies: true, open: true, expected: "세던 수가 이어지는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "동시에 한 기기에서만 재생할 수 있다" */
+function oneDevice(text: string): Situations | undefined {
+  const m = text.match(/동시에\s*(?:한|1)\s*(?:개의 )?(기기|곳|대)에서만\s*([가-힣]+?)할 수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const act = m[2];
+  return { axis: "경계값", note: "동시에 한 기기", ask: `한 기기에서 ${act}하는 중에 다른 기기에서 ${josa(act, "을", "를")} 시작하면`, points: [
+    { label: "한 기기", value: `한 기기에서만 ${act}`, applies: true, expected: "된다" },
+    { label: "두 번째 기기", value: `${act} 중에 다른 기기에서 시작`, applies: false, expected: `두 기기에서 함께 ${act}되지 않고, 멈춘 쪽에서 까닭을 알 수 있다` },
+    { label: "첫 기기를 멈춘 뒤", value: `첫 기기를 멈추고 다른 기기에서 ${act}`, applies: true, expected: "된다" },
+    { label: "첫 기기가 꺼짐", value: "첫 기기의 인터넷이 끊기거나 전원이 꺼진 뒤 다른 기기에서 시작", applies: true, expected: "꺼진 기기 때문에 계속 막혀 있지 않다" },
   ] };
 }
 
