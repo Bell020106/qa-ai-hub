@@ -322,6 +322,12 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
 
   // 기획서와 견주며 검수하도록 근거가 된 문장과 PM 답변을 함께 보여 준다
   const req = reqs.find((r) => r.id === f.reqId);
+  // 분류가 요구사항에서 온 그대로면 REQ를 바꿀 때 함께 바꾼다. QA가 고쳐 쓴 분류는 둔다
+  const areaOf = (id: string) => project.tcs.find((t) => t.reqId === id && t.id !== tc.id)?.depth1;
+  const follow = (id: string) => ({
+    ...(f.depth2 === (req?.title ?? "") && { depth2: reqs.find((r) => r.id === id)?.title ?? f.depth2 }),
+    ...(f.depth1 === areaOf(f.reqId) && { depth1: areaOf(id) ?? f.depth1 }),
+  });
   const answers = (project.analysis?.questions ?? []).filter((q) => q.reqRef === f.reqId && q.status !== "dropped");
 
   let original: Record<string, string> | null = null;
@@ -338,7 +344,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
       </div>
       <div className="col">
         <div className="grid2 thirds" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <label className="field">REQ<select value={f.reqId} onChange={(e) => setF({ ...f, reqId: e.target.value })}>{!reqIds.includes(f.reqId) && <option value={f.reqId}>요구사항 선택</option>}{reqIds.map((r) => <option key={r}>{r}</option>)}</select></label>
+          <label className="field">REQ<select value={f.reqId} onChange={(e) => setF({ ...f, reqId: e.target.value, ...follow(e.target.value) })}>{!reqIds.includes(f.reqId) && <option value={f.reqId}>요구사항 선택</option>}{reqIds.map((r) => <option key={r}>{r}</option>)}</select></label>
           <label className="field">유형<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as Tc["type"] })}>{["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label className="field">우선순위<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as Tc["priority"] })}>{["High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>

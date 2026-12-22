@@ -1282,6 +1282,14 @@ async function moving() {
     await bring([{ "REQ-ID": reqOf("두 배"), "테스트 데이터": "업체가 두 번 취소", "테스트 절차": "1. 취소한다", "기대 결과": "한 번만 받는다" }], true);
     const sheeted = (await p.get()).project.tcs.at(-1);
     check("[이사] 엑셀로 추가한 TC의 대분류도 같다", sheeted.depth1 === "계약", sheeted.depth1);
+    yes = true;
+    await pg.getByRole("button", { name: "+ TC 추가" }).click();
+    const drawer = pg.locator(".drawer");
+    await drawer.locator("select").first().selectOption(reqOf("두 배"));
+    const [big, mid] = [await drawer.getByLabel("대분류").inputValue(), await drawer.getByLabel("중분류").inputValue()];
+    await drawer.getByLabel("중분류").fill("내가 쓴 분류");
+    await drawer.locator("select").first().selectOption(reqOf("후기"));
+    check("[이사] 새 TC의 REQ를 바꾸면 분류도 따라 바뀌고, 직접 쓴 분류는 그대로 둔다", big === "계약" && mid.includes("두 배") && (await drawer.getByLabel("중분류").inputValue()) === "내가 쓴 분류", `${big} › ${mid}`);
     // (이사 화면 끝)
   } finally { await browser.close(); }
 }
