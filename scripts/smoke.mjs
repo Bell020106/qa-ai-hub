@@ -1017,6 +1017,8 @@ async function scooter() {
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: /TC-003/ }).waitFor();
     check("[킥보드] 수동 실행의 TC를 키보드로 연다", (await title.innerText()).startsWith("TC-003"), await title.innerText());
+    const [list, panel] = [await page.locator(".table-wrap.fit").boundingBox(), await page.locator(".grid2 > .panel").last().boundingBox()];
+    check("[킥보드] 휴대폰 너비에서는 목록 아래에 기록란", panel.y >= list.y + list.height && panel.width > 300, `${Math.round(panel.width)}px`);
     // (킥보드 화면 끝)
   } finally {
     await browser.close();

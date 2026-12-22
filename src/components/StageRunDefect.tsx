@@ -204,7 +204,7 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
           return <button key={f ?? "all"} className={`btn sm ${only === f ? "primary" : ""}`} aria-pressed={only === f} onClick={() => { setOnly(f); if (!ids.includes(cur)) setCur(nextOf(doneIds, ids)); }}>{f ?? "전체"} {ids.filter((id) => doneIds.includes(id)).length}/{ids.length}</button>;
         })}
       </div>}
-      <div className="table-wrap" style={{ maxHeight: 520 }}>
+      <div className="table-wrap fit" style={{ maxHeight: 520 }}>
         <table>
           <thead><tr><th>TC</th><th>결과</th></tr></thead>
           <tbody>

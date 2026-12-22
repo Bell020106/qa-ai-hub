@@ -52,7 +52,8 @@ code, pre { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5p
 .mb { margin-bottom: 16px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-@media (max-width: 900px) { .grid2, .grid4 { grid-template-columns: minmax(0, 1fr); } .container { padding: 16px; } }
+/* 화면마다 따로 정한 칸 비율(style)보다 앞서도록 !important */
+@media (max-width: 900px) { .grid2, .grid4 { grid-template-columns: minmax(0, 1fr) !important; } .container { padding: 16px; } }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
 .panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -113,6 +114,8 @@ td.nowrap { white-space: nowrap; }
   .panel-head { flex-wrap: wrap; }
   .panel-head h2, .panel-head h3 { flex: 1 0 100%; }
   .table-wrap table { min-width: 760px; }
+  .table-wrap.fit { max-height: 240px !important; }
+  .table-wrap.fit table { min-width: 0; }
   .topbar-in { padding: 10px 16px; flex-wrap: wrap; gap: 4px 12px; }
   .brand { white-space: nowrap; }
   .stepper { grid-template-columns: repeat(2, 1fr); }
