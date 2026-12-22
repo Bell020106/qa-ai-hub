@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -199,6 +199,18 @@ function eve(text: string): Situations | undefined {
     : [{ v: `${before} 23:59`, ok: false }, { v: `${at} 00:00`, ok: true }];
   const rule = `${at}${dir}`;
   return { axis: "경계값", note: rule, ask: `"${rule}"를 벗어나면(예: ${points.find((p) => !p.ok)!.v})`, points: points.map((p) => ({ label: `${rule} (${p.v})`, value: p.v, applies: p.ok })) };
+}
+
+/** "첫 결재 전까지만 회수할 수 있다", "발송 전까지 취소할 수 있다": 날짜가 아니라 일을 기준으로 한 기한 */
+function untilEvent(text: string): Situations | undefined {
+  const m = text.match(/(?:^|[은는이가을를]\s)([가-힣]+(?:\s[가-힣]+)?)\s전까지(?:만|는)?\s[^.]*수 있/);
+  if (!m || /\d|"/.test(text) || /[은는이가을를]\s/.test(m[1])) return undefined;
+  const [, event] = m;
+  return { axis: "경계값", note: `${event} 전까지`, ask: `"${event} 전까지"를 벗어나면(예: ${event} 뒤)`, points: [
+    { label: `${event} 직전`, value: `${josa(event, "이", "가")} 일어나기 직전 상태`, applies: true },
+    { label: `${event} 뒤`, value: `${josa(event, "이", "가")} 끝난 직후 상태`, applies: false },
+    { label: `화면을 연 사이에 ${event}`, value: `화면을 열어 둔 사이에 ${josa(event, "이", "가")} 끝난 상태`, applies: false },
+  ] };
 }
 
 /** "이미 신청한 날짜와 겹치면 신청할 수 없다" */
