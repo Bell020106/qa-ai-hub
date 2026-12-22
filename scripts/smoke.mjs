@@ -2102,6 +2102,7 @@ async function karaoke() {
   check("[노래방] 남은 곡을 다음 날, 다른 지점, 다음 사람으로 확인한다", want("남은 곡은", "다음 날").includes("그대로") && want("남은 곡은", "다른 사람이").includes("쓸 수 없다") && asked("남은 곡은").includes("언제까지"), `${data("남은 곡은")} | ${asked("남은 곡은")}`);
   check("[노래방] 빈 방의 불을 9분, 10분, 그사이 들어온 때로 확인한다", want("불이 꺼진다", "지 9분").includes("켜져") && want("불이 꺼진다", "지 10분").includes("꺼진다") && want("불이 꺼진다", "들어옴").includes("다시 센다") && asked("불이 꺼진다").includes("무엇으로"), `${data("불이 꺼진다")} | ${asked("불이 꺼진다")}`);
   check("[노래방] 예약한 노래 순서를 나오는 중인 것과 옮기는 도중 시작된 때로 확인한다", want("순서를 바꿀", "셋째를").includes("다음에 나오고") && want("순서를 바꿀", "지금 나오는").includes("끊기지") && want("순서를 바꿀", "그 차례가").includes("두 번") && asked("순서를 바꿀").includes("다른 사람"), `${data("순서를 바꿀")} | ${asked("순서를 바꿀")}`);
+  check("[노래방] 첫 글자 찾기를 초성, 영어 대소문자, 없는 글자로 확인한다", want("첫 글자만", "사").includes("시작하는") && data("첫 글자만").includes("ㅅㄹ") && data("첫 글자만").includes("Love Song") && asked("첫 글자만").includes("무엇부터"), `${data("첫 글자만")} | ${asked("첫 글자만")}`);
   // (노래방 점검 끝)
   const first = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
