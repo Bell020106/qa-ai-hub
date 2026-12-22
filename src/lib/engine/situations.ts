@@ -1254,7 +1254,7 @@ function shownOnDay(text: string): Situations | undefined {
 
 /** "일요일과 공휴일에는 배송하지 않는다" */
 function notOnDays(text: string): Situations | undefined {
-  const m = text.match(/((?:(?:[월화수목금토일]요일|공휴일|주말|명절|휴일)\s*(?:과|와|,|·|및)?\s*)+)(?:에는|에|은|는)\s+([^."\d]*?(?:지 않는다|지 않습니다|쉰다|쉽니다|안 한다|없다))/);
+  const m = text.match(/((?:(?:[월화수목금토일]요일|공휴일|주말|명절|휴일)\s*(?:과|와|,|·|및)?\s*)+)(?:에는|에|은|는)\s+([^."\d]*?(?:지 않는다|지 않습니다|쉰다|쉽니다|안 한다))/);
   if (!m || /"/.test(text)) return undefined;
   const days = m[1].match(/[월화수목금토일]요일|공휴일|주말|명절|휴일/g) ?? [];
   const act = m[2].trim();
