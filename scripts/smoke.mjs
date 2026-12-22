@@ -994,6 +994,19 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function weather() {
+  // ── 날씨 앱과 PM 문의표 다듬기 ──
+  const p = await create({ name: "날씨 시험", domain: "custom", domainName: "날씨", platforms: ["Android"], targetUrl: "", spec: "# 날씨\n1. 미세먼지 농도는 0~30 좋음, 31~80 보통, 81~150 나쁨, 151 이상 매우 나쁨으로 표시한다.\n2. 시간별 예보는 24시간까지 옆으로 밀어서 본다.\n3. 영하 기온은 앞에 - 를 붙여 표시한다.\n4. 기온은 섭씨와 화씨로 바꿔 볼 수 있다.\n5. 인터넷이 끊기면 마지막으로 받은 날씨와 받은 시각을 보여 준다.\n6. 폭염 특보가 발효되면 화면 맨 위에 특보를 표시하고 해제되면 사라진다.\n7. 위젯은 1시간마다 새로 고친다.\n8. 관심 지역은 최대 10곳까지 등록하고 끌어서 순서를 바꾼다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  const grade = (v) => of(1).find((t) => t.testData === v)?.expected ?? "없음";
+  check("[날씨] 등급이 바뀌는 자리마다 맞는 등급", grade("30").startsWith('"좋음"으로') && grade("31").startsWith('"보통"으로') && grade("150").startsWith('"나쁨"') && grade("151").startsWith('"매우 나쁨"') && !asked(1).includes("벗어나면(예"), `${data(1)} | ${asked(1)}`);
+  // (날씨 점검 끝)
+}
+
 async function wedding() {
   // ── 모바일 청첩장과 테스트 설계 손보기 ──
   const p = await create({ name: "청첩장 시험", domain: "custom", domainName: "청첩장", platforms: ["Android"], targetUrl: "", spec: "# 청첩장\n1. 청첩장 주소는 예식 후 6개월 동안 열린다.\n2. 방명록은 작성할 때 정한 비밀번호로만 지울 수 있다.\n3. 예식일까지 남은 날을 D-day로 보여 준다.\n4. 계좌번호 복사 버튼을 누르면 계좌번호가 복사된다.\n5. 동반 인원은 본인을 포함해 최대 5명까지 입력할 수 있다.\n6. 카카오톡으로 공유하면 대표 사진과 예식 날짜가 미리보기로 나온다.\n7. 배경 음악은 처음에 꺼져 있고 버튼을 눌러야 나온다.\n8. 오시는 길에 지도를 보여 준다." });
@@ -2119,7 +2132,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

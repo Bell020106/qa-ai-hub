@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -886,6 +886,18 @@ function offAtFirst(text: string): Situations | undefined {
     { label: "다시 누름", value: "버튼을 두 번 누름", applies: true, expected: `${josa(what, "이", "가")} 다시 ${now} 있다` },
     { label: "다시 들어옴", value: `${other === "켜" ? "켠" : "끈"} 뒤 나갔다가 다시 들어옴`, applies: true, open: true, expected: "바꾼 상태가 이어지는지 기록해 PM에게 확인한다" },
   ] };
+}
+
+/** "미세먼지는 0~30 좋음, 31~80 보통, 81 이상 나쁨으로 표시한다": 등급이 바뀌는 자리마다 */
+function gradeBands(text: string): Situations | undefined {
+  if (!/(표시|나눈|구분|보여|분류)/.test(text) || /"/.test(text)) return undefined;
+  const bands = [...text.matchAll(/(\d+)\s*[~∼–-]\s*(\d+)\s*(?:점|㎍\/㎥)?(?:은|는|이면|:)?\s+(매우 [가-힣]+?|아주 [가-힣]+?|[가-힣]+?)(?=,|으로|로 |이고|이며|\s|$)/g)].map((m) => ({ from: Number(m[1]), to: Number(m[2]), name: m[3] }));
+  if (bands.length < 2 || bands.some((b, i) => b.from > b.to || (i > 0 && b.from !== bands[i - 1].to + 1))) return undefined;
+  const top = text.match(/(\d+)\s*(?:점)?\s*이상(?:은|이면)?\s+(매우 [가-힣]+?|아주 [가-힣]+?|[가-힣]+?)(?=,|으로|로 |이고|이며|\s|$)/);
+  const last = bands[bands.length - 1];
+  const points = bands.flatMap((b) => [...new Set([b.from, b.to])].map((v) => ({ label: `${b.name} ${v === b.from ? "시작" : "끝"} (${v})`, value: String(v), applies: true, expected: `"${b.name}"${josa(b.name, "으로", "로").slice(b.name.length)} 표시된다` })));
+  if (top && Number(top[1]) === last.to + 1) points.push({ label: `${top[2]} 시작 (${top[1]})`, value: top[1], applies: true, expected: `"${top[2]}"${josa(top[2], "으로", "로").slice(top[2].length)} 표시된다` });
+  return { axis: "경계값", note: bands.map((b) => b.name).join("/"), ask: "값을 받지 못했거나 정한 범위를 벗어나면", points };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */
