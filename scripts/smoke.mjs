@@ -2005,6 +2005,7 @@ async function weddingHall() {
   check("[결혼식장] '하루에 홀마다 다섯 번'을 다른 홀, 취소한 뒤, 동시 예약으로 확인한다", want("홀마다", "5번째").includes("받는다") && want("홀마다", "6번째").includes("받지 않는다") && data("홀마다").includes("다른 홀") && want("홀마다", "동시에").includes("한 사람만") && asked("홀마다").includes("기다릴"), `${data("홀마다")} | ${asked("홀마다")}`);
   check("[결혼식장] 비워 둘 30분을 29분, 30분, 앞에 넣은 때로 확인한다", want("사이에는", "13:29 시작").includes("없다") && want("사이에는", "13:30 시작").includes("있다") && want("사이에는", "13:01에 끝나는").includes("없다") && asked("사이에는").includes("늦게 끝나면"), `${data("사이에는")} | ${asked("사이에는")}`);
   check("[결혼식장] 성수기 대관료를 금액으로, 계약한 날과 쓰는 날이 다른 때로 확인한다", want("성수기", "성수기, 원래").includes("120,000원") && want("성수기", "아닌 날").includes("100,000원") && asked("성수기").includes("언제부터"), `${data("성수기")} | ${asked("성수기")}`);
+  check("[결혼식장] 보증 인원을 적게, 꼭 맞게, 넘게 온 때로 확인한다", want("적게 와도", "150명").includes("200명 식대") && want("적게 와도", "201명").includes("PM에게") && asked("적게 와도").includes("넘게 오면"), `${data("적게 와도")} | ${asked("적게 와도")}`);
   // (결혼식장 점검 끝)
   const browser = await chromium.launch();
   try {
