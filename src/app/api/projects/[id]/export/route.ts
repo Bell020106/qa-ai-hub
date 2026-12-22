@@ -35,6 +35,30 @@ const tcSheet = (p: Project, ids?: string[]): Sheet => ({
 /** 고르는 칸의 목록은 255자까지만 담긴다 */
 const reqList = (p: Project) => { const ids = p.design?.requirements.map((r) => r.id) ?? []; return ids.join(",").length <= 255 ? ids : []; };
 
+function traceRows(p: Project): unknown[][] {
+  const trace = new Map(traceOf(p).map((t) => [t.reqId, t]));
+  const head = ["REQ", "기획서 문장", "범위", "리스크", "TC 수", "검수 완료", "통과", "실패", "막힘", "미실행", "상태", "TC", "열린 결함"];
+  const rows = (p.design?.requirements ?? []).map((r) => {
+    const t = trace.get(r.id)!;
+    return [r.id, r.description, r.scope, r.risk, t.tcs.length, t.reviewed, t.pass, t.fail, t.blocked, t.waiting, traceText(t), t.tcs.join(" "), t.defects.join(" ")];
+  });
+  return [head, ...rows];
+}
+
+function questionRows(p: Project): unknown[][] {
+  const head = ["ID", "우선순위", "분류", "관련 REQ", "기획서 문장", "문의", "근거", "답변", "상태"];
+  const rows = (p.analysis?.questions ?? []).map((q) => [q.id, q.priority, q.category, q.reqRef ?? "", q.basis ?? "", q.question, q.reason, q.answer ?? "", q.status === "dropped" ? "묻지 않음" : q.status === "open" ? (answerGap(q.question, q.answer) ? "다시 확인" : "미답변") : "답변 완료"]);
+  return [head, ...rows];
+}
+
+function defectRows(p: Project): unknown[][] {
+  const nameOf = (id?: string) => p.defects.find((x) => x.id === id)?.title ?? "";
+  const state = { draft: "초안", registered: "Jira 등록", resolved: "해결", dismissed: "기각" };
+  const head = ["ID", "제목", "심각도", "우선순위", "상태", "Jira", "관련 REQ", "TC", "재현 횟수", "환경", "사전 조건", "재현 절차", "기대 결과", "실제 결과", "발견 시각", "메모", "묶은 결함"];
+  const rows = byUrgency(p.defects).map((d) => [d.id, d.title, d.severity, d.priority, d.duplicateOf ? "중복" : state[d.status], d.jiraKey, d.reqId, d.tcId, d.seen ?? 1, d.environment, d.precondition, d.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"), d.expected, d.actual, new Date(d.createdAt).toLocaleString("ko-KR"), d.note ?? "", nameOf(d.duplicateOf)]);
+  return [head, ...rows];
+}
+
 const excel = (name: string, sheets: Sheet[]) =>
   new Response(new Uint8Array(writeXlsx(sheets)), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename*=UTF-8''${name}.xlsx` } });
 
@@ -50,6 +74,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(JSON.stringify(toFile(p), null, 1), { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}.qahub.json` } });
   // 칸 너비와 고르는 칸까지 갖춘 엑셀 파일
   if (type === "tc-xlsx") return excel(`${fname}_TC`, [tcSheet(p, url.searchParams.get("ids")?.split(","))]);
+  // 과제 하나의 산출물을 시트로 나눠 한 파일에 담는다. 빈 표는 넣지 않는다
+  if (type === "all-xlsx") {
+    const sheets: Sheet[] = [
+      tcSheet(p),
+      { name: "추적표", rows: traceRows(p), widths: { "기획서 문장": 60, 상태: 22, TC: 36, "열린 결함": 24 } },
+      { name: "PM 문의표", rows: questionRows(p), widths: { "기획서 문장": 40, 문의: 50, 근거: 36, 답변: 46 } },
+      { name: "결함", rows: defectRows(p), widths: { ID: 16, 제목: 40, 환경: 24, "사전 조건": 26, "재현 절차": 40, "기대 결과": 40, "실제 결과": 40, "발견 시각": 20, 메모: 26, "묶은 결함": 26 } },
+    ];
+    return excel(`${fname}_QA`, sheets.filter((x, i) => !i || x.rows.length > 1));
+  }
   if (type === "tc-csv") {
     const csv = tcRows(p, url.searchParams.get("ids")?.split(",")).map((r) => r.map(cell).join(",")).join("\r\n");
     // BOM: 엑셀에서 한글이 깨지지 않도록
@@ -59,13 +93,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
   // 요구사항 추적표: 기획서 문장마다 무엇으로 확인했고 결과가 어떤지
   if (type === "trace-csv" && p.design) {
-    const trace = new Map(traceOf(p).map((t) => [t.reqId, t]));
-    const head = ["REQ", "기획서 문장", "범위", "리스크", "TC 수", "검수 완료", "통과", "실패", "막힘", "미실행", "상태", "TC", "열린 결함"];
-    const rows = p.design.requirements.map((r) => {
-      const t = trace.get(r.id)!;
-      return [r.id, r.description, r.scope, r.risk, t.tcs.length, t.reviewed, t.pass, t.fail, t.blocked, t.waiting, traceText(t), t.tcs.join(" "), t.defects.join(" ")].map(cell).join(",");
-    });
-    return new Response("\uFEFF" + [head.join(","), ...rows].join("\r\n"), {
+    const [head, ...rows] = traceRows(p).map((r) => r.map(cell).join(","));
+    return new Response("\uFEFF" + [head, ...rows].join("\r\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_trace.csv` },
     });
   }
@@ -75,11 +104,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(reportHtml(p, run), { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_report.html` } });
   }
   if (type === "defects-csv") {
-    const nameOf = (id?: string) => p.defects.find((x) => x.id === id)?.title ?? "";
-    const state = { draft: "초안", registered: "Jira 등록", resolved: "해결", dismissed: "기각" };
-    const head = ["ID", "제목", "심각도", "우선순위", "상태", "Jira", "관련 REQ", "TC", "재현 횟수", "환경", "사전 조건", "재현 절차", "기대 결과", "실제 결과", "발견 시각", "메모", "묶은 결함"];
-    const rows = byUrgency(p.defects).map((d) => [d.id, d.title, d.severity, d.priority, d.duplicateOf ? "중복" : state[d.status], d.jiraKey, d.reqId, d.tcId, d.seen ?? 1, d.environment, d.precondition, d.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"), d.expected, d.actual, new Date(d.createdAt).toLocaleString("ko-KR"), d.note ?? "", nameOf(d.duplicateOf)].map(cell).join(","));
-    return new Response("\uFEFF" + [head.join(","), ...rows].join("\r\n"), {
+    const [head, ...rows] = defectRows(p).map((r) => r.map(cell).join(","));
+    return new Response("\uFEFF" + [head, ...rows].join("\r\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_defects.csv` },
     });
   }
@@ -93,9 +119,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return Response.json(jiraPayload(d));
   }
   if (type === "questions-csv" && p.analysis) {
-    const head = ["ID", "우선순위", "분류", "관련 REQ", "기획서 문장", "문의", "근거", "답변", "상태"];
-    const rows = p.analysis.questions.map((q) => [q.id, q.priority, q.category, q.reqRef ?? "", q.basis ?? "", q.question, q.reason, q.answer ?? "", q.status === "dropped" ? "묻지 않음" : q.status === "open" ? (answerGap(q.question, q.answer) ? "다시 확인" : "미답변") : "답변 완료"].map(cell).join(","));
-    return new Response("﻿" + [head.join(","), ...rows].join("\r\n"), {
+    const [head, ...rows] = questionRows(p).map((r) => r.map(cell).join(","));
+    return new Response("﻿" + [head, ...rows].join("\r\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_PM_questions.csv` },
     });
   }

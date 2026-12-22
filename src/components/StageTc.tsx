@@ -94,7 +94,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const bring = async (picked?: File) => {
     if (!picked || (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 가져올까요?"))) return;
     let rows: string[][];
-    try { rows = await readTable(picked); } catch (e) { return alert((e as Error).message); }
+    try { rows = await readTable(picked, "TC-ID"); } catch (e) { return alert((e as Error).message); }
     const plan = planImport(rows, p.tcs, p.design!.requirements.map((r) => r.id), p.platforms, p.tcVersion ?? 0);
     if (plan.errors.length) return alert(`가져오지 않았습니다. 파일에서 ${plan.errors.length}곳을 고쳐 주세요.\n\n${plan.errors.slice(0, 8).join("\n")}${plan.errors.length > 8 ? `\n… 외 ${plan.errors.length - 8}곳` : ""}`);
     if (!plan.changes.length && !plan.adds.length) return alert("지금 TC와 달라진 내용이 없습니다.");

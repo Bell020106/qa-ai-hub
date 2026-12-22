@@ -299,7 +299,7 @@ function AnswerImport({ questions, act }: { questions: Question[]; act: StagePro
   const load = async (file?: File) => {
     if (!file) return;
     try {
-      const [head = [], ...rows] = await readTable(file);
+      const [head = [], ...rows] = await readTable(file, "문의");
       const [qi, ai, bi, ii] = [["문의"], ["답변", "PM 답변"], ["기획서 문장"], ["ID"]].map((names) => head.findIndex((h) => names.includes(h.trim())));
       if (qi < 0 || ai < 0) throw new Error("'문의'와 '답변' 열을 찾지 못했습니다. [엑셀용 CSV 내보내기]로 받은 파일에 답을 채워 주세요.");
       const norm = (s = "") => s.replace(/^'/, "").replace(/\s+/g, " ").trim();

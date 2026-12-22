@@ -1026,6 +1026,11 @@ async function vacuum() {
     const put = async (label, buffer) => { const n = said.length; await page.getByLabel(label).setInputFiles({ name: "고친 파일.xlsx", mimeType: "", buffer }); for (let i = 0; i < 50 && said.length === n; i++) await page.waitForTimeout(100); return said.at(-1); };
     const back = await put("엑셀에서 고친 파일", readFileSync(got.path));
     check("[엑셀] 내보낸 엑셀을 그대로 가져오면 달라진 것이 없다", got.name.endsWith("_TC.xlsx") && back === "지금 TC와 달라진 내용이 없습니다.", back);
+    const all = await down("산출물 엑셀");
+    if (process.env.KEEP) copyFileSync(all.path, `${process.env.KEEP}/all.xlsx`);
+    await open(1);
+    const none = await put("답변 파일", readFileSync(all.path));
+    check("[엑셀] 산출물을 한 파일로 받고, 그 안의 문의표 시트에서 답변을 읽는다", all.name.endsWith("_QA.xlsx") && none.startsWith("새로 반영할 답변이 없습니다"), none);
     // (청소기 화면 끝)
   } finally {
     await browser.close();

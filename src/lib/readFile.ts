@@ -68,11 +68,14 @@ function rowsToText(rows: string[][]) {
   return out.join("\n");
 }
 
-/** 엑셀·CSV의 첫 표 (PM 답변 가져오기) */
-export async function readTable(file: File): Promise<string[][]> {
+/** 엑셀·CSV의 표 하나. 시트가 여럿이면 찾는 열이 첫 줄에 있는 시트를 고른다 */
+export async function readTable(file: File, want: string): Promise<string[][]> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (file.size > MAX) throw new Error("20MB보다 큰 파일은 읽을 수 없습니다.");
-  if (ext === "xlsx") return (await readXlsx(await file.arrayBuffer()))[0]?.rows ?? [];
+  if (ext === "xlsx") {
+    const sheets = await readXlsx(await file.arrayBuffer());
+    return (sheets.find((s) => s.rows[0]?.some((h) => h.trim() === want)) ?? sheets[0])?.rows ?? [];
+  }
   if (["csv", "tsv", "txt"].includes(ext)) return parseCsv(decode(await file.arrayBuffer()));
   throw new Error("엑셀(.xlsx)이나 CSV 파일을 골라 주세요.");
 }
