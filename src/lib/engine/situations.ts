@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2737,6 +2737,21 @@ function mustPress(text: string): Situations | undefined {
     { label: "원인이 남음", value: `${josa(button, "을", "를")} 눌렀는데 원인이 그대로임`, applies: true, open: true, expected: "다시 울리는 때를 기록해 PM에게 확인한다" },
     { label: "다른 화면", value: "다른 화면을 보고 있거나 화면이 꺼져 있음", applies: false, expected: `소리가 들리고, 어디에서 ${josa(button, "을", "를")} 누르는지 알 수 있다` },
     { label: "다른 사람", value: `${who ?? "담당자"}가 아닌 사람이 ${josa(button, "을", "를")} 누름`.replace(/([가-힣]+)가 아닌/, (_, w: string) => `${josa(w, "이", "가")} 아닌`), applies: false, expected: "꺼지지 않고 까닭을 알 수 있다" },
+  ] };
+}
+
+/** "설비를 정지하려면 두 사람이 승인해야 한다" */
+function twoApprove(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[을를]\s*([가-힣]+)하려면\s+(두|세|2|3)\s*(?:사람|명)(?:이|의)?\s*(?:모두\s*)?(승인|동의|확인|허락)[을를]?\s*(?:해야|받아야)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, act, n, ok] = m;
+  const all = n === "3" || n === "세" ? "세" : "두";
+  return { axis: "경계값", note: `${all} 사람 ${ok}`, ask: `${josa(ok, "을", "를")} 기다리다 시간이 오래 지나면`, points: [
+    { label: "모두", value: `${all} 사람이 모두 ${ok}`, applies: true, expected: `${josa(what, "이", "가")} ${act}된다. 누가 ${ok}했는지 남는다` },
+    { label: "한 명 모자람", value: `한 명이 모자라게 ${ok}`, applies: false, expected: `${act}되지 않고, 몇 명을 더 기다리는지 알 수 있다` },
+    { label: "같은 사람", value: `한 사람이 ${josa(ok, "을", "를")} 여러 번 누름`, applies: false, expected: "한 명으로 센다" },
+    { label: "한 명이 거절", value: `한 명은 ${ok}, 한 명은 거절`, applies: false, expected: `${act}되지 않고, 모두에게 거절된 것을 알린다` },
+    { label: "요청한 사람", value: `요청한 사람이 스스로 ${ok}`, applies: true, open: true, expected: "한 명으로 세는지 기록해 PM에게 확인한다" },
   ] };
 }
 
