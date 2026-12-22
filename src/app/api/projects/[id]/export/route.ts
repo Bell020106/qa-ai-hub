@@ -3,6 +3,7 @@ import { getProject } from "@/lib/db";
 import { defectMarkdown, jiraPayload } from "@/lib/jira";
 import { byUrgency } from "@/lib/types";
 import { reportHtml } from "@/lib/report";
+import { toFile } from "@/lib/transfer";
 import { TC_BATCH, TC_COLUMNS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!p) return new Response("not found", { status: 404 });
   const fname = encodeURIComponent(p.name.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"));
 
+  if (type === "project-json")
+    return new Response(JSON.stringify(toFile(p), null, 1), { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}.qahub.json` } });
   if (type === "tc-csv") {
     const ids = url.searchParams.get("ids")?.split(",");
     const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));

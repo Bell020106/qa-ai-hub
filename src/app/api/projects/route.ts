@@ -1,8 +1,8 @@
 import { handle } from "@/lib/http";
 import { getProject, insertProject, listProjects, now, uid, HttpError } from "@/lib/db";
 import { pickEngine, tcMetrics } from "@/lib/pipeline";
-import { getSample } from "@/lib/samples";
-import { copyProject } from "@/lib/transfer";
+import { findSample, getSample } from "@/lib/samples";
+import { copyProject, fromFile } from "@/lib/transfer";
 import { resolveDomain, suggestDomain } from "@/lib/domains";
 import { isOpenDefect, PLATFORMS, type Project } from "@/lib/types";
 
@@ -27,7 +27,14 @@ export async function GET() {
 
 export async function POST(req: Request) {
   return handle(async () => {
-    const body = (await req.json()) as Partial<Project> & { sample?: string; copyOf?: string };
+    const body = (await req.json()) as Partial<Project> & { sample?: string; copyOf?: string; file?: unknown };
+    if (body.file) {
+      const made = fromFile(body.file);
+      // 샘플의 테스트 대상은 이 허브가 띄우는 화면이라 주소가 PC마다 다르다
+      if (findSample(made.spec)) made.targetUrl = new URL(req.url).origin;
+      insertProject(made);
+      return { id: made.id, name: made.name };
+    }
     if (body.copyOf) {
       const from = getProject(body.copyOf);
       if (!from) throw new HttpError(404, "복제할 과제를 찾을 수 없습니다.");

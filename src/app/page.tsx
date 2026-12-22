@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import TopBar from "@/components/TopBar";
 import { call, fmtTime } from "@/components/api";
 import { SAMPLES } from "@/lib/samples";
@@ -47,6 +47,21 @@ export default function Home() {
     call<Row[]>("/api/projects").then((r) => { setRows(r); return call<Recovery | null>("/api/recovery").then(setLost); }).catch((e) => setErr((e as Error).message));
   }, []);
   useEffect(load, [load]);
+
+  const file = useRef<HTMLInputElement>(null);
+  async function bring(picked?: File) {
+    if (!picked) return;
+    setBusy("file");
+    try {
+      let json: unknown;
+      try { json = JSON.parse((await picked.text()).replace(/^\uFEFF/, "")); } catch { throw new Error("QA AI Hub에서 내보낸 과제 파일이 아닙니다."); }
+      const { id } = await call<{ id: string }>("/api/projects", { file: json });
+      router.push(`/projects/${id}`);
+    } catch (e) {
+      alert((e as Error).message);
+      setBusy(null);
+    }
+  }
 
   async function startSample(sample: string) {
     setBusy(sample);
@@ -94,6 +109,8 @@ export default function Home() {
           </div>
           <div className="row">
             <Link className="btn primary" href="/projects/new">+ 새 기획서 등록</Link>
+            <input ref={file} type="file" accept=".json" hidden aria-label="과제 파일" onChange={(e) => { bring(e.target.files?.[0]); e.target.value = ""; }} />
+            <button className="btn" disabled={!!busy} title="다른 PC에서 [과제 파일로 내보내기]로 만든 파일을 새 과제로 엽니다" onClick={() => file.current?.click()}>{busy === "file" && <span className="spin" />}과제 파일 가져오기</button>
           </div>
         </section>
 
