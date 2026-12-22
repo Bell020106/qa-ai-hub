@@ -53,6 +53,10 @@ export async function analyze(id: string) {
   const engine = engineOf(p);
   const dom = resolveDomain(p);
   const a = engine === "claude" ? await claudeAnalyze(p.spec, p.policy, dom) : engine === "demo" ? structuredClone(findSample(p.spec)!.analysis) : rulesAnalyze(p.spec, p.policy, dom);
+  // API는 문구를 보여 주지 않고 응답한다
+  if (engine === "rules" && p.platforms.every((x) => x === "API"))
+    for (const q of a.questions)
+      q.question = q.question.replace("어떤 동작을 하고 어떤 문구를 보여 주나요?", "어떤 상태 코드와 오류 내용을 응답하나요?").replace("어떻게 동작하고 어떤 문구를 보여 주나요?", "어떻게 처리하고 무엇을 응답하나요?").replace("보여 줄 동작과 문구는 무엇인가요?", "응답할 상태 코드와 오류 내용은 무엇인가요?");
   return updateProject(id, (x) => {
     stampBasis(x.analysis?.questions ?? [], x.spec);
     stampBasis(a.questions, x.spec);
