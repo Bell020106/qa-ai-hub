@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? irreversible(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? irreversible(text) ?? resend(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -132,6 +132,17 @@ function irreversible(text: string): Situations | undefined {
     { label: "하기 전 확인", value: `${act.replace(/면$/, "")}려고 할 때`.replace(/하려고/, "하려고"), applies: true, expected: "되돌릴 수 없다는 안내와 함께 다시 묻고, 취소하면 아무것도 바뀌지 않는다" },
     { label: "하고 난 뒤", value: `"${act}"을 실제로 한 상태`, applies: true, expected: m[2].trim() + (/[없]$/.test(m[2]) ? "다" : "") },
     { label: "다른 길로 남아 있는지", value: "새로고침, 다른 기기, 검색, 알림, 이전 주소로 확인", applies: true, expected: "지워진 내용이 어디에서도 보이지 않는다" },
+  ] };
+}
+
+/** "인터넷이 끊기면 보관했다가 다시 연결되면 순서대로 보낸다" */
+function resend(text: string): Situations | undefined {
+  const m = text.match(/(?:인터넷|네트워크|통신|연결|와이파이)[이가]?\s*(?:끊기|끊어지|없으|불안정하)[^.]*?면\s([^.]*(?:연결되|복구되|돌아오)[^.]*?면\s*,?\s*([^.]*(?:보낸|보내|전송|동기화|업로드|올린|저장|반영)[^.]*))/);
+  if (!m || /"/.test(text)) return undefined;
+  return { axis: "경계값", note: "끊겼다가 다시 연결", points: [
+    { label: "끊긴 동안 여러 건", value: "끊긴 상태에서 3건을 처리한 뒤 다시 연결", applies: true, expected: "3건이 한 순서 그대로 한 번씩만 처리된다" },
+    { label: "보내는 도중에 끊김", value: "1건을 보내는 중에 연결을 끊었다가 다시 연결", applies: true, expected: "빠지거나 두 번 처리되지 않는다" },
+    { label: "끊긴 채로 껐다 켬", value: "끊긴 상태에서 1건을 처리하고 껐다 켠 뒤 다시 연결", applies: true, expected: "보관한 것이 사라지지 않고 처리된다" },
   ] };
 }
 

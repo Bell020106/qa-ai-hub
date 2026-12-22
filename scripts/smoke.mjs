@@ -1003,6 +1003,7 @@ async function messenger() {
   check("[메신저] 되돌릴 수 없는 동작을 막힌 동작으로 읽지 않는다", !project.tcs.some((t) => t.reqId === "REQ-001" && t.expected.includes("막히고")) && at(1, "려고 할 때").includes("다시 묻고") && at(1, "실제로 한").includes("삭제되고"), data(1));
   const plus = project.analysis.questions.filter((q) => ["REQ-002", "REQ-005"].includes(q.reqRef));
   check("[메신저] 100개 초과와 99+가 어긋난 것만 묻는다", plus.length === 1 && plus[0].reqRef === "REQ-002" && plus[0].question.includes("100개일 때"), plus.map((q) => q.question).join(" / "));
+  check("[메신저] 끊겼다가 연결되면 순서대로 한 번씩만", at(3, "3건을 처리한 뒤").includes("한 번씩만") && at(3, "껐다 켠 뒤").includes("사라지지 않고"), data(3));
   // (메신저 점검 끝)
 }
 
