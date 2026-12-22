@@ -2025,6 +2025,11 @@ async function weddingHall() {
     await b.waitForTimeout(600);
     const again = [await save(b), await kept()];
     check("[결혼식장] 고치는 사이에 다른 창이 바꾼 칸은, 화면이 새로 고쳐진 뒤에도 말없이 덮어쓰지 않는다", first[0] === 409 && first[1] === "첫째 창에서 저장한 글" && first[2] === "둘째 창에서 쓰던 글" && again[0] === 200 && again[1] === "둘째 창에서 쓰던 글", JSON.stringify([first, again]));
+    const run = (await p.act("startManualRun")).project.runs[0];
+    await p.act("commentRun", { runId: run.id, message: "먼저 적은 의견" });
+    const lost = await refused(() => p.act("commentRun", { runId: run.id, message: "나중 의견", was: { message: "" } }));
+    const seenIt = (await p.act("commentRun", { runId: run.id, message: "합친 의견", was: { message: "먼저 적은 의견" } })).project.runs[0].comment;
+    check("[결혼식장] 리포트에 실을 말도 다른 사람이 먼저 적었으면 알려 준다", lost?.includes("먼저 적은 의견") && seenIt === "합친 의견", lost);
     // (결혼식장 화면 끝)
   } finally { await browser.close(); }
 }

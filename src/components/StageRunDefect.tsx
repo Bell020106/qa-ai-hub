@@ -206,7 +206,7 @@ function RunComment({ run, onDirty, act, busy }: { run: Run; onDirty: (x: boolea
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   if (!open) return <div className="row small">{run.comment && <span className="grow" style={{ whiteSpace: "pre-wrap" }}><b>리포트에 싣는 말</b> {run.comment}</span>}<button className="btn sm ghost" onClick={() => setOpen(true)}>{run.comment ? "고치기" : "+ 리포트에 실을 말 적기"}</button></div>;
   return (
-    <form className="col" style={{ gap: 6 }} onSubmit={async (e) => { e.preventDefault(); if (await commit(() => act({ type: "commentRun", runId: run.id, message: v }, "리포트에 실을 말을 저장했습니다"))) setOpen(false); }}>
+    <form className="col" style={{ gap: 6 }} onSubmit={async (e) => { e.preventDefault(); if (await commit((_, was) => act({ type: "commentRun", runId: run.id, message: v, was: { message: was.v } }, "리포트에 실을 말을 저장했습니다"))) setOpen(false); }}>
       <label className="field">리포트에 실을 말 <span className="hint">결과 리포트 맨 위에 나옵니다. 배포해도 되는지, 해 보지 못한 것은 무엇인지 적어 주세요.</span>
         <textarea autoFocus rows={2} maxLength={1000} placeholder="예: 요금 계산을 고친 뒤 배포하는 것이 좋겠습니다. 정전 시험은 하지 못했습니다." value={v} onChange={(e) => setV(e.target.value)} />
       </label>

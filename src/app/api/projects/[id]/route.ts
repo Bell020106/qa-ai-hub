@@ -450,7 +450,9 @@ export async function POST(req: Request, { params }: Ctx) {
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId);
           if (!run) throw new HttpError(404, "실행 기록을 찾을 수 없습니다.");
-          run.comment = b.message?.trim().slice(0, 1000) || undefined;
+          const next = b.message?.trim().slice(0, 1000) || undefined;
+          if (b.was?.message !== undefined && (run.comment ?? "") !== b.was.message && run.comment !== next) throw new HttpError(409, `다른 창에서 먼저 바꿨습니다: "${(run.comment ?? "").slice(0, 80)}". 그래도 바꾸려면 한 번 더 저장하세요.`, "conflict");
+          run.comment = next;
         }));
       case "finishManualRun":
         return view(updateProject(id, (p) => {
