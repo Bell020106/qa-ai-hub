@@ -94,5 +94,12 @@ export function readReply(text: string, questions: { id: string; question: strin
     line = line.replace(/^(?:→|->|=>|답변?\s*[:：]|A\s*[:：.])\s*/, "");
     if (line) for (const list of [cur, ...also]) list.push(line);
   }
+  // "3번 위와 같아요", "3번 1번과 동일"은 가리킨 답을 그대로 쓴다
+  const ids = [...found.keys()];
+  ids.forEach((id, i) => {
+    const m = found.get(id)!.join(" ").match(/^(?:(위|앞|바로 위)(?: ?(?:답|것|내용))?|(?:Q\s*-?\s*)?0*(\d{1,3})(?:번)?)(?:와|과|이랑|랑|하고)?\s*(?:동일|같)[가-힣]*[\s.!~]*$/i);
+    const from = m && (m[1] ? ids[i - 1] : ids.find((x) => Number(x.replace(/\D/g, "")) === Number(m[2])));
+    if (from && from !== id) found.set(id, found.get(from)!);
+  });
   return { answers: [...found].map(([id, x]) => ({ id, answer: x.join("\n") })).filter((x) => x.answer), unknown, rest };
 }
