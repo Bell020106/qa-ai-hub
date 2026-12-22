@@ -1,3 +1,4 @@
+import { draftActions, screensOf } from "./draftActions";
 import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
@@ -6,7 +7,7 @@ import { carryAnswers, carryChoices, carryTcs, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
-import type { Defect, Design, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
+import type { Action, Defect, Design, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
 
 // ─────────────────────────────────────────────────────────────
 // 파이프라인 오케스트레이터
@@ -133,8 +134,24 @@ export async function generateTcs(id: string, force = false) {
   return updateProject(id, (x) => {
     closeRuns(x);
     stashTcs(x);
+    // 문장에서 자동으로 채운 액션은 QA가 쓴 것이 아니므로 보관하지 않고, 바뀐 문장에 맞춰 다시 채운다
+    const screens = screensOf(x.screenMap);
+    const bare = (list: Action[]) => JSON.stringify(list.map((a) => [a.type, a.target ?? "", a.value ?? ""]));
+    const auto = (x.carry?.tcs ?? []).filter((t) => {
+      const draft = t.origin === "ai" && !tcEdited(t) && t.actions.length ? draftActions({ ...t, actions: [] }, x.carry!.reqs, screens) : undefined;
+      return !!draft && bare(draft) === bare(t.actions);
+    }).map((t) => { t.actions = []; t.automatable = false; return t.id; });
     const done = x.carry && carryTcs(x.carry, tcs, reqs, tcEdited);
     x.tcs = done?.tcs ?? tcs;
+    if (done && auto.length) {
+      const mine = new Set(auto.map((o) => done.moved[o]));
+      for (const t of x.tcs.filter((t) => t.changed || mine.has(t.id))) {
+        const draft = draftActions(t, reqs, screens);
+        if (!draft) continue;
+        [t.actions, t.automatable] = [draft, true];
+        if (t.changed) done.summary.refilled++;
+      }
+    }
     x.carrySummary = done?.summary;
     x.carry = undefined;
     if (x.design) x.design.tcsBehind = undefined;

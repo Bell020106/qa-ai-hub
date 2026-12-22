@@ -129,6 +129,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
       {p.carrySummary && (
         <div className="callout small">
           이전 TC에서 {p.carrySummary.kept}건을 이어받았고(검수 완료 {p.carrySummary.reviewed}건 포함), 새로 만들었거나 내용이 바뀐 TC가 {p.carrySummary.changed}건 있습니다.
+          {!!p.carrySummary.refilled && ` 바뀐 TC 중 ${p.carrySummary.refilled}건은 새 문장에 맞춰 실행 액션을 다시 채웠습니다.`}
           {p.carrySummary.parked > 0 && ` 맞는 요구사항이 없어진 TC 중 QA가 쓰거나 고친 ${p.carrySummary.parked}건은 [삭제된 TC 보기]에 보관했습니다.`}
           {p.tcs.some((t) => t.changed && t.status === "draft") && <> <button className="btn sm" onClick={() => setOnlyChanged(!onlyChanged)}>{onlyChanged ? "전체 보기" : "바뀐 TC만 보기"}</button></>}
         </div>

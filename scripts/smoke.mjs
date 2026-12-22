@@ -1015,6 +1015,19 @@ async function study() {
     const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
     check("[스터디] 눌러서 나오는 문구 속 숫자는 조건으로 읽지 않고, 입력 길이를 알려 주는 문구는 읽는다", of(1).length === 1 && of(1)[0].expected.includes("20분 안에") && data(8).includes("7자"), `${data(1)} | ${data(8)}`);
     // (스터디 점검 끝)
+    await p.act("scanScreen", { path: "/" });
+    await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
+    await p.act("fillActions", { tcIds: project.tcs.map((t) => t.id) });
+    const old = (await p.get()).project.tcs.filter((t) => t.actions.length).map((t) => t.reqId).join();
+    await p.act("reviseSpec", { spec: spec.replace("20분 안에", "30분 안에"), policy: "" });
+    await p.act("design");
+    await p.act("generateTcs", { force: true });
+    const now = (await p.get()).project;
+    const ready = now.tcs.filter((t) => t.actions.length);
+    check("[기획서 수정] 문장으로 채운 실행 액션은 새 문구에 맞춰 다시 채우고, 옛 TC를 보관하지 않는다", old === "REQ-001,REQ-002" && ready.length === 2 && ready[0].actions.at(-1).target.includes("30분 안에") && now.carrySummary.parked === 0 && now.carrySummary.refilled === 1, JSON.stringify(now.carrySummary));
+    await p.act("startRun", { tcIds: ready.map((t) => t.id) });
+    const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];
+    check("[기획서 수정] 다시 채운 액션이 그대로 실행된다", run.results.map((r) => r.status).join() === "PASS,PASS", run.results.map((r) => r.status).join());
   } finally {
     server.close();
   }

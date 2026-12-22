@@ -299,7 +299,7 @@ export interface Project {
   tcVersion?: number;
   /** 설계를 다시 하는 동안 보관하는 이전 TC */
   carry?: { tcs: TestCase[]; reqs: { id: string; title: string; description: string }[] };
-  carrySummary?: { kept: number; reviewed: number; changed: number; parked: number };
+  carrySummary?: { kept: number; reviewed: number; changed: number; parked: number; refilled?: number };
   tcGate?: GateResult;
   runs: Run[];
   defects: Defect[];

@@ -95,5 +95,5 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
       add({ ...o, origin: "manual", status: "deleted", reqId: same?.id ?? "", aiSnapshot: undefined, note: o.note.includes("에서 보관") ? o.note : [from, o.note].filter(Boolean).join("\n") });
     }
   }
-  return { tcs, moved, summary: { kept, reviewed, changed: next.length - kept, parked } };
+  return { tcs, moved, summary: { kept, reviewed, changed: next.length - kept, parked, refilled: 0 } };
 }

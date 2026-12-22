@@ -86,7 +86,7 @@ function draftOn(screen: Screen, when: string, message: string): Action[] | unde
 }
 
 /** "새로고침을 누르면 "방금 갱신됨"이 나온다" → 열기, 클릭, 문구 확인 */
-export function draftActions(tc: TestCase, reqs: Requirement[], screens: Screen[]): Action[] | undefined {
+export function draftActions(tc: TestCase, reqs: Pick<Requirement, "id" | "description">[], screens: Screen[]): Action[] | undefined {
   if (tc.platform !== "Web" || tc.actions.length || tc.status === "deleted" || !["기본 흐름", "UI"].includes(tc.depth3)) return undefined;
   const text = reqs.find((r) => r.id === tc.reqId)?.description.trim() ?? "";
   const m = text.match(/^(.+?면)[,\s]+(?:화면에\s*|바로\s*)?["“]([^"”]+)["”]\s*(?:문구|안내|메시지|안내 문구)?[이가을를라]?고?\s*(?:나온다|나타난다|보인다|표시된다|표시한다|뜬다|띄운다|보여 준다|안내한다|노출된다|노출한다)\.?$/);
