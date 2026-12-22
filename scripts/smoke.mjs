@@ -1824,6 +1824,7 @@ async function careHome() {
   check("[요양원] 식사량을 하나씩, 둘을 함께, 고르지 않은 때로 확인한다", want("식사량", "차례로").includes("하나만 저장") && want("식사량", "함께").includes("하나만 남는다") && want("식사량", "아무것도").includes("저장되지 않고") && asked("식사량").includes("나중에 고칠"), `${data("식사량")} | ${asked("식사량")}`);
   check("[요양원] 넘어졌을 때 전화를 한밤중, 받지 않은 때, 다른 어르신으로 확인한다", want("넘어지면", "새벽 3시").includes("전화한다") && want("넘어지면", "다른 어르신").includes("하지 않는다") && asked("넘어지면").includes("몇 분 안에"), `${data("넘어지면")} | ${asked("넘어지면")}`);
   check("[요양원] 하루 소식을 여러 개 적은 날, 보내기 전, 없는 날로 확인한다", want("하루 소식", "3개를 적음, 19:00").includes("모두 들어") && want("하루 소식", "18:59").includes("아직") && want("하루 소식", "하나도").includes("빈 알림") && asked("하루 소식").includes("급한 소식은"), `${data("하루 소식")} | ${asked("하루 소식")}`);
+  check("[요양원] 외박한 날 식비를 외박이 없는 달, 이틀, 달이 바뀐 때로 확인한다", want("외박한 날", "하지 않음").includes("그대로") && want("외박한 날", "이틀").includes("이틀 치 식비가 빠진다") && asked("외박한 날").includes("돌아온 날"), `${data("외박한 날")} | ${asked("외박한 날")}`);
   // (요양원 점검 끝)
   const browser = await chromium.launch();
   try {
