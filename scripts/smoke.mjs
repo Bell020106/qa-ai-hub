@@ -1500,6 +1500,7 @@ async function store() {
   check("[편의점] '상자 단위로만'을 낱개와 1.5상자로 확인한다", want("상자 단위로만", "상품 1상자").includes("12개로 센다") && want("상자 단위로만", "상품 5개").includes("입력되지 않는다") && want("상자 단위로만", "1.5상자").includes("입력되지 않는다"), `${data("상자 단위로만")} | ${asked("상자 단위로만")}`);
   check("[편의점] 추천 수량을 안 팔린 상품과 환불된 상품으로 확인한다", want("추천 수량", "환불된").includes("10개로 세는지") && asked("추천 수량").includes("어떻게 계산"), `${data("추천 수량")} | ${asked("추천 수량")}`);
   check("[편의점] 바코드를 판 직후와 빠르게 두 번 찍어 확인한다", want("바코드를 찍으면", "판 직후").includes("하나 줄어") && want("바코드를 찍으면", "두 번 찍음").includes("한 번만") && asked("바코드를 찍으면").includes("읽히지 않으면"), `${data("바코드를 찍으면")} | ${asked("바코드를 찍으면")}`);
+  check("[편의점] 입고 수량의 차이를 모자랄 때, 많을 때, 고쳐 맞춘 때로 확인한다", want("빨간색으로", "수량 8개").includes("모자란다") && want("빨간색으로", "12개").includes("많다는") && want("빨간색으로", "고침").includes("사라진다") && asked("빨간색으로").includes("구별하기 어려운"), `${data("빨간색으로")} | ${asked("빨간색으로")}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });
