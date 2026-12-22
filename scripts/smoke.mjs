@@ -1020,6 +1020,18 @@ async function dating() {
     const basis = await page.getByLabel("근거").innerText();
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     check("[검수] 기획서 문장과 PM 답변을 보며 검수한다", basis.includes("서로 좋아요를 누르면 대화방이 열린다") && basis.includes("상대에게는 알리지 않는다"), basis.split("\n")[1]);
+    await open();
+    const [t1, t2, t3] = (await state()).map((t) => t.id);
+    await page.locator(`#row-${t1}`).click();
+    await page.getByRole("dialog").getByLabel("비고").fill("키보드로 고침");
+    await page.keyboard.press("Control+s");
+    await page.getByText("저장했습니다").first().waitFor();
+    await page.keyboard.press("Control+Enter");
+    await page.getByRole("dialog", { name: `${t2} 편집` }).waitFor();
+    await page.keyboard.press("Control+Enter");
+    await page.getByRole("dialog", { name: `${t3} 편집` }).waitFor();
+    const done = (await state()).filter((t) => t.status === "reviewed").map((t) => t.id);
+    check("[검수] Ctrl+S로 저장하고 Ctrl+Enter로 이어서 검수한다", done.join() === [t1, t2].join() && (await state())[0].note === "키보드로 고침", done.join());
     // (소개팅 화면 끝)
   } finally {
     await browser.close();

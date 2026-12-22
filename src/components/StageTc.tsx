@@ -269,6 +269,23 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
     return () => window.removeEventListener("keydown", key);
   }, []);
   const review = async () => (!dirty || (await save())) && act({ type: "setTcStatus", tcId: tc.id, patch: { status: "reviewed" } }, "검수 완료");
+  // 마우스로 옮기지 않고 이어서 검수한다
+  const reviewNext = async () => { if (tc.status === "draft" && (await review()) && nextDraft) onDone(nextDraft); };
+  const keys = useRef({ save, reviewNext });
+  keys.current = { save, reviewNext };
+  const free = useRef(true);
+  free.current = !busy;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+      const go = e.key === "Enter" ? keys.current.reviewNext : e.key.toLowerCase() === "s" ? keys.current.save : undefined;
+      if (!go) return;
+      e.preventDefault(); // 브라우저의 페이지 저장 창을 띄우지 않는다
+      if (free.current && !e.repeat) go();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const copy = () => onCopy({ ...Object.fromEntries(FIELDS.map(([k]) => [k, tc[k]])), note: `${tc.id} 복제`, type: tc.type, priority: tc.priority, risk: tc.risk, reqId: tc.reqId, platform: tc.platform, actions: tc.actions });
 
   // 기획서와 견주며 검수하도록 근거가 된 문장과 PM 답변을 함께 보여 준다
@@ -347,10 +364,10 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
             <button className="btn" onClick={() => act({ type: "setTcStatus", tcId: tc.id, patch: { status: "draft" } }, "복구했습니다")}>복구</button>
           )}
           <span className="grow" />
-          <button className="btn" disabled={!dirty} onClick={save}>저장</button>
+          <button className="btn" disabled={!dirty} title="Ctrl+S" onClick={save}>저장</button>
           {tc.status === "reviewed" && <button className="btn" onClick={() => act({ type: "setTcStatus", tcId: tc.id, patch: { status: "draft" } }, "초안으로 되돌렸습니다")}>검수 취소</button>}
           {tc.status === "draft" && <button className="btn primary" onClick={review}>검수 완료</button>}
-          {tc.status === "draft" && nextDraft && <button className="btn primary" title={`다음 초안: ${nextDraft}`} onClick={async () => { if (await review()) onDone(nextDraft); }}>검수하고 다음 →</button>}
+          {tc.status === "draft" && nextDraft && <button className="btn primary" title={`다음 초안: ${nextDraft} (Ctrl+Enter)`} onClick={reviewNext}>검수하고 다음 →</button>}
         </div>
       </div>
     </div>
