@@ -1005,6 +1005,7 @@ async function weather() {
   const grade = (v) => of(1).find((t) => t.testData === v)?.expected ?? "없음";
   check("[날씨] 등급이 바뀌는 자리마다 맞는 등급", grade("30").startsWith('"좋음"으로') && grade("31").startsWith('"보통"으로') && grade("150").startsWith('"나쁨"') && grade("151").startsWith('"매우 나쁨"') && !asked(1).includes("벗어나면(예"), `${data(1)} | ${asked(1)}`);
   check("[날씨] 24시간 예보는 실패가 아니라 맨 앞과 맨 끝, 날짜가 바뀌는 곳을 확인", want(2, "끝까지").includes("24시간째까지") && want(2, "밤 12시").includes("날짜") && !asked(2), `${data(2)} | ${asked(2)}`);
+  check("[날씨] 0과 -1, 반올림하면 -0이 되는 값을 확인", want(3, "-0.4").includes("-0이 아니라") && want(3, "-1").includes("-1로") && of(3).some((t) => t.testData === "0"), data(3));
   // (날씨 점검 끝)
 }
 
