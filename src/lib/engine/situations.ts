@@ -289,17 +289,18 @@ function overlap(text: string): Situations | undefined {
 
 /** "매년 12월 31일에 소멸한다", "매월 25일에 지급한다" */
 function yearly(text: string): Situations | undefined {
-  const m = text.match(/(매년\s*(\d{1,2})월\s*(\d{1,2})일|매월\s*(\d{1,2})일|매월\s*(?:말일|마지막 ?날))(?!\s*씩)에?\s[^.]*(소멸|초기화|갱신|지급|발송|정산|결제|청구|마감|적립|삭제|부여|발생)/);
+  const m = text.match(/(매년\s*(\d{1,2})월\s*(\d{1,2})일|(?:매월|매달)\s*(\d{1,2})일|(?:매월|매달)\s*(?:말일|마지막 ?날))(?!\s*씩)에?\s[^.]*(소멸|초기화|갱신|지급|발송|정산|결제|청구|마감|적립|삭제|부여|발생|등록|이체|출금)/);
   if (!m) return undefined;
   const [, when, mo, d, monthly] = m;
   const verb = m[5];
   const shown = (days: number) => { const x = new Date(Date.UTC(2025, Number(mo) - 1, Number(d) + days)); return `${x.getUTCMonth() + 1}월 ${x.getUTCDate()}일`; };
-  const [before, on, after] = mo ? [shown(-1), shown(0), shown(1)] : [`${when.replace(/^매월\s*/, "")} 전날`, when.replace(/^매월\s*/, ""), `${when.replace(/^매월\s*/, "")} 다음 날`];
+  const [before, on, after] = mo ? [shown(-1), shown(0), shown(1)] : [`${when.replace(/^매[월달]\s*/, "")} 전날`, when.replace(/^매[월달]\s*/, ""), `${when.replace(/^매[월달]\s*/, "")} 다음 날`];
   const points: Situation[] = [
     { label: `${when} 전날`, value: before, applies: false, expected: `아직 ${verb}되지 않는다` },
     { label: `${when} 당일`, value: on, applies: true, expected: `${josa(verb, "이", "가")} 한 번만 일어난다. 하루 중 몇 시인지도 기록한다` },
     { label: `${when} 다음 날`, value: after, applies: true, expected: `이미 ${verb}된 상태이고 다시 일어나지 않는다` },
   ];
+  if (/말일|마지막/.test(when)) points.push({ label: "달마다 다른 말일", value: "2월 28일(평년), 2월 29일(윤년), 4월 30일, 5월 31일", applies: true, expected: `네 날짜 모두 그날 ${josa(verb, "이", "가")} 한 번씩 일어난다` });
   if (Number(monthly) > 28) points.push({ label: `${monthly}일이 없는 달`, value: "2월", applies: true, expected: `건너뛰지 않고 그달 마지막 날에 ${josa(verb, "이", "가")} 일어난다(정해지지 않았으면 PM 확인)` });
   return { axis: "경계값", note: when, points, ask: Number(monthly) > 28 ? `${monthly}일이 없는 달(예: 2월)에는` : undefined };
 }

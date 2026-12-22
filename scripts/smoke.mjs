@@ -1001,6 +1001,7 @@ async function budget() {
   const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.includes(v))?.expected ?? "없음";
   const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
   check("[가계부] 80% 경고와 100% 초과를 단계로 나눠 확인", at(1, "79%").includes("아무 일도") && project.tcs.some((t) => t.testData === "80%" && t.expected.includes("경고 알림")) && project.tcs.some((t) => t.testData === "100%" && t.expected.includes("초과 알림\"은 아직")) && at(1, "101%").includes("초과 알림"), data(1));
+  check("[가계부] 달마다 다른 말일", at(2, "2월 29일(윤년)").includes("한 번씩") && at(2, "말일 전날").includes("아직"), data(2));
   // (가계부 점검 끝)
 }
 
