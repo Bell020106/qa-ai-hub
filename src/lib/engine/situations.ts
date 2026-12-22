@@ -32,7 +32,49 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+}
+
+/** "복용 기록은 당일 자정까지만 고칠 수 있다" */
+function midnight(text: string): Situations | undefined {
+  const m = text.match(/(당일|그날|오늘|다음 ?날)\s*(?:밤 )?(?:자정|24시|24:00|밤 12시)까지/);
+  if (!m) return undefined;
+  const next = /다음/.test(m[1]);
+  const [last, after] = next ? ["다음 날 23:59", "이틀 뒤 00:00"] : ["당일 23:59", "다음 날 00:00"];
+  return { axis: "경계값", note: m[0], ask: `"${m[0]}"를 벗어나면(예: ${after})`, points: [
+    { label: "자정 직전", value: last, applies: true },
+    { label: "자정", value: after, applies: false },
+    { label: "자정 전에 열어 두고 자정 뒤에 저장", value: `${last}에 화면을 열고 ${after}에 저장`, applies: false },
+  ] };
+}
+
+/** "해외에서는 현지 시각을 기준으로 알림을 보낸다" */
+function localTime(text: string): Situations | undefined {
+  if (!/(현지|그 나라)\s?(시각|시간)/.test(text)) return undefined;
+  return { axis: "경계값", note: "시간대가 바뀔 때", points: [
+    { label: "시간대가 다른 곳", value: "기기 시간대를 뉴욕(한국보다 14시간 느림, 서머타임 13시간)으로 바꾼 상태", applies: true },
+    { label: "날짜가 달라지는 시각", value: "한국은 1월 2일 09:00, 뉴욕은 1월 1일 19:00", applies: true, expected: "현지 날짜인 1월 1일을 기준으로 처리된다" },
+    { label: "이동 중에 시간대가 바뀜", value: "그날 처리를 마친 뒤 시간대를 한국에서 뉴욕으로 바꾼 상태", applies: true, expected: "이미 처리한 것이 한 번 더 일어나거나 빠지지 않는다" },
+  ] };
+}
+
+/** "보호자는 기록을 볼 수 있지만 고칠 수는 없다": 되는 쪽과 막히는 쪽 */
+function viewOnly(text: string): Situations | undefined {
+  const m = text.match(/^(?:([가-힣]{2,8})[은는]\s+)?(.{1,30}?[가-힣]) 수 (?:있지만|있으나|있고,?)\s*(.{1,25}?[가-힣]) 수(?:는)? 없/);
+  if (!m || /"|\d/.test(text)) return undefined;
+  const who = m[1] ? `${m[1]} 계정으로 ` : "";
+  return { axis: "경계값", note: "되는 것과 안 되는 것", points: [
+    { label: "허용된 동작", value: `${who}${m[2]} 때`, applies: false, expected: `${m[2]} 수 있다` },
+    { label: "막힌 동작", value: `${who}${m[3]} 때`, applies: true, expected: `${m[3]} 수 없고 데이터가 바뀌지 않는다` },
+    { label: "화면을 거치지 않고 시도", value: `${who}주소를 직접 열거나 요청을 직접 보내 ${m[3]} 때`, applies: true, expected: `${m[3]} 수 없고 데이터가 바뀌지 않는다` },
+  ] };
+}
+
+/** "휴대폰이 무음이어도 알림 소리가 난다" */
+function muted(text: string): Situations | undefined {
+  const m = text.match(/(무음|진동|방해 ?금지|절전)(?: ?모드)?(?:이어도|여도|이더라도|일 때도|에서도|상태에서도)\s+([^".]+)/);
+  if (!m) return undefined;
+  return { axis: "정상", note: "소리·절전 설정마다", points: ["소리 켬", "무음", "진동", "방해 금지", "절전 모드"].map((v) => ({ label: v, value: `휴대폰 설정: ${v}`, applies: true, expected: v === "소리 켬" || v.replace(/ /g, "").startsWith(m[1].replace(/ /g, "")) ? m[2].trim() : `${m[2].trim()} (기획서에 이 설정은 적혀 있지 않아 PM 확인 필요)` })) };
 }
 
 /** 취소 수수료표: 구간마다 처음과 끝, 표에 없는 날 */

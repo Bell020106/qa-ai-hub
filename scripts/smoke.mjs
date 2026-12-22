@@ -994,6 +994,19 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function medicine() {
+  // ── 복약 알림: 반복 알림, 3일치, 자정, 시간대, 볼 수만 있는 권한 ──
+  const p = await create({ domain: "health", platforms: ["Android"], targetUrl: "", spec: "# 복약\n1. 30분 안에 확인하지 않으면 10분 간격으로 3번 더 알린다.\n2. 남은 약이 3일치 이하이면 재구매 알림을 보낸다.\n3. 복용 기록은 당일 자정까지만 고칠 수 있다.\n4. 해외에서는 현지 시각을 기준으로 알림을 보낸다.\n5. 보호자는 가족의 복용 기록을 볼 수 있지만 고칠 수는 없다.\n6. 휴대폰이 무음이어도 알림 소리가 난다.\n7. 14세 미만은 보호자 동의가 있어야 가입할 수 있다." });
+  const { project } = await pipeline(p);
+  const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.startsWith(v))?.expected ?? "없음";
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  check("[복약] 반복 알림이 3번에서 멈추는지", at(1, "아무것도 하지 않고 40분").includes("3번까지만") && !at(1, "29분").includes("제한"), at(1, "29분"));
+  check("[복약] '3일치 이하'를 날수로 읽는다", at(2, "3일치").startsWith("조건에 해당") && at(2, "4일치").includes("일어나지 않는다"), data(2));
+  check("[복약] 당일 자정과 시간대", at(3, "당일 23:59").startsWith("허용된다") && at(3, "다음 날 00:00").includes("허용되지 않고") && at(4, "한국은").includes("현지 날짜"), data(3));
+  check("[복약] 볼 수는 있고 고칠 수는 없다", at(5, "보호자 계정으로 가족의 복용 기록을 볼").includes("볼 수 있다") && at(5, "보호자 계정으로 고칠").includes("고칠 수 없고") && at(6, "휴대폰 설정: 무음").startsWith("알림 소리가 난다"), data(5));
+  check("[복약] 14세 미만만 보호자 동의가 필요하다", at(7, "13세, 보호자 동의 없음").includes("가입할 수 없다") && at(7, "14세").includes("보호자 동의 없이도 가입할 수 있다") && !project.analysis.questions.some((q) => q.reqRef === "REQ-007"), data(7));
+}
+
 async function ticket() {
   // ── 공연 예매: 취소 수수료표, 시작 전 마감, 한 가지 방법으로만 ──
   const run = async (lines) => {
@@ -1512,7 +1525,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-for (const r of await Promise.allSettled([ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
+for (const r of await Promise.allSettled([medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
   const start = Date.now();
   await section();
   took.push([section.name, Math.round((Date.now() - start) / 1000)]);

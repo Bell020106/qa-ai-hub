@@ -7,7 +7,7 @@
 // "-40℃", "영하 10도"의 부호까지. "10-20자"의 하이픈은 부호가 아니다.
 const NUM = "(?:(?<![\\w가-힣)\\]%℃.])[-−]|영하\\s*)?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
 const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
-const UNIT = "문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
+const UNIT = "일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
 const SCALE: Record<string, number> = { 천: 1e3, 만: 1e4, 억: 1e8 };
 const VALUE = `(${NUM})\\s*([천만억])?\\s*(${UNIT})?`;
 
@@ -142,7 +142,7 @@ function minutes([ap, h, m1, m2]: (string | undefined)[]) {
 }
 
 /** 못 하게 막는 문장인가. 조건을 벗어나면 막지 않을 뿐이라 따로 묻지 않는다. */
-export const isNegative = (text: string) => /(수 없|하지 않|되지 않|못한다|못하고|불가|금지|막힌|막는)/.test(text);
+export const isNegative = (text: string) => /(수 없|(?:하지|되지) 않(?!으면|을 경우|을 때|는 경우)|못한다|못하고|불가|금지|막힌|막는)/.test(text);
 
 // 뒤에 "…하면", "…부터는"이 이어지면 제한이 아니라 조건을 말하는 문장이다 ("화면"은 제외)
 const BENEFIT = /^\s+[가-힣]{2,8}(?:이며|이고),?\s[^.]*(?:할인|적립|무료|우대|증정)/;
@@ -349,6 +349,25 @@ export function extractBounds(text: string): Bound[] {
   out.sort((a, b) => a.at - b.at);
   if (SYSTEM_WORK.test(text) && !USER_WORK.test(text))
     for (const b of out) if (b.kind === "max" && !b.conditional && /^(ms|밀리초|초|분)$/.test(b.unit) && /(이내|안에|내에|이하)/.test(b.text)) b.perf = true;
+  // "30분 안에 확인하지 않으면 10분 간격으로 3번 더 알린다": 다 알린 뒤와, 도중에 확인했을 때
+  const again = text.match(/(\d+)\s*(초|분|시간|일)\s*(?:간격으로|마다)\s*(?:최대 )?(\d+)\s*(번|회)\s*(?:더|까지|추가로|재)?\s*[^.]*?(알린|알림|보낸|발송|재시도|시도|울린|전화)/);
+  if (again && out.length) {
+    const [, gap, unit, times, count] = again;
+    (out[0].more ??= []).push(
+      { label: `${times}${count} 모두 반복된 뒤`, value: `아무것도 하지 않고 ${Number(gap) * (Number(times) + 1)}${unit} 더 기다린 상태`, expected: `${gap}${unit} 간격으로 ${times}${count}까지만 반복되고 더는 일어나지 않는다` },
+      { label: "반복되는 도중에 처리", value: `첫 번째 반복 뒤에 확인하거나 처리한 상태`, expected: "남은 반복이 일어나지 않는다" },
+    );
+  }
+  // "14세 미만은 보호자 동의가 있어야 가입할 수 있다": 동의가 없을 때와, 14세부터는 없어도 되는지
+  const needs = text.match(/\d\S*\s*(?:미만|이하|이상|초과)(?:인 [가-힣]+)?[은는]\s+([^.,]{2,20}?)[이가] 있어야(?:만)?\s+([^.,]{1,20}?)(할|받을|볼|쓸|살) 수 있/);
+  if (needs && out.length === 1) {
+    const [b] = out;
+    const [, need, act, verb] = needs;
+    const v = b.kind === "max" ? (b.inclusive ? b.value : b.value - b.step) : b.inclusive ? b.value : b.value + b.step;
+    b.conditional = true;
+    b.beyond = `${need} 없이도 ${act}${verb} 수 있다`;
+    (b.more ??= []).push({ label: `${need} 없이 시도`, value: `${v}${b.unit}, ${need} 없음`, expected: `${need}${(need.charCodeAt(need.length - 1) - 0xac00) % 28 ? "이" : "가"} 없어 ${act}${verb} 수 없다` });
+  }
   const best = bestOf(text);
   if (best && out.length) (out[out.length - 1].more ??= []).push(best);
   // "최소 주문 금액은 15,000원이며, 쿠폰 할인 전 금액을 기준으로 한다"
