@@ -1027,6 +1027,11 @@ async function park() {
     await page.getByText(`${open.length}건 복사함`).waitFor();
     const pasted = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "");
     check("[문의표] 미답변 문의만 메신저용 글로 복사", pasted.startsWith(`[놀이공원 시험] 기획서에서 확인할 것 ${open.length}건`) && open.every((q) => pasted.includes(q.question)) && !pasted.includes(`(${first.id})`), pasted.slice(0, 160));
+    for (const q of open) await p.act("answerQuestion", { qid: q.id, answer: "\"다시 시도해 주세요\" 문구를 띄웁니다" });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator(".step").nth(1).click();
+    await page.locator("select").first().selectOption("open");
+    check("[문의표] 남은 문의가 없으면 다음 할 일을 알린다", await page.getByText("모든 문의에 답이 있습니다").isVisible());
     // (놀이공원 화면 끝)
   } finally {
     await browser.close();

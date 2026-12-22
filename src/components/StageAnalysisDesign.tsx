@@ -170,7 +170,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
         <div className="table-wrap">
           <table>
             <thead><tr><th>ID</th><th>우선</th><th>분류</th><th>REQ</th><th style={{ width: "34%" }}>문의</th><th>근거</th><th style={{ width: "22%" }}>PM 답변</th></tr></thead>
-            <tbody>{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
+            <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
           </table>
         </div>
       </div>
