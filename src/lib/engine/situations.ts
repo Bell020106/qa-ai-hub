@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3129,6 +3129,20 @@ function webhookRetry(text: string): Situations | undefined {
     { label: "한 번 실패", value: "받는 서버가 처음에만 500으로 답함", applies: true, expected: "다시 한 번 보내고, 성공하면 멈춘다" },
     { label: "계속 실패", value: "받는 서버가 계속 500으로 답함", applies: true, expected: `처음 1번과 다시 ${n}번을 더해 모두 ${all}번 보내고 멈춘다` },
     { label: "늦게 답함", value: "받는 서버가 처리는 했지만 답이 늦어 실패로 여김", applies: true, expected: "다시 보낸 웹훅에 같은 식별 값이 있어 받는 쪽이 중복을 가려낼 수 있다" },
+  ] };
+}
+
+/** "DELETE /v1/watches/{id}: 관심 차량을 삭제한다. 없는 id이면 404를 반환한다" */
+function deleteApi(text: string): Situations | undefined {
+  const m = text.match(/^DELETE \S+?:?\s+([^.]*?(?:삭제|취소|해지|제거)[^.]*?다)\.?(?:\s|$)/);
+  if (!m) return undefined;
+  const missing = text.match(/(?:없는|존재하지 않는)[^.]*?(4\d\d)/)?.[1];
+  return { axis: "경계값", note: "삭제", ask: missing ? undefined : "이미 지운 것을 다시 지우면", points: [
+    { label: "삭제", value: "있는 id로 요청한 뒤 같은 id를 조회", applies: true, expected: "성공 코드(2xx)를 응답하고, 조회하면 나오지 않는다" },
+    { label: "다른 자료", value: "두 건 가운데 한 건을 삭제", applies: true, expected: "나머지 한 건은 그대로 남아 있다" },
+    { label: "없는 id", value: "한 번도 없던 id로 요청", applies: true, expected: missing ? `${missing}를 응답하고 아무것도 지워지지 않는다` : "서버 오류(5xx)가 나지 않고 아무것도 지워지지 않는다" },
+    { label: "두 번 삭제", value: "같은 id로 두 번 요청", applies: true, expected: missing ? `두 번째는 ${missing}를 응답한다` : "두 번째 응답을 기록해 PM에게 확인한다" },
+    { label: "다른 사람의 것", value: "다른 사용자가 만든 id로 요청", applies: false, expected: "지워지지 않고 오류 코드(4xx)를 응답한다" },
   ] };
 }
 
