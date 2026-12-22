@@ -1776,6 +1776,7 @@ async function repairVisit() {
   check("[출장수리] 기사 전화번호를 수리 전후와 켜 둔 화면으로 확인한다", want("전화번호", "수리 진행 중").includes("보인다") && want("전화번호", "수리가 끝남").includes("보이지 않는다") && want("전화번호", "켜 둔").includes("보이지 않는다") && asked("전화번호").includes("연락하는지"), `${data("전화번호")} | ${asked("전화번호")}`);
   check("[출장수리] 무상 수리 1년을 하루 전, 지난 뒤, 접수 뒤 기간이 끝난 때로 확인한다", want("1년 안이면", "4월 9일").includes("무상으로 수리한다") && want("1년 안이면", "4월 11일").includes("않는다") && asked("1년 안이면").includes("무엇으로"), `${data("1년 안이면")} | ${asked("1년 안이면")}`);
   check("[출장수리] 고객 잘못 고장을 그냥 고장, 보증이 끝난 때와 견줘 확인한다", want("고객 잘못", "떨어뜨림").includes("요금을 받는다") && want("고객 잘못", "보증 기간, 평소대로").includes("받지 않는다") && asked("고객 잘못").includes("누가"), `${data("고객 잘못")} | ${asked("고객 잘못")}`);
+  check("[출장수리] 견적이 제품값의 절반인 때를 299,000원, 300,000원, 301,000원으로 확인한다", want("절반을 넘으면", "299,000원").includes("않는다") && want("절반을 넘으면", "300,000원").includes("않는다") && want("절반을 넘으면", "301,000원").includes("권한다") && asked("절반을 넘으면").includes("산 값"), `${data("절반을 넘으면")} | ${asked("절반을 넘으면")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
