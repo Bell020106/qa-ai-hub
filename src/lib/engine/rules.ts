@@ -63,7 +63,8 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const bounds = extractBounds(r);
     // 문구까지 정해진 조건은 다시 묻지 않는다
     const askBounds = bounds.length > 0 && !/\d\s*\+/.test(r) && (!/"[^"]+"/.test(r) || !!sideCase(r)) && !hasErrorCode(r);
-    const limits = openLimits(bounds);
+    // "6개월 미만이면 경고한다": 벗어나면 경고하지 않을 뿐이라 물을 것이 없다
+    const limits = openLimits(bounds).filter((b) => !(b.conditional && /면\s+[^."]*(?:경고|알림|알린다|알려 준다)[^."]*\.?$/.test(r)));
     if (askBounds && !situationsOf(r) && limits.length && !siblingRule(reqs, i) && !(i && siblingRule(reqs, i - 1))) {
       const range = [...new Set(limits.map((b) => b.text))].join(", ");
       const out = [...new Set(limits.map(outsideOf).filter(Boolean))].join(", ");

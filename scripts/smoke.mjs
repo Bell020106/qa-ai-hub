@@ -1023,6 +1023,7 @@ async function trip() {
   await p.act("finishManualRun", { runId });
   const ended = await report();
   check("[리포트] 끝나지 않은 실행이면 어디까지 기록한 결과인지 알려 준다", html.includes("아직 진행 중인 실행입니다") && html.includes("가운데 3건까지") && !ended.includes("아직 진행 중"));
+  check("[여행] 경고하는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", of(6).length === 3 && !project.analysis.questions.some((q) => q.reqRef === "REQ-006"), project.analysis.questions.map((q) => q.reqRef).join());
   // (여행 점검 끝)
 }
 
