@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -391,6 +391,20 @@ function onlyToday(text: string): Situations | undefined {
     { label: "당일 시작", value: `${day} 00:00`, applies: true, expected: "허용된다" },
     { label: "당일 끝", value: `${day} 23:59`, applies: true, expected: "허용된다" },
     { label: "다음 날", value: `${what} 다음 날 00:00`, applies: false, expected: "막힌다" },
+  ] };
+}
+
+/** "예약 하루 전 오후 6시에 확인 문자를 보낸다" */
+function dayBeforeAt(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+) (하루|이틀|사흘|\d+일) 전 (?:(오전|오후|낮|밤|저녁) ?)?(\d{1,2})시에?\s[^.]*(?:보내|보낸|발송|알린|알림)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, ahead, half, hour] = m;
+  const at = `${half ? `${half} ` : ""}${hour}시`;
+  return { axis: "경계값", note: `${what} ${ahead} 전 ${at}`, ask: `${what} ${ahead} 전 ${at}가 지난 뒤에 잡은 ${josa(what, "은", "는")}`, points: [
+    { label: "보내는 시각", value: `${what} ${ahead} 전 ${at}`, applies: true, expected: "한 번만 받는다" },
+    { label: "보내기 전에 취소", value: `${at} 전에 ${josa(what, "을", "를")} 취소한 사람`, applies: false, expected: "받지 않는다" },
+    { label: "날짜를 바꿈", value: `${josa(what, "을", "를")} 다른 날로 바꾼 사람`, applies: true, expected: `전 날짜로는 받지 않고, 새 날짜의 ${ahead} 전에 한 번만 받는다` },
+    { label: "시각이 지난 뒤에 잡음", value: `${what} ${ahead} 전 ${at}가 지난 뒤에 잡은 ${what}`, applies: true, open: true, expected: "바로 받는지, 받지 않는지 기록해 PM에게 확인한다" },
   ] };
 }
 

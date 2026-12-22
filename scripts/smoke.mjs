@@ -1006,6 +1006,7 @@ async function blood() {
   check("[헌혈] 기다려야 하는 기간의 하루 전과 되는 날", want(2, "8주가 되기 하루 전").includes("막히고") && want(3, "꼭 4주가 된 때").startsWith("허용된다"), `${data(2)} | ${data(3)}`);
   check("[헌혈] 15분 늦으면을 14분과 15분으로", want(4, "14분 늦은").includes("아직") && want(4, "15분 늦은").includes("취소된다"), data(4));
   check("[헌혈] 당일에만 되는 것은 전날과 다음 날에 막힌다", want(5, "전날 23:59").includes("막히고") && want(5, "당일 23:59").startsWith("허용된다") && want(5, "다음 날").startsWith("막힌다"), data(5));
+  check("[헌혈] 보낼 시각이 지난 뒤에 잡은 예약을 묻는다", asked(6).includes("오후 6시가 지난 뒤에 잡은 예약은") && want(6, "취소한 사람").includes("받지 않는다"), asked(6));
   // (헌혈 점검 끝)
 }
 
