@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1410,6 +1410,23 @@ function sameAgain(text: string): Situations | undefined {
     { label: `${what}만 다름`, value: `같은 ${who}, 다른 ${josa(what, "으로", "로")} 곧바로`, applies: false, expected: no },
     { label: `${who}만 다름`, value: `다른 ${who}, 같은 ${josa(what, "으로", "로")} 곧바로`, applies: false, expected: no },
     { label: "앞의 것이 실패함", value: "앞의 것이 실패한 뒤 곧바로 다시", applies: false, open: true, expected: "실패한 것도 앞의 것으로 치는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "24시간 안에 받지 않으면 돌려준다" */
+function notTaken(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(시간|일)\s*(?:안에|이내에?|동안)\s*(?:[가-힣 ]+[을를]\s+)?(받|수락하|보내)지 않으면\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, num, unit, verb, rest] = m;
+  const n = Number(num);
+  const did = { 받: "받음", 수락하: "수락함", 보내: "보냄" }[verb]!;
+  const act = rest.trim();
+  const before = unit === "시간" ? `${n - 1 ? `${n - 1}시간 ` : ""}59분` : `${n - 1 ? `${n - 1}일 ` : ""}23시간 59분`;
+  return { axis: "경계값", note: `${n}${unit} 안에 ${did}`, ask: `${n}${unit}이 지난 뒤에 ${verb === "받" ? "받으려" : verb === "보내" ? "보내려" : "수락하려"} 하면`.replace("일이", "일이"), points: [
+    { label: "끝나기 직전", value: `${before} 뒤 ${did}`, applies: false, expected: `그대로 되고, ${n}${unit}이 지나도 다음이 일어나지 않는다: ${act}` },
+    { label: "끝까지 안 함", value: `${n}${unit}이 지날 때까지 그대로 둠`, applies: true, expected: `다음이 한 번만 일어난다: ${act}` },
+    { label: "늦게 함", value: `${n}${unit} 1분 뒤 ${did}`, applies: true, expected: "되지 않고, 이미 끝났다는 것을 알 수 있다" },
+    { label: "화면을 켜 둔 채 지남", value: `끝나기 전에 화면을 열어 두고 ${n}${unit}이 지난 뒤 ${did}`, applies: true, expected: "되지 않는다. 두 가지가 함께 일어나지 않는다" },
   ] };
 }
 
