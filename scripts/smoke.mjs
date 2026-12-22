@@ -1009,6 +1009,7 @@ async function weather() {
   check("[날씨] 섭씨와 화씨를 계산한 값과 다른 화면으로 확인", want(4, "0℃").includes("32℉") && want(4, "-40℃").includes("-40℉") && want(4, "위젯").includes("모두 화씨"), data(4));
   check("[날씨] 받은 것이 없는 채 끊겼을 때와 다시 연결했을 때", want(5, "받은 뒤 인터넷").includes("마지막 날씨가") && want(5, "처음 엶").includes("빈 화면") && asked(5).includes("한 번도 날씨를"), `${data(5)} | ${asked(5)}`);
   check("[날씨] 특보를 발효 전, 발효, 보는 중, 해제로 확인", want(6, "없는 상태").includes("빈 자리도") && want(6, "켜 둔 채").includes("표시된다") && want(6, "특보 해제").includes("사라지고") && asked(6).includes("두 가지"), `${data(6)} | ${asked(6)}`);
+  check("[날씨] 위젯은 앱을 열지 않은 때와 기기를 다시 켠 뒤로 확인", want(7, "열지 않은 채 값이").includes("바뀐 값") && want(7, "껐다 켬").includes("비지 않고"), data(7));
   // (날씨 점검 끝)
 }
 
