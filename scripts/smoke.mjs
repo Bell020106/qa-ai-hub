@@ -1021,6 +1021,7 @@ async function reading() {
   const tcs2 = (await pipeline(p2)).project.tcs;
   const more = (n) => tcs2.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
   check("[읽기] '이후 이용할 수 없다', '두 개 이상 고를 수 없다'를 허용으로 뒤집지 않는다", more(1) === "00:59x 01:00o 01:01o 04:59o 05:00o 05:01x" && more(2) === "21:59x 22:00o 22:01o" && more(3) === "1개x 2개o 3개o" && !tcs2.some((t) => /^REQ-00[123]$/.test(t.reqId) && t.expected.startsWith("허용")), [1,2,3].map(more).join(" / "));
+  check("[읽기] '결제할 때는', '쉬면', '아기는 무료다'를 막는 조건으로 읽지 않는다", more(4) === "49,999원x 50,000원o 50,001원o" && more(5) === "1주x 2주o 3주o" && more(6) === "11개월o 12개월o 13개월x" && !tcs2.some((t) => /^REQ-00[456]$/.test(t.reqId) && t.expected.includes("허용되지 않고")), [4,5,6].map(more).join(" / "));
   // (읽기 2차 끝)
 }
 
