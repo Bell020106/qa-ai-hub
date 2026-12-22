@@ -1008,6 +1008,7 @@ async function translate() {
   check("[번역] 입력을 멈춘 뒤를 이어서 입력할 때와 답이 거꾸로 올 때로 확인", want(1, "0.8초 간격").includes("동안에는 일어나지") && want(1, "1초 기다림").startsWith("한 번만") && want(1, "고쳐 씀").includes("덮지 않는다"), data(1));
   check("[번역] 서로 바꾸기를 두 번, 빠르게 여러 번, 한쪽이 비었을 때로 확인", want(2, "두 번 바꿈").includes("똑같아진다") && want(2, "다섯 번").includes("어긋나지") && want(2, "비었을 때").includes("PM에게"), data(2));
   check("[번역] 언어 감지를 짧은 글, 섞인 글, 직접 고른 뒤로 확인", want(3, "낱말 하나").includes("PM에게") && want(3, "숫자와 기호").includes("직접 고를") && want(3, "직접 고른 뒤").includes("되돌아가지"), data(3));
+  check("[번역] 내려받아 쓰기를 받는 도중 끊김, 공간 부족, 지운 뒤로 확인", want(4, "절반쯤").includes("다 받았다고 하지") && want(4, "모자랄 때").includes("필요한 공간") && want(4, "지우고").startsWith("번역할 수 없다"), data(4));
   // (번역 점검 끝)
 }
 
