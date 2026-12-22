@@ -1008,6 +1008,7 @@ async function todo() {
   check("[할 일] 마감이 지난 것을 어제, 오늘, 켜 둔 채 자정, 흑백 화면으로 확인", want(2, "마감일이 어제").startsWith("빨간색으로") && want(2, "마감일이 오늘").startsWith("아직") && want(2, "흑백").includes("글자나 그림"), data(2));
   check("[할 일] 밀어서 지우기를 조금 밀 때, 되돌릴 때, 비스듬히 넘길 때로 확인", want(3, "끝까지 밂").includes("하나에만") && want(3, "조금 밀다가").includes("제자리") && want(3, "비스듬히").includes("목록만"), data(3));
   check("[할 일] 5초 안에 되돌리기를 4초, 6초, 잇달아 둘, 두 번 누를 때로 확인", want(4, "4초 뒤").includes("자리와 내용") && want(4, "6초 뒤").includes("사라져") && want(4, "두 번 누름").includes("늘지 않는다"), data(4));
+  check("[할 일] 하위를 모두 끝낼 때를 하나 남음, 취소, 남은 것을 지울 때로 확인", want(5, "둘 완료").includes("아직") && want(5, "하나를 취소").includes("풀린다") && want(5, "삭제").includes("PM에게"), data(5));
   // (할 일 점검 끝)
 }
 
