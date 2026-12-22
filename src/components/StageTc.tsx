@@ -49,6 +49,11 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   // 일괄 검수는 지금 목록에 보이는 초안에만 적용한다
   const drafts = rows.filter((t) => t.status === "draft").map((t) => t.id);
   const filtered = Boolean(q || type || onlyChanged);
+  const showAll = () => {
+    setQ("");
+    setType("");
+    setOnlyChanged(false);
+  };
   // 저장하지 않은 수정이 있으면 다른 TC로 옮기거나 닫기 전에 묻는다
   const leave = (next: string | null) => {
     if (next === sel || (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 이동할까요?"))) return;
@@ -67,9 +72,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
     if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 추가할까요?")) return;
     const max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
     if (!(await act({ type: "addTc", patch }, patch ? "복제했습니다. 다른 부분을 고쳐 주세요." : "TC를 추가했습니다. 내용을 채워 주세요."))) return;
-    setQ("");
-    setType("");
-    setOnlyChanged(false);
+    showAll();
     setDirty(false);
     setSel(`TC-${String(max + 1).padStart(3, "0")}`);
   };
@@ -109,7 +112,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
             {["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}
           </select>
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 삭제된 TC 보기</label>
-          <span className="grow" />
+          <span className="muted small grow" role="status">{filtered && `${p.tcs.filter((t) => showDeleted || t.status !== "deleted").length}건 중 ${rows.length}건`}</span>
           <button className="btn sm" onClick={() => add()}>+ TC 추가</button>
           <button className="btn sm primary" disabled={!drafts.length} onClick={() => confirm(`${filtered ? "목록에 보이는 " : ""}초안 ${drafts.length}건을 검수 완료로 바꿀까요? 검수 완료한 TC는 다음 과제의 정답 예시로 쓰입니다.`) && act({ type: "setTcStatus", tcId: "*", tcIds: drafts, patch: { status: "reviewed" } }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>{filtered ? "보이는 " : ""}초안 {drafts.length}건 일괄 검수 완료</button>
         </div>
@@ -119,6 +122,9 @@ export function TcStage({ view, act, busy, go }: StageProps) {
               <tr><th>TC-ID</th><th>REQ</th><th>분류</th><th>유형</th><th>우선</th><th>테스트 데이터</th><th style={{ width: "26%" }}>기대 결과</th><th>실행</th><th>상태</th></tr>
             </thead>
             <tbody>
+              {!rows.length && (
+                <tr><td colSpan={9}><div className="empty">{filtered ? <>조건에 맞는 TC가 없습니다. <button className="btn sm" onClick={showAll}>전체 보기</button></> : "남은 TC가 없습니다. [삭제된 TC 보기]에서 복구하거나 새로 추가하세요."}</div></td></tr>
+              )}
               {rows.map((t) => (
                 <tr key={t.id} id={`row-${t.id}`} tabIndex={0} aria-label={`${t.id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leave(t.id); } }} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => leave(t.id)}>
                   <td className="nowrap"><b>{t.id}</b></td>

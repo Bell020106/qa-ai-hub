@@ -1015,6 +1015,10 @@ async function salon() {
     const count = () => page.locator("tr.clickable").count();
     await box.fill("REQ-003 동시에");
     check("[TC 검수] 떨어진 낱말로도 찾는다", (await count()) === 1, String(await count()));
+    await box.fill("없는 낱말");
+    const none = await page.getByText("조건에 맞는 TC가 없습니다").isVisible();
+    await page.getByRole("button", { name: "전체 보기" }).click();
+    check("[TC 검수] 찾는 TC가 없으면 알리고 전체로 돌아간다", none && (await count()) === project.tcs.length, String(await count()));
     // (미용실 화면 끝)
   } finally {
     await browser.close();
