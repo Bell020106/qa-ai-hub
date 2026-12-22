@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? pastDue(text) ?? doneMoves(text) ?? toggleKept(text) ?? leftAlone(text) ?? readAloud(text) ?? copyIt(text) ?? downloadedUse(text) ?? autoDetect(text) ?? swapTwo(text) ?? keepOne(text) ?? minSec(text) ?? turnsFree(text) ?? topFew(text) ?? goNext(text) ?? resumeAt(text) ?? pinTop(text) ?? paidOnly(text) ?? afterReview(text) ?? hiddenFromBlocked(text) ?? mutual(text) ?? notOnDays(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? swipeAway(text) ?? pastDue(text) ?? doneMoves(text) ?? toggleKept(text) ?? leftAlone(text) ?? readAloud(text) ?? copyIt(text) ?? downloadedUse(text) ?? autoDetect(text) ?? swapTwo(text) ?? keepOne(text) ?? minSec(text) ?? turnsFree(text) ?? topFew(text) ?? goNext(text) ?? resumeAt(text) ?? pinTop(text) ?? paidOnly(text) ?? afterReview(text) ?? hiddenFromBlocked(text) ?? mutual(text) ?? notOnDays(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1834,6 +1834,22 @@ function pastDue(text: string): Situations | undefined {
     { label: "켜 둔 채 자정", value: `${josa(day, "이", "가")} 오늘인 것을 화면에 켜 둔 채 자정을 넘김`, applies: true, expected: `다시 열지 않아도 ${color}으로 바뀐다` },
     { label: `${day} 없음`, value: `${josa(day, "을", "를")} 정하지 않음`, applies: false, expected: `${color}이 아니다` },
     { label: "색을 구분하기 어려운 사람", value: "휴대폰을 흑백 화면으로 바꿈", applies: true, expected: "색이 아니어도 지났다는 것을 글자나 그림으로 알 수 있다" },
+  ] };
+}
+
+/** "할 일을 왼쪽으로 밀면 삭제된다" */
+function swipeAway(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[을를]\s*(왼쪽|오른쪽|옆)(?:으로|로)\s*(?:끝까지\s*)?(?:밀면|쓸면|넘기면|스와이프하면)\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, side, rest] = m;
+  const act = rest.trim();
+  const other = side === "왼쪽" ? "오른쪽" : side === "오른쪽" ? "왼쪽" : "반대쪽";
+  return { axis: "경계값", note: `${side}으로 밀기`, ask: "밀기를 할 수 없는 사람이 같은 일을 하는 방법은", points: [
+    { label: "끝까지 밂", value: `${josa(what, "을", "를")} ${side}으로 끝까지 밂`, applies: true, expected: `그 ${what} 하나에만 일어난다: ${act}` },
+    { label: "조금 밀고 놓음", value: "조금 밀다가 놓음", applies: false, expected: "제자리로 돌아오고 아무 일도 일어나지 않는다" },
+    { label: "밀다가 되돌림", value: "끝까지 밀었다가 손을 떼지 않고 되돌림", applies: false, expected: "아무 일도 일어나지 않는다" },
+    { label: "반대로", value: `${other}으로 밂`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: "위아래로 넘기다가", value: "목록을 위아래로 빠르게 넘기며 비스듬히 움직임", applies: false, expected: "목록만 움직인다" },
   ] };
 }
 
