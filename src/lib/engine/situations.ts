@@ -1657,7 +1657,7 @@ function streak(text: string): Situations | undefined {
   return { axis: "경계값", note: `${n}일 연속`, ask: "하루를 빠뜨리면 처음부터 다시 세는지에 따라", points: [
     { label: "하루 모자람", value: `${n - 1}일 연속`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act}` },
     { label: "채움", value: `${n}일 연속`, applies: true, expected: `다음이 일어난다: ${act}` },
-    { label: "하루 빠짐", value: `${n - 1}일을 하고 하루 쉰 뒤 하루 더 함`, applies: false, expected: `${n}일을 했어도 연속이 아니므로 다음이 일어나지 않는다: ${act}` },
+    { label: "중간에 끊김", value: `${n - 1}일을 하고 하루 쉰 뒤 하루 더 함`, applies: false, expected: `${n}일을 했어도 연속이 아니므로 다음이 일어나지 않는다: ${act}` },
     { label: "하루에 두 번", value: `${n - 1}일째에 두 번 함`, applies: false, expected: "하루로 센다" },
     { label: "자정을 넘김", value: "23:50에 시작해 다음 날 00:10에 끝남", applies: true, open: true, expected: "어느 날로 세는지, 이틀로 세는지 기록해 PM에게 확인한다" },
     { label: "시간대가 바뀜", value: "외국에 나가 날짜가 하루 달라짐", applies: true, open: true, expected: "연속이 끊기는지 기록해 PM에게 확인한다" },
