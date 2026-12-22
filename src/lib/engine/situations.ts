@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2693,6 +2693,20 @@ function manyCurrencies(text: string): Situations | undefined {
     { label: "소수가 없는 돈", value: "1,000엔과 10.55유로", applies: true, expected: "엔에 소수점이 붙지 않고, 유로의 소수점 아래가 잘리지 않는다" },
     { label: "환율이 바뀜", value: "적은 다음 날 환율이 바뀜", applies: true, open: true, expected: "어제 적은 것의 합계가 달라지는지 기록해 PM에게 확인한다" },
     { label: "환율을 못 받음", value: "인터넷이 끊긴 채 합계를 봄", applies: true, expected: "언제 환율로 계산했는지 알 수 있다. 0원으로 나오지 않는다" },
+  ] };
+}
+
+/** "인터넷이 없어도 저장한 일정을 볼 수 있다" */
+function offlineView(text: string): Situations | undefined {
+  const m = text.match(/(?:인터넷|네트워크|데이터|와이파이)[이가](?:\s*연결)?\s*(?:없어도|끊겨도|안 돼도|되지 않아도)\s+(?:미리\s*)?(저장한|내려받은|받아 둔|담아 둔)\s+([가-힣]+)[을를]\s*(?:볼|읽을|들을|열)\s*수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, how, what] = m;
+  return { axis: "경계값", note: `인터넷 없이 ${what} 보기`, ask: `인터넷 없이 고친 ${josa(what, "은", "는")}`, points: [
+    { label: "저장한 것", value: `비행기 모드에서 ${how} ${josa(what, "을", "를")} 엶`, applies: true, expected: "열린다. 사진과 지도도 함께 나오는지 기록한다" },
+    { label: "저장하지 않은 것", value: `비행기 모드에서 저장하지 않은 ${josa(what, "을", "를")} 엶`, applies: false, expected: "인터넷이 있어야 볼 수 있다는 것을 알 수 있다" },
+    { label: "앱을 새로 켬", value: "비행기 모드에서 앱을 껐다 켬", applies: true, expected: "로그인 화면에서 막히지 않고 열린다" },
+    { label: "오래된 것", value: `${how} 뒤 다른 기기에서 고친 ${josa(what, "을", "를")} 인터넷 없이 엶`, applies: true, expected: "언제 저장한 것인지 알 수 있다" },
+    { label: "다시 이어짐", value: "인터넷이 다시 이어짐", applies: true, expected: "최신 내용으로 바뀐다" },
   ] };
 }
 
