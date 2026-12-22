@@ -1014,6 +1014,7 @@ async function swim() {
   check("[수영] 대기 순서를 자리 하나, 사양, 자리 둘, 앞사람 취소로 확인한다", want(6, "자리가 하나").includes("1번에게만") && want(6, "받지 않겠다고").includes("2번에게") && want(6, "동시에 둘").includes("둘이 받지") && want(6, "취소한 뒤").includes("당겨진다"), data(6));
   check("[수영] 바뀌면 알린다를 그대로 저장, 되돌림, 관련 없는 사람으로 확인한다", want(7, "다른 것으로").includes("한 번만") && want(7, "다시 저장함").includes("가지 않는다") && want(7, "되돌림").includes("PM에게") && want(7, "관련 없는").includes("가지 않는다"), data(7));
   check("[수영] 절반과 합격 질문을 짧고 바르게 묻는다", ["절반을 셀 때 취소되거나 빠진 것도 전체에 넣는지 정해 주세요.", "레벨 테스트에 합격하지 못하면"].every((w) => project.analysis.questions.some((q) => q.question.startsWith(w))), project.analysis.questions.map((q) => q.question).join(" | "));
+  check("[수영] '함께 등록하면'·'우선 등록'에는 잘못 입력했을 때를 묻지 않는다", !project.analysis.questions.some((q) => /REQ-00[24]/.test(q.reqRef ?? "") && q.question.includes("실패 시")), data(4));
   // (수영 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {
