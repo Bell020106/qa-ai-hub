@@ -1075,6 +1075,7 @@ async function carPrice() {
   check("[시세] '분당 60회를 초과하면 429'를 한도, 초과, 기다린 뒤, 다른 사용자로 확인한다", want("분당 60회", "60번째").includes("정상") && want("분당 60회", "61번째").includes("Retry-After") && want("분당 60회", "기다린 뒤").includes("정상") && want("분당 60회", "다른 토큰").includes("PM에게"), data("분당 60회"));
   check("[시세] 응답 시간은 최대와 함께 평균도 확인한다", by("응답 시간")[0].expected.includes("평균은 300ms 이내이다") && by("응답 시간")[0].expected.includes("1초 이내에 끝나고"), by("응답 시간")[0].expected);
   check("[시세] 'ISO 8601(UTC)'을 날짜가 달라지는 시각과 모든 날짜 항목으로 확인한다", want("ISO 8601", "08:00").includes("2026-12-31T23:00:00Z") && by("ISO 8601").length === 3, data("ISO 8601"));
+  check("[시세] 커서로 나눠 받기를 0건, 딱 맞음, 한 건 넘침, 도중 추가, 잘못된 커서로 확인한다", want("next_cursor", "전체 20건").includes("값이 없다") && want("next_cursor", "전체 21건").includes("1건이 나오며") && want("next_cursor", "새 자료").includes("다시 나오거나"), data("next_cursor"));
   // (시세 점검 끝)
 }
 

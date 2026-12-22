@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3066,6 +3066,21 @@ function isoDate(text: string): Situations | undefined {
     { label: "날짜가 달라지는 시각", value: "한국 시각 2027년 1월 1일 08:00에 만든 자료", applies: true, expected: "2026-12-31T23:00:00Z로 나온다(소수 초가 붙어도 된다)" },
     { label: "모든 날짜 항목", value: "응답에 든 날짜 항목 전부", applies: true, expected: "모두 끝에 Z나 +00:00이 붙어 있고, 형식이 서로 같다" },
     { label: "날짜가 없는 자료", value: "아직 날짜가 정해지지 않은 자료", applies: true, expected: "빈 글자나 1970-01-01이 아니라 null이거나 항목이 없다" },
+  ] };
+}
+
+/** "한 번에 20건씩 주고 다음 페이지가 있으면 next_cursor를 함께 준다" */
+function cursorPage(text: string): Situations | undefined {
+  const m = text.match(/(\d[\d,]*)\s*(건|개)씩[^.]*?(next_\w+|\w*cursor\w*|커서)/i);
+  if (!m) return undefined;
+  const [, n, unit, key] = m;
+  const size = Number(n.replace(/,/g, ""));
+  return { axis: "경계값", note: `${n}${unit}씩 나눠 받기`, ask: `${josa(key, "이", "가")} 잘못되었거나 오래되었으면`, points: [
+    { label: "없음", value: `전체 0${unit}`, applies: true, expected: `빈 목록이 나오고 ${key} 값이 없다` },
+    { label: "한 페이지에 딱 맞음", value: `전체 ${size}${unit}`, applies: true, expected: `${size}${unit}이 나오고 ${key} 값이 없다` },
+    { label: "한 건 넘침", value: `전체 ${size + 1}${unit}`, applies: true, expected: `${size}${unit}과 ${key} 값이 나오고, 이어서 요청하면 1${unit}이 나오며 ${key} 값이 없다` },
+    { label: "넘기는 사이에 추가됨", value: `첫 페이지를 받은 뒤 새 자료 1${unit}을 더하고 다음 페이지 요청`, applies: true, expected: "이미 받은 자료가 다시 나오거나 빠지지 않는다" },
+    { label: "잘못된 값", value: `${key}에 아무 글자나 넣어 요청`, applies: false, open: true, expected: "서버 오류(5xx)가 나지 않는다. 어떤 코드를 응답하는지 기록해 PM에게 확인한다" },
   ] };
 }
 
