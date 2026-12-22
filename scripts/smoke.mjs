@@ -1784,6 +1784,11 @@ async function repairVisit() {
     await p.act("finishManualRun", { runId: run.id });
     await paper.setContent(await report());
     check("[출장수리] 다 적고 마무리하지 않은 리포트는 결함이 빠졌다고 알리고, 마무리하면 결함이 실린다", early.includes("모두 기록했지만") && early.includes("[수동 실행 마무리]") && !(await paper.locator(".now").count()) && (await paper.locator("article").count()) === 1, early);
+    await paper.evaluate(() => { window.print = () => { window.printed = true; }; });
+    const onPaper = await paper.locator(".print").isVisible();
+    await paper.emulateMedia({ media: "screen" });
+    await paper.locator(".print").click();
+    check("[출장수리] 리포트에서 바로 인쇄할 수 있고, 그 단추는 종이에 나오지 않는다", !onPaper && await paper.evaluate(() => window.printed === true), "인쇄 창");
     // (출장수리 화면 끝)
   } finally { await browser.close(); }
 }
