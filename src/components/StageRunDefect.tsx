@@ -173,6 +173,9 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
   const [cur, setCur] = useState(() => nextOf(run.results.map((r) => r.tcId)));
   // 이 창에서 기록한 것. 아닌 것을 바꿀 때는 한 번 묻는다
   const mine = useRef(new Set<string>());
+  // 실제 결과를 비운 채 FAIL·BLOCKED를 누른 TC
+  const [need, setNeed] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const tc = tcOf(cur);
   const prev = run.results.find((r) => r.tcId === cur);
   const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
@@ -180,6 +183,8 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
   const left = run.tcIds.length - run.results.length;
 
   async function record(status: RunStatus) {
+    if (status !== "PASS" && !note.trim()) { setNeed(cur); box.current?.focus(); return; }
+    setNeed(null);
     if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
     // 앞서 적힌 실패 내용이 PASS의 설명으로 남지 않게, PASS에는 새로 적은 것만 보낸다
     const message = status === "PASS" ? notes[cur] ?? "" : note;
@@ -226,7 +231,8 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
             <div><b className="small">절차</b><div style={{ whiteSpace: "pre-wrap" }}>{tc.steps}</div></div>
             <div className="callout"><b className="small">기대 결과</b><div>{tc.expected}</div></div>
             <label className="field">실제 결과 <span className="hint">FAIL·BLOCKED는 필수. 결함 리포트의 “실제 결과”가 됩니다.</span>
-              <textarea rows={3} value={note} onChange={(e) => setNote(cur, e.target.value)} />
+              <textarea ref={box} rows={3} value={note} aria-invalid={need === cur && !note.trim()} onChange={(e) => setNote(cur, e.target.value)} />
+              {need === cur && !note.trim() && <span className="small" role="alert" style={{ color: "var(--fail)" }}>무엇이 달랐는지, 왜 진행하지 못했는지 적고 다시 눌러 주세요.</span>}
             </label>
             <div className="row">
               {(["PASS", "FAIL", "BLOCKED"] as const).map((s) => <button key={s} className="btn" style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}

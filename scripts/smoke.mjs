@@ -1016,6 +1016,9 @@ async function subscription() {
     await open();
     await page.locator("tr", { hasText: "TC-003" }).click();
     check("[정기배송] 적던 실제 결과가 새로고침 뒤에도 남고, 기록하면 비워진다", again === "건너뛰기 버튼이 눌리지 않음" && (await note.inputValue()) === "" && (await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("qa-hub:memo")).length)) === 0, again);
+    await click("BLOCKED");
+    await page.keyboard.type("결제 수단 없음");
+    check("[정기배송] 비운 채 BLOCKED를 누르면 바로 적을 수 있게 입력란으로", (await note.inputValue()) === "결제 수단 없음", await note.inputValue());
     // (정기배송 화면 끝)
   } finally {
     await browser.close();
