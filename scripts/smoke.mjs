@@ -997,6 +997,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function translate() {
+  // ── 번역과 기획서 등록 ──
+  const spec = "# 번역\n1. 입력을 멈추고 1초가 지나면 자동으로 번역한다.\n2. 화살표를 누르면 원문과 번역문의 언어가 서로 바뀐다.\n3. 원문 언어를 자동으로 감지한다.\n4. 언어 파일을 내려받으면 인터넷 없이도 번역할 수 있다.\n5. 복사 버튼을 누르면 번역문이 클립보드에 복사된다.\n6. 스피커를 누르면 번역문을 읽어 준다.\n7. 회사 이름은 번역하지 않고 그대로 둔다.\n8. 높임말로 번역을 켜고 끌 수 있다.";
+  const p = await create({ name: "번역 시험", domain: "custom", domainName: "번역", platforms: ["iOS"], targetUrl: "", spec, policy: "- [번역-1] 원문은 서버에 남기지 않는다" });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[번역] 입력을 멈춘 뒤를 이어서 입력할 때와 답이 거꾸로 올 때로 확인", want(1, "0.8초 간격").includes("동안에는 일어나지") && want(1, "1초 기다림").startsWith("한 번만") && want(1, "고쳐 씀").includes("덮지 않는다"), data(1));
+  // (번역 점검 끝)
+}
+
 async function runner() {
   // ── 달리기 기록과 요구사항 추적 ──
   const p = await create({ name: "달리기 시험", domain: "custom", domainName: "운동 기록", platforms: ["iOS"], targetUrl: "", spec: "# 달리기\n1. 종료 버튼은 2초 동안 길게 눌러야 한다.\n2. 100m보다 짧은 기록은 저장하지 않는다.\n3. 심박수가 180을 넘으면 진동으로 경고한다.\n4. 배터리가 5% 남으면 기록을 저장하고 끝낸다.\n5. 페이스는 1km당 분과 초로 표시한다.\n6. 일주일 연속으로 달리면 연속 기록이 7일이 된다.\n7. 1km를 달릴 때마다 음성으로 페이스를 알려 준다.\n8. 시계와 휴대폰에 같은 운동이 있으면 하나만 남긴다." });
@@ -2626,7 +2638,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

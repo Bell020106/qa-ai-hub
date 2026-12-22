@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1692,6 +1692,21 @@ function keepOne(text: string): Situations | undefined {
     { label: "다른 것", value: `한 시간 간격으로 따로 한 ${what} 둘`, applies: false, expected: "둘 다 남는다" },
     { label: "늦게 도착함", value: `${b} 것이 먼저 저장되고 ${a} 것이 하루 뒤 들어옴`, applies: true, expected: "늦게 들어와도 하나만 남는다" },
     { label: "남긴 것을 지움", value: `남은 하나를 지우고 다시 연결함`, applies: false, expected: "지운 것이 다른 쪽에서 되살아나지 않는다" },
+  ] };
+}
+
+/** "입력을 멈추고 1초가 지나면 자동으로 번역한다": 먼저 보낸 것의 답이 나중에 와서 덮는 일이 흔하다 */
+function afterTyping(text: string): Situations | undefined {
+  const m = text.match(/(?:입력|타자|타이핑|글쓰기)[을를이가]?\s*(?:멈추|멈춘|끝나|끝난|없|안 하)[가-힣]*\s*(?:뒤\s*|지\s*)?(\d+(?:\.\d+)?)\s*초(?:가|만|동안)?\s*(?:지나|뒤|후|되)[가-힣]*,?\s*(?:자동으로\s*)?([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const n = Number(m[1]);
+  const act = m[2].trim();
+  const t = (x: number) => `${Math.round(x * 10) / 10}초`;
+  return { axis: "경계값", note: `입력을 멈추고 ${t(n)}`, points: [
+    { label: "계속 입력", value: `${t(n * 0.8)} 간격으로 열 글자를 이어서 입력`, applies: false, expected: `입력하는 동안에는 일어나지 않는다: ${act}` },
+    { label: "멈춤", value: `입력을 멈추고 ${t(n)} 기다림`, applies: true, expected: `한 번만 일어난다: ${act}` },
+    { label: "답이 거꾸로 옴", value: "느린 인터넷에서 입력하고 멈춘 뒤, 답이 오기 전에 고쳐 씀", applies: true, expected: "마지막에 쓴 글의 결과만 남는다. 앞의 결과가 늦게 와서 덮지 않는다" },
+    { label: "모두 지움", value: "글을 모두 지우고 기다림", applies: false, expected: "앞의 결과가 남아 있지 않고, 빈 글로 요청하지 않는다" },
   ] };
 }
 
