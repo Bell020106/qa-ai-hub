@@ -538,7 +538,7 @@ export function planOf(reqs: Requirement[], platforms: Platform[]) {
 
 /** "사진은 30장까지 올릴 수 있고, 다른 아이 얼굴은 흐리게 처리한다": 숫자 조건 뒤에 이어 적힌 다른 규칙 */
 function restOf(text: string) {
-  const parts = text.replace(/\.\s*$/, "").split(/(?<=[고며]),\s+|(?<=수 있고)\s+(?=[^,]*(?:겹칠|중복될) 수 없다)/);
+  const parts = text.replace(/\.\s*$/, "").split(/(?<=[고며]),\s+|(?<=수 있고)\s+(?=[^,]*(?:겹칠|중복될) 수 없다)|(?<=[가-힣]고)\s+(?=[^,]*순서를? (?:바꾼다|바꿀 수 있다))/);
   if (parts.length !== 2 || /"/.test(text) || isForbidden(text) || sideCase(text)) return undefined;
   const [first, rest] = parts;
   if (!extractBounds(first).length || /\d/.test(rest) || rest.length < 8 || !/다$/.test(rest)) return undefined;
