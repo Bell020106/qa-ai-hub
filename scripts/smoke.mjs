@@ -1017,6 +1017,7 @@ async function watch() {
   check("[워치] 자정 초기화를 화면을 켠 채, 어제 기록, 걸쳐 움직임으로 확인", want(4, "화면을 켠 채").includes("0이 된다") && want(4, "어제 기록").includes("남아 있다") && want(4, "걸쳐").includes("나뉜다"), data(4));
   check("[워치] 넘어짐 연락을 괜찮다고 누름, 59초, 잘못 앎, 연락할 길이 없음으로 확인", want(5, "60초가 되기 전에").includes("가지 않는다") && want(5, "59초").includes("아직") && want(5, "손뼉").includes("취소할") && want(5, "인터넷이 없음").includes("PM에게"), data(5));
   check("[워치] 물 200mL씩을 빠르게 여러 번, 되돌림, 다른 양으로 확인", want(6, "다섯 번").includes("1000mL") && want(6, "되돌림").includes("0보다") && want(6, "200mL가 아닌").includes("PM에게"), data(6));
+  check("[워치] 잠 기록을 자정을 넘긴 잠, 누워만 있음, 도중에 깸으로 확인", want(7, "23시에").includes("8시간") && want(7, "누워서").includes("세지 않는다") && want(7, "새벽 3시").includes("끊기지"), data(7));
   // (워치 점검 끝)
 }
 

@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2883,6 +2883,19 @@ function addByStep(text: string): Situations | undefined {
     { label: "잘못 더함", value: "잘못 더한 것을 되돌림", applies: false, expected: `${n}${unit}만 줄어들고, 0보다 작아지지 않는다` },
     { label: "다른 양", value: `${n}${unit}이 아닌 양을 적으려 함`.replace("L이", "L가"), applies: true, open: true, expected: "따로 적을 수 있는지 기록해 PM에게 확인한다" },
     { label: "어제 것", value: "어제 빠뜨린 것을 오늘 더함", applies: true, open: true, expected: "어느 날에 더할지 고를 수 있는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "잠든 시간과 깬 시간을 자동으로 기록한다" */
+function sleepLog(text: string): Situations | undefined {
+  const m = text.match(/(?:잠든 시간|수면 시간|잠|수면)[^."]{0,14}?자동으로\s*(?:기록|측정|잰다|재|알아)/);
+  if (!m || /"/.test(text)) return undefined;
+  return { axis: "경계값", note: "잠 자동 기록", ask: "잘못 잡힌 시간을 고칠 수 있는지에 따라", points: [
+    { label: "밤새 잠", value: "23시에 잠들어 7시에 깸", applies: true, expected: "두 날로 나뉘지 않고 한 번의 잠으로 8시간이 남는다" },
+    { label: "누워만 있음", value: "잠들지 않고 누워서 영상을 한 시간 봄", applies: false, expected: "잠으로 세지 않는다" },
+    { label: "도중에 깸", value: "새벽 3시에 10분 깼다가 다시 잠", applies: true, expected: "깬 10분이 따로 보이고, 잠이 두 번으로 끊기지 않는다" },
+    { label: "낮잠", value: "낮에 30분 잠", applies: true, open: true, expected: "기록하는지, 밤잠과 더하는지 기록해 PM에게 확인한다" },
+    { label: "기기를 벗고 잠", value: "기기를 벗어 두고 잠", applies: false, expected: "0시간이 아니라 기록이 없다고 나온다" },
   ] };
 }
 
