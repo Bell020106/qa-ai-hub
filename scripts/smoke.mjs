@@ -1177,6 +1177,22 @@ async function golf() {
   // (골프 점검 끝)
 }
 
+async function voting() {
+  // ── 주주총회 전자투표: 비율·비밀 투표와 기획서 수정 미리보기 ──
+  const p = await create({ name: "전자투표 시험", domain: "custom", domainName: "전자투표", platforms: ["Web"], targetUrl: "", spec: "# 주주총회 전자투표\n## 투표\n- 투표는 총회 10일 전 오전 9시부터 총회 전날 오후 5시까지 할 수 있다.\n- 안건마다 찬성, 반대, 기권 중 하나를 고른다.\n- 투표를 마치면 바꿀 수 없다.\n- 주식 1주마다 1표를 준다.\n- 모든 안건에 답하지 않으면 제출할 수 없다.\n- 본인 인증을 3번 틀리면 30분 동안 잠긴다.\n- 투표하지 않은 주주에게 마감 하루 전에 알림을 보낸다.\n## 결과\n- 참석 주식의 과반이 찬성하면 가결된다.\n- 정관 변경은 참석 주식의 3분의 2 이상이 찬성해야 가결된다.\n- 전자투표 참여가 정원의 5분의 1 이하면 안내문을 띄운다.\n- 결과는 총회가 끝난 뒤 공개한다.\n- 누가 어디에 투표했는지 관리자도 볼 수 없다.\n- 대리인은 위임장을 올리면 대신 투표할 수 있다.\n- 서면 투표를 마친 뒤에도 마감 전까지 바꿀 수 있다." });
+  const { project } = await pipeline(p);
+  const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === project.design.requirements.find((r) => r.description.includes(s))?.id).map((q) => q.question).join(" | ");
+  check("[전자투표] '5분의 1 이하'를 숫자 1로 시험하지 않는다", by("5분의 1").every((x) => !/^[012]$/.test(x.testData)) && !asked("5분의 1").includes("분의 1 이하\""), data("5분의 1"));
+  // (전자투표 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    // (전자투표 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3504,7 +3520,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

@@ -350,6 +350,7 @@ export function extractBounds(text: string): Bound[] {
       const [whole, num, scale, unit = ""] = m;
       const at = m.index + whole.indexOf(num);
       if (out.some((b) => b.at === at)) continue; // "최대 4회까지"를 두 번 세지 않는다
+      if (/\d\s*분의\s*$/.test(text.slice(0, at))) continue; // "3분의 2 이상"의 2는 개수가 아니다
       // 단위가 없으면 "레벨 20 이상"처럼 비교하는 말이 붙은 것만 경계로 본다 (날짜·버전·항목 번호 제외)
       const compared = /(이상|이하|초과|미만)$/.test(whole);
       if (!unit && !/[천만억]/.test(scale ?? "") && !compared) continue;
