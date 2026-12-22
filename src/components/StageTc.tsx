@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { unsaved, Badge, Empty, Gate, RunBtn, Stat, type StageProps, type View } from "./ui";
 import { useDraft } from "./useDraft";
 import { adaptActions } from "@/lib/actions";
+import { draftActions, screensOf } from "@/lib/draftActions";
 import { readTable } from "@/lib/readFile";
 import { planImport } from "@/lib/tcImport";
 import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type Requirement, type TestCase } from "@/lib/types";
@@ -91,6 +92,9 @@ export function TcStage({ view, act, busy, go }: StageProps) {
     setSel(`TC-${String(max + 1).padStart(3, "0")}`);
   };
 
+  const screens = screensOf(p.screenMap);
+  const drafted = p.tcs.flatMap((t) => { const actions = draftActions(t, p.design?.requirements ?? [], screens); return actions ? [{ id: t.id, title: t.depth2, actions }] : []; });
+
   const bring = async (picked?: File) => {
     if (!picked || (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 가져올까요?"))) return;
     let rows: string[][];
@@ -115,6 +119,11 @@ export function TcStage({ view, act, busy, go }: StageProps) {
         <a className="btn" href={`/api/projects/${p.id}/export?type=tc-csv${filtered ? `&ids=${shown.join(",")}` : ""}`}>{filtered ? `보이는 ${shown.length}건 CSV` : "CSV 내보내기"}</a>
         <RunBtn busy={busy} id="x" onClick={() => go(4)}>다음: ④ 실행 →</RunBtn>
       </div>
+
+      {drafted.length > 0 && <details className="callout small">
+        <summary className="row"><span className="grow">기획서 문장과 화면 요소만으로 자동 실행할 수 있는 TC가 {drafted.length}건 있습니다. 눌러서 무엇을 할지 확인하세요.</span><button className="btn sm primary" disabled={!!busy} onClick={(e) => { e.preventDefault(); if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 채울까요?")) return; act({ type: "fillActions", tcIds: drafted.map((d) => d.id) }, `TC ${drafted.length}건에 실행 액션을 채웠습니다`).then((ok) => { if (ok) { setDirty(false); setSel(null); } }); }}>실행 액션 채우기</button></summary>
+        {drafted.map((d) => <div key={d.id} style={{ marginTop: 8 }}><b>{d.id}</b> {d.title}<div className="muted">{d.actions.map((a) => `${ACTION_LABEL[a.type]} ${a.target?.replace(/^(role=\w+:|\w+=)/, "") ?? ""}${a.value === undefined ? "" : ` “${a.value}”`}`).join(" → ")}</div></div>)}
+      </details>}
 
       {p.carrySummary && (
         <div className="callout small">

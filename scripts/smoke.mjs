@@ -999,6 +999,46 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function bus() {
+  // ── 버스 안내 웹: AI 키 없이 기획서 문장만으로 자동 실행 ──
+  const server = http.createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(`<title>버스</title><form id="f"><label>정류장 이름 <input name="q"></label><button>찾기</button></form><p id="m"></p><button id="r">새로고침</button><button id="b">길 찾기</button>
+<script>const S=["강남역","서울역"];f.onsubmit=(e)=>{e.preventDefault();const q=f.q.value.trim();m.textContent=q.length<2?"두 글자 이상 입력해 주세요":S.some((s)=>s.includes(q))?"":"찾는 정류장이 없습니다"};r.onclick=()=>m.textContent="방금 갱신";b.onclick=()=>m.textContent=""</script>`);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const p = await create({ name: "버스 시험", domain: "custom", domainName: "버스 안내", spec: "# 버스 안내\n1. 한 글자만 입력하면 \"두 글자 이상 입력해 주세요\"가 나온다.\n2. 찾는 정류장이 없으면 \"찾는 정류장이 없습니다\"가 나온다.\n3. 새로고침을 누르면 \"방금 갱신됨\"이 나온다.\n4. 로그인한 뒤 찾기를 누르면 \"환영합니다\"가 나온다.\n5. 노선도를 누르면 \"노선 준비 중\"이 나온다.\n6. 정류장 이름을 두 글자 이상 입력하고 찾기를 누르면 목록이 나온다.\n7. 즐겨찾기한 정류장이 맨 위에 나온다.\n8. 막차가 지나면 \"운행 종료\"로 표시한다.\n9. 버스가 우회하면 우회 안내를 띄운다.", targetUrl: `http://127.0.0.1:${server.address().port}/` });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async (n) => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(n).click(); };
+    const { project } = await pipeline(p);
+    // (버스 준비 끝)
+    await p.act("scanScreen", { path: "/" });
+    await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
+    const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+    const data = (n) => of(n).map((t) => t.testData).join(" / ");
+    const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+    await open(3);
+    await page.getByText(/자동 실행할 수 있는 TC가 3건/).click();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.getByRole("button", { name: "실행 액션 채우기" }).click();
+    await page.getByText("TC 3건에 실행 액션을 채웠습니다").waitFor();
+    const filled = (await p.get()).project.tcs.filter((t) => t.actions.length);
+    check("[문장 실행] 끝까지 읽은 문장에만 액션을 채우고, 모르는 조건·없는 버튼은 두지 않는다", filled.map((t) => t.reqId).join() === "REQ-001,REQ-002,REQ-003", filled.map((t) => `${t.reqId} ${t.actions.length}`).join());
+    // (버스 화면 끝)
+    await p.act("startRun", { tcIds: filled.map((t) => t.id) });
+    const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];
+    const got = filled.map((t) => run.results.find((r) => r.tcId === t.id)?.status).join();
+    check("[문장 실행] AI 키 없이 실제로 실행해 맞는 것은 통과, 문구가 다른 것은 실패로 잡는다", got === "PASS,PASS,FAIL", got);
+    // (버스 점검 끝)
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
 async function vacuum() {
   // ── 로봇청소기와 엑셀 내보내기 ──
   const p = await create({ name: "청소기 시험", domain: "custom", domainName: "로봇청소기", platforms: ["Android"], targetUrl: "", spec: "# 로봇청소기\n1. 배터리가 부족하면 충전대로 돌아가 충전한 뒤 이어서 청소한다.\n2. 지도에서 청소하지 않을 구역을 그릴 수 있다.\n3. 예약한 시간에 자동으로 청소를 시작한다.\n4. 먼지통이 가득 차면 알림을 보낸다.\n5. 바퀴가 걸리면 멈추고 도움을 요청한다.\n6. 방마다 흡입력을 다르게 정할 수 있다.\n7. 가족을 초대해 함께 조작할 수 있다.\n8. 필터를 갈 때가 되면 알려 준다." });
@@ -3040,7 +3080,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

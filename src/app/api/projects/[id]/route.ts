@@ -1,3 +1,4 @@
+import { draftActions, screensOf } from "@/lib/draftActions";
 import type { Filled } from "@/lib/runImport";
 import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
@@ -134,7 +135,7 @@ function guard(now: object, was: Record<string, unknown> | undefined, patch: Rec
 }
 
 const BY_ANALYSIS = ["reviseSpec", "addQuestion", "updateQuestion", "answerQuestion", "answerQuestions"];
-const BY_TC = ["bulkTcs", "decideReq", "updateTc", "addTc", "importTcs", "setTcStatus", "startRun", "startManualRun"];
+const BY_TC = ["bulkTcs", "decideReq", "updateTc", "addTc", "importTcs", "fillActions", "setTcStatus", "startRun", "startManualRun"];
 
 /** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
 function checkSeen(id: string, b: Body) {
@@ -276,6 +277,19 @@ export async function POST(req: Request, { params }: Ctx) {
           if (t.status === "reviewed" && !isReady(t)) t.status = "draft";
           regate(p);
         }));
+      // 문장과 화면 요소로 읽을 수 있는 TC에 실행 액션을 채운다. 이미 액션이 있는 TC는 건드리지 않는다
+      case "fillActions":
+        return view(updateProject(id, (p) => {
+          const screens = screensOf(p.screenMap);
+          let n = 0;
+          for (const t of p.tcs.filter((x) => b.tcIds?.includes(x.id))) {
+            const actions = draftActions(t, p.design?.requirements ?? [], screens);
+            if (!actions) continue;
+            [t.actions, t.automatable] = [cleanActions(actions), true];
+            n++;
+          }
+          if (!n) throw new HttpError(409, "채울 수 있는 TC가 없습니다. 다른 창에서 이미 채웠을 수 있습니다.", "conflict");
+        }, "③ 기획서 문장으로 실행 액션을 채움"));
       case "addTc":
         return view(updateProject(id, (p) => {
           const max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
