@@ -135,6 +135,8 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
       else if (bare) [section, bare] = ["rule", false];
       if (kind !== "rule") return;
     }
+    // "2026. 12. 23.(수) / 서비스기획팀": 작성일과 부서
+    if (/^\d{4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*(?:\d{1,2}\s*[.일]?)?\s*(?:\([월화수목금토일]\))?\s*(?:[/|,·]?\s*[가-힣A-Za-z ]{1,14}(?:팀|부|실|과|처|국|센터|본부|그룹))?$/.test(l)) return;
     if (!l || (section === "prose" && skipProse)) return;
     if (l.startsWith("|")) {
       if (isDivider(l)) return;

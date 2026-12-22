@@ -1047,6 +1047,7 @@ async function camping() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   check("[캠핑] 글머리로 쓴 ㅇ을 문장에 남기지 않는다", reqs.includes("이용 당일에는 환불하지 않는다.") && !reqs.some((r) => /^ㅇ/.test(r)), reqs.join(" | "));
+  check("[캠핑] 작성일과 부서를 적은 줄은 요구사항이 아니다", !reqs.some((r) => r.includes("서비스기획팀")), reqs[0]);
   // (캠핑 점검 끝)
 }
 
