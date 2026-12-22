@@ -1003,6 +1003,7 @@ async function calendar() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[캘린더] 답으로 고르는 '미정'은 정하지 않은 것으로 보지 않는다", !asked(1).includes("정의해 주세요") && want(1, "미정으로 답함").includes('"미정"') && want(1, "답하지 않은").includes("구분된다") && asked(9).includes("정의해 주세요"), `${data(1)} | ${asked(1)}`);
+  check("[캘린더] 반복 종류마다 넘어가는 날짜로 확인", want(2, "매주").includes("같은 요일") && want(2, "2월 29일").includes("윤년이 아닌") && of(2).length >= 3, `${data(2)} | ${asked(2)}`);
   // (캘린더 점검 끝)
 }
 
