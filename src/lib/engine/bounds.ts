@@ -557,10 +557,10 @@ export function boundPoints(bounds: Bound[]): BoundPoint[] {
     const other = bounds.find((o) => isFork(o, b));
     // 같은 단위의 하한·상한이 짝을 이루면(하한 ≤ 상한) 한 범위로 보고 함께 판정한다
     const pair = bounds.find((o) => o !== b && o.unit === b.unit && o.kind !== b.kind && o.conditional === b.conditional && (b.kind === "min" ? b.value <= o.value : o.value <= b.value));
-    // "1년 동안"의 직전은 0년이 아니라 하루 전이다
-    if (b.duration && b.value === 1 && /^(년|개월|주)$/.test(b.unit)) {
-      const t = `1${b.unit}`;
-      for (const [name, value, inside] of [["직전", `${t}이 되기 하루 전`, true], ["경계", `${t}이 되는 날`, true], ["직후", `${t}이 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value.replace("1주이", "1주가")})`, value: value.replace("1주이", "1주가"), inside, conditional: b.conditional, duration: true });
+    // "1년 동안"의 직전은 0년이 아니라 하루 전이고, "6개월 동안"도 5개월이 아니라 하루 전이다
+    if (b.duration && Number.isInteger(b.value) && b.value > 0 && /^(년|개월|주)$/.test(b.unit)) {
+      const t = `${b.value}${b.unit}`;
+      for (const [name, value, inside] of [["직전", `${t}이 되기 하루 전`, true], ["경계", `${t}이 되는 날`, true], ["직후", `${t}이 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value.replace("주이", "주가")})`, value: value.replace("주이", "주가"), inside, conditional: b.conditional, duration: true });
       continue;
     }
     if (isSpan(b)) {

@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function wedding() {
+  // ── 모바일 청첩장과 테스트 설계 손보기 ──
+  const p = await create({ name: "청첩장 시험", domain: "custom", domainName: "청첩장", platforms: ["Android"], targetUrl: "", spec: "# 청첩장\n1. 청첩장 주소는 예식 후 6개월 동안 열린다.\n2. 방명록은 작성할 때 정한 비밀번호로만 지울 수 있다.\n3. 예식일까지 남은 날을 D-day로 보여 준다.\n4. 계좌번호 복사 버튼을 누르면 계좌번호가 복사된다.\n5. 동반 인원은 본인을 포함해 최대 5명까지 입력할 수 있다.\n6. 카카오톡으로 공유하면 대표 사진과 예식 날짜가 미리보기로 나온다.\n7. 배경 음악은 처음에 꺼져 있고 버튼을 눌러야 나온다.\n8. 오시는 길에 지도를 보여 준다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[청첩장] 6개월 동안은 5개월이 아니라 하루 전과 다음 날로", want(1, "6개월이 되기 하루 전").includes("적용된다") && want(1, "6개월이 지난 다음 날").includes("지나") && !data(1).includes("5개월"), data(1));
+  // (청첩장 점검 끝)
+}
+
 async function music() {
   // ── 음악 스트리밍과 TC를 엑셀에서 고쳐 오기 ──
   const p = await create({ name: "음악 시험", domain: "custom", domainName: "음악", platforms: ["Android"], targetUrl: "", spec: "# 음악\n1. 30초 이상 들어야 재생 횟수로 집계된다.\n2. 무료 회원은 한 시간에 6곡까지 건너뛸 수 있다.\n3. 무료 회원은 3곡마다 광고를 한 번 듣는다.\n4. 한 계정은 동시에 한 기기에서만 재생할 수 있다.\n5. 다운로드한 곡은 30일마다 한 번 인터넷에 연결해야 계속 들을 수 있다.\n6. 전화가 오면 재생을 멈추고 통화가 끝나면 이어서 재생한다.\n7. 이어폰을 빼면 재생을 멈춘다.\n8. 재생목록에는 같은 곡을 중복해서 담을 수 없다." });
@@ -2062,7 +2074,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
