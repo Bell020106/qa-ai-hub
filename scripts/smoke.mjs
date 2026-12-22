@@ -1006,6 +1006,7 @@ async function meeting() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asks = project.analysis.questions.map((q) => q.question);
   check("[문의 문장] 무엇을 답할지 알 수 있게 묻는다", !asks.some((x) => /(에 따라|방법은|빠지는 때는) 어떻게/.test(x)) && asks.some((x) => x.endsWith("돌아오는지 정해 주세요.")) && asks.some((x) => x.endsWith("방법은 무엇인가요?")) && asks.some((x) => x.endsWith("때는 언제인가요?")), asks.slice(-3).join(" | "));
+  check("[회의] 승인을 거절, 기다리는 중, 취소, 다시 들어올 때로 확인", want(1, "거절함").includes("거절됐다는") && want(1, "거절도 하지 않음").includes("기다리는 중") && want(1, "다시 들어옴").includes("PM에게"), data(1));
   // (회의 점검 끝)
 }
 
