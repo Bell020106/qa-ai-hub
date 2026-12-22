@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text);
+  const within = periodCount(text) ?? groupLimit(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -332,6 +332,25 @@ function nthTime(text: string): Situations | undefined {
     { label: times(Number(n) - 1), value: times(Number(n) - 1), applies: false, expected: `아직 다음이 되지 않는다: ${act.trim()}` },
     { label: times(Number(n)), value: times(Number(n)), applies: true, expected: `다음이 된다: ${act.trim()}` },
     { label: "나눠서 채움", value: `한 번 끝내고 새로 시작해 모두 ${n}${unit}`, applies: true, expected: "횟수를 이어서 세는지 처음부터 세는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "체중이 남자는 50kg, 여자는 45kg 이상이어야 한다": 같은 값도 누구인지에 따라 결과가 다르다 */
+function groupLimit(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]{2,6})[은는]\s*(?:만\s*)?(\d+)\s*(kg|cm|세|점|회|명|개|원|시간|분)\s*(?:이상|이하)?\s*[,，이고]+\s*([가-힣]{2,6})[은는]\s*(?:만\s*)?(\d+)\s*\3\s*(이상|이하)(?:이어야|여야|만|이면)/);
+  if (!m || m[2] === m[5]) return undefined;
+  const [, a, x, unit, b, y, dir] = m;
+  const sign = dir === "이상" ? 1 : -1;
+  const at = (who: string, v: number) => `${who} ${v}${unit}`;
+  const [strict, loose] = (Number(x) - Number(y)) * sign > 0 ? [a, b] : [b, a];
+  const easy = sign > 0 ? Math.min(Number(x), Number(y)) : Math.max(Number(x), Number(y));
+  const each = [[a, Number(x)], [b, Number(y)]] as const;
+  return { axis: "경계값", note: `${a}과 ${b}의 기준`.replace(/자과/, "자와"), ask: `기준에서 벗어나면(예: ${at(a, Number(x) - sign)})`, points: [
+    ...each.flatMap(([who, v]) => [
+      { label: `${at(who, v - sign)} (벗어남)`, value: at(who, v - sign), applies: false },
+      { label: `${at(who, v)} (경계)`, value: at(who, v), applies: true, expected: "허용된다" },
+    ]),
+    { label: `${loose} 기준을 ${strict}에게`, value: at(strict, easy), applies: false, expected: `${loose}에게는 되지만 ${strict}에게는 허용되지 않는다` },
   ] };
 }
 

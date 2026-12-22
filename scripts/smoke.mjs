@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function blood() {
+  // ── 헌혈 예약 ──
+  const p = await create({ domain: "health", platforms: ["Android"], targetUrl: "", spec: "# 헌혈\n1. 체중이 남자는 50kg, 여자는 45kg 이상이어야 한다.\n2. 전혈 헌혈을 하면 8주 뒤부터 다시 헌혈할 수 있다.\n3. 해외에서 돌아온 지 4주가 지나지 않으면 예약할 수 없다.\n4. 예약 시간보다 15분 늦으면 자동으로 취소된다.\n5. 문진표는 헌혈 당일에만 작성할 수 있다.\n6. 예약 하루 전 오후 6시에 확인 문자를 보낸다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[헌혈] 남자와 여자의 기준을 섞지 않는다", want(1, "여자 45kg").startsWith("허용된다") && want(1, "남자 45kg").includes("허용되지 않는다") && want(1, "남자 49kg").includes("허용되지 않고") && asked(1).includes("남자 49kg"), data(1));
+  // (헌혈 점검 끝)
+}
+
 async function support() {
   // ── 고객센터 상담: 닫은 결함이 다시 실패할 때 ──
   const p = await create({ domain: "saas", platforms: ["Android"], targetUrl: "", spec: "# 상담\n1. 욕설을 3번 하면 상담을 끝낼 수 있다.\n2. 대기 인원이 20명을 넘으면 예상 대기 시간을 보여 준다.\n3. 상담원이 3분 동안 답하지 않으면 다른 상담원에게 넘긴다." });
@@ -1728,7 +1740,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
