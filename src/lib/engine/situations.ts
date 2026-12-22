@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? weeklyAt(text) ?? fromNth(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? decimals(text) ?? weeklyAt(text) ?? fromNth(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -522,6 +522,19 @@ function weeklyAt(text: string): Situations | undefined {
     { label: "정각", value: `${day} ${clock(mins)}`, applies: true, expected: `한 번 일어난다: ${act}` },
     { label: "전날 같은 시각", value: `${week[(week.indexOf(m[1]) + 6) % 7]}요일 ${clock(mins)}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
     { label: "공휴일", value: `${josa(day, "이", "가")} 공휴일인 주`, applies: true, open: true, expected: "그대로 일어나는지, 앞뒤로 옮기는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "소수점 첫째 자리까지 적는다": 더 길게 적었을 때 막는지 줄이는지는 적혀 있지 않다 */
+function decimals(text: string): Situations | undefined {
+  const m = text.match(/소수점? ?(첫째|둘째|셋째|한|두|세) ?자리까지(?:만)?\s*(?:적|입력|쓸|넣|받)/);
+  if (!m || /반올림|버림|버린|올림/.test(text)) return undefined;
+  const n = /첫째|한/.test(m[1]) ? 1 : /둘째|두/.test(m[1]) ? 2 : 3;
+  const num = (d: number) => `12${d ? "." : ""}${"3456".slice(0, d)}`;
+  return { axis: "경계값", note: `소수점 ${n}자리까지`, ask: `${num(n + 1)}처럼 소수점 ${n + 1}자리를 적으면(막는지, 줄이는지)`, points: [
+    { label: "정수", value: num(0), applies: true, expected: "저장된다" },
+    { label: `소수점 ${n}자리`, value: num(n), applies: true, expected: `${num(n)} 그대로 저장된다` },
+    { label: `소수점 ${n + 1}자리`, value: num(n + 1), applies: false, open: true, expected: "막는지, 반올림하거나 버려서 줄이는지 기록해 PM에게 확인한다" },
   ] };
 }
 

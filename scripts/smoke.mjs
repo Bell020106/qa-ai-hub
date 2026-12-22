@@ -1006,6 +1006,7 @@ async function meal() {
   check("[급식] '셋째부터'를 둘째와 셋째로 확인", want(2, "둘째 자녀").includes("아직") && want(2, "셋째 자녀").includes("무료다"), data(2));
   check("[급식] '영양사만 고칠 수'는 다른 사람으로도 확인", !want(3, "맞지 않는 계정").includes("없음") && of(3).some((t) => t.type === "예외"), data(3));
   check("[급식] 매주 정해진 시각의 1분 전과 정각", want(4, "금요일 16:59").includes("아직") && want(4, "금요일 17:00").includes("한 번") && asked(4).includes("금요일이 공휴일이면"), data(4));
+  check("[급식] 소수점 자리를 넘겨 적었을 때를 묻는다", want(5, "12.3").includes("그대로") && asked(5).includes("12.34처럼"), `${data(5)} | ${asked(5)}`);
   // (급식 점검 끝)
 }
 
