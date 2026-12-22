@@ -179,7 +179,7 @@ export default function ProjectView({ id }: { id: string }) {
 
         <div className="stepper">
           {steps.map((s, i) => (
-            <button key={s.t} className={`step ${s.done ? "done" : ""} ${current === i ? "active" : ""}`} onClick={() => go(i)}>
+            <button key={s.t} aria-current={current === i ? "step" : undefined} className={`step ${s.done ? "done" : ""} ${current === i ? "active" : ""}`} onClick={() => go(i)}>
               <div className="n">{s.done ? "✓ 완료" : i === nextTab ? "다음 단계" : "대기"}</div>
               <div className="t">{s.t}</div>
               <div className="s">{s.s}</div>

@@ -1549,6 +1549,10 @@ async function store() {
     let mains = 0;
     for (const path of ["/", "/projects/new", `/projects/${p.id}`]) { await tab.goto(HUB + path); await tab.locator("h1").waitFor(); mains += await tab.locator("main").count(); }
     check("[편의점] 화면마다 본문 영역이 하나씩 있다", mains === 3, mains);
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await tab.getByRole("button", { name: /② 테스트 설계/ }).click();
+    const now = await tab.locator('[aria-current="step"]').allInnerTexts();
+    check("[편의점] 지금 보는 단계가 어디인지 화면 낭독기도 안다", now.length === 1 && now[0].includes("② 테스트 설계"), now.join(" / ").replaceAll("\n", " "));
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
