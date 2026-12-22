@@ -1003,6 +1003,7 @@ async function meal() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[급식] 말로 적은 '이틀 전까지'도 경계로 확인", want(1, "이틀 전 23:59").includes("돌려받는다") && want(1, "하루 전 00:00").includes("되지 않고") && asked(1).includes("하루 전이 되어"), `${data(1)} | ${asked(1)}`);
+  check("[급식] '셋째부터'를 둘째와 셋째로 확인", want(2, "둘째 자녀").includes("아직") && want(2, "셋째 자녀").includes("무료다"), data(2));
   // (급식 점검 끝)
 }
 
