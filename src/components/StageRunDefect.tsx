@@ -244,6 +244,14 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
   }
 
+  // TC가 많아도 지금 보는 줄이 목록 밖으로 나가지 않게 한다. 화면 전체는 움직이지 않는다
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const at = list.current, row = at?.querySelector<HTMLElement>("tr[aria-current]");
+    if (!at || !row) return;
+    const a = at.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (r.bottom > a.bottom || r.top < a.top + 40) at.scrollTop += r.top - a.top - a.height / 3;
+  }, [cur, only]);
   // 기기를 든 채 마우스를 오가지 않도록 Alt+1·2·3으로 기록한다
   const press = useRef(record);
   press.current = record;
@@ -270,7 +278,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
           return <button key={f ?? "all"} className={`btn sm ${only === f ? "primary" : ""}`} aria-pressed={only === f} onClick={() => { setOnly(f); if (!ids.includes(cur)) setCur(nextOf(doneIds, ids)); }}>{f ?? "전체"} {ids.filter((id) => doneIds.includes(id)).length}/{ids.length}</button>;
         })}
       </div>}
-      <div className="table-wrap fit" style={{ maxHeight: 520 }}>
+      <div ref={list} className="table-wrap fit" style={{ maxHeight: 520 }}>
         <table>
           <thead><tr><th>TC</th><th>결과</th></tr></thead>
           <tbody>

@@ -1037,6 +1037,14 @@ async function ebook() {
     await page.waitForFunction(() => document.body.innerText.includes("TC-002 PASS 기록"));
     const got = (await results()).map((r) => `${r.tcId} ${r.status} ${r.message}`).join(" | ");
     check("[수동 실행] Alt+1·2·3으로 기록하고 다음 TC로 간다. 내용 없는 FAIL은 막는다", !!first && warned && got.includes("TC-001 FAIL 쪽이 처음으로 돌아감") && got.includes("TC-002 PASS"), got);
+    const inList = () => page.evaluate(() => { const a = document.querySelector(".table-wrap.fit").getBoundingClientRect(), r = document.querySelector("tr[aria-current]").getBoundingClientRect(); return r.top >= a.top && r.bottom <= a.bottom + 1; });
+    let kept = true;
+    for (let i = 3; i <= 18; i++) {
+      await page.keyboard.press("Alt+1");
+      await page.waitForFunction((t) => document.body.innerText.includes(t), `TC-0${String(i).padStart(2, "0")} PASS 기록`);
+      kept &&= await inList();
+    }
+    check("[수동 실행] 열여덟 번째까지 기록해도 지금 TC가 목록에 보인다", kept);
     // (전자책 화면 끝)
   } finally {
     await browser.close();
