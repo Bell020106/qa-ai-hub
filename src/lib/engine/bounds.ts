@@ -371,6 +371,14 @@ export function extractBounds(text: string): Bound[] {
         // "80회 안에 나오지 않으면 80회째에 지급"처럼 그 값에서 일어난다고 적혀 있으면 경계를 포함한다
         inclusive = duration || new RegExp(`${num}\\s*${unit}\\s*째`).test(after);
       }
+      // "10명 이상 모이지 않으면" = 10명 미만이면. "5분 이상 움직이지 않으면"은 시간이 5분을 넘긴 것이라 그대로 둔다
+      const short = conditional && !negated && kind === "min" && inclusive && /이상$/.test(whole) && !/^(초|분|시간|일|주|개월|년|달)$/.test(unit) && after.match(/^\s+[가-힣 ]{1,14}?지 (?:않으면|못하면)/)?.[0];
+      if (short) {
+        kind = "max";
+        inclusive = false;
+        negated = true;
+        name += short;
+      }
       // "10분 동안 쉬고 있으면" = 10분을 채우면. 10분까지가 아니다
       const kept = conditional && !negated && /동안$/.test(whole) && after.match(/^\s+[가-힣 ]{1,20}?(?<!려|원하|싶으)면(?=[\s,])/)?.[0];
       if (kept) {
