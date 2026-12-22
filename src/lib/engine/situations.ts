@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1093,6 +1093,25 @@ function noSuchDay(text: string): Situations | undefined {
     { label: "2월", value: "2월(윤년이 아닌 해)", applies: true, expected: `2월 28일을 기준으로: ${act}` },
     ...(day > 29 ? [{ label: "윤년 2월", value: "2월(윤년)", applies: true, expected: `2월 29일을 기준으로: ${act}` }] : []),
     { label: "그다음 달", value: "2월을 지난 3월", applies: false, expected: `다시 ${day}일로 돌아온다. 28일로 굳어지지 않는다` },
+  ] };
+}
+
+/** "종료 시각은 시작 시각보다 늦어야 한다" */
+function laterThan(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)\s*(시각|시간|날짜|일시|일)[은는]\s+([가-힣]+)\s*(?:시각|시간|날짜|일시|일)\s*보다\s+(늦|뒤|이후|나중|빨|빠|앞|이전)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, a, kind, b, dir] = m;
+  const late = /늦|뒤|이후|나중/.test(dir);
+  const day = kind === "날짜" || kind === "일";
+  const [name, base] = [`${a} ${kind}`.replace(/ 일$/, "일"), `${b} ${kind}`.replace(/ 일$/, "일")];
+  const gap = day ? "하루" : "1분";
+  const say = (ok: boolean) => (ok ? "저장된다" : `저장되지 않고 ${josa(name, "을", "를")} 고치라고 알려 준다`);
+  return { axis: "경계값", note: `${name}과 ${base}`.replace(/^(.*?)과 /, (_, x) => `${josa(x, "과", "와")} `), ask: `${josa(name, "이", "가")} ${josa(base, "과", "와")} 같으면`, points: [
+    { label: `${gap} 늦음`, value: `${base}보다 ${gap} 늦은 ${name}`, applies: late, expected: say(late) },
+    { label: "같음", value: `${josa(base, "과", "와")} 같은 ${name}`, applies: false, open: true, expected: "문장대로면 저장되지 않는다. 실제 동작을 기록해 PM에게 확인한다" },
+    { label: `${gap} 빠름`, value: `${base}보다 ${gap} 빠른 ${name}`, applies: !late, expected: say(!late) },
+    { label: "먼저 고른 뒤 바꿈", value: `${josa(name, "을", "를")} 고른 뒤 ${josa(base, "을", "를")} 그보다 ${late ? "늦게" : "빠르게"} 바꿈`, applies: false, expected: `어긋난 채 저장되지 않는다. ${josa(name, "이", "가")} 함께 바뀌거나 알려 준다` },
+    ...(day ? [] : [{ label: "자정을 넘김", value: late ? "23:30에 시작해 다음 날 00:30에 끝남" : "다음 날 00:30과 전날 23:30", applies: true, expected: "날짜까지 견주어 저장된다. 시각만 보고 막지 않는다" }]),
   ] };
 }
 

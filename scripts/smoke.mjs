@@ -1005,6 +1005,7 @@ async function calendar() {
   check("[캘린더] 답으로 고르는 '미정'은 정하지 않은 것으로 보지 않는다", !asked(1).includes("정의해 주세요") && want(1, "미정으로 답함").includes('"미정"') && want(1, "답하지 않은").includes("구분된다") && asked(9).includes("정의해 주세요"), `${data(1)} | ${asked(1)}`);
   check("[캘린더] 반복 종류마다 넘어가는 날짜로 확인", want(2, "매주").includes("같은 요일") && want(2, "2월 29일").includes("윤년이 아닌") && of(2).length >= 3, `${data(2)} | ${asked(2)}`);
   check("[캘린더] 31일이 없는 달과 그다음 달을 확인", want(3, "4월").includes("4월 30일") && want(3, "2월(윤년)").includes("29일") && want(3, "2월을 지난").includes("다시 31일"), data(3));
+  check("[캘린더] 종료 시각을 같은 때, 1분 앞뒤, 자정을 넘긴 때로 확인", want(4, "1분 늦은").startsWith("저장된다") && want(4, "1분 빠른").includes("저장되지 않고 종료 시각을") && want(4, "23:30").includes("날짜까지") && asked(4).includes("같으면"), `${data(4)} | ${asked(4)}`);
   // (캘린더 점검 끝)
 }
 
