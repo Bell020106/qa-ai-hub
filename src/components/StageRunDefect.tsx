@@ -418,14 +418,14 @@ function DefectCard({ d, waived, startOpen, onDirty, act, busy, jira, projectId 
         {!open && dirty && <Badge k="P1">저장 안 됨</Badge>}
         <button className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "접기" : "펼치기"}</button>
       </div>
-      {!open && <div className="small muted">{d.reqId} · {d.tcId}{(d.seen ?? 1) > 1 && ` · ${d.seen}회 재현`}{d.passedRunId && isOpenDefect(d) && " · 다시 실행했을 때 통과"}{d.outdated && isOpenDefect(d) && " · 기획서가 바뀜, 확인 필요"} · {d.actual.split("\n")[0].slice(0, 90)}</div>}
+      {!open && <div className="small muted">{d.reqId} · {d.tcId}{(d.seen ?? 1) > 1 && ` · ${d.seen}회 재현`}{d.passedRunId && isOpenDefect(d) && " · 다시 실행했을 때 통과"}{d.note && ` · 메모: ${d.note.slice(0, 60)}`}{d.outdated && isOpenDefect(d) && " · 기획서가 바뀜, 확인 필요"} · {d.actual.split("\n")[0].slice(0, 90)}</div>}
       {open && <>
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
           {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.</div>}
           {d.waivedId && isOpenDefect(d) && (() => {
             const old = waived.find((x) => x.id === d.waivedId);
-            return old && <div className="callout small">같은 TC의 결함을 전에 기각했습니다. {old.actual === d.actual ? "실제 결과도 그때와 같습니다. 여전히 결함이 아니라면 다시 기각하고, 되풀이되지 않게 TC의 기대 결과를 고치세요." : `실제 결과는 그때와 다릅니다. 그때: ${old.actual.split("\n")[0].slice(0, 120)}`}</div>;
+            return old && <div className="callout small">같은 TC의 결함을 전에 기각했습니다. {old.actual === d.actual ? "실제 결과도 그때와 같습니다. 여전히 결함이 아니라면 다시 기각하고, 되풀이되지 않게 TC의 기대 결과를 고치세요." : `실제 결과는 그때와 다릅니다. 그때: ${old.actual.split("\n")[0].slice(0, 120)}`}{old.note && <div><b>그때 남긴 메모</b>: {old.note}</div>}</div>;
           })()}
           {d.reopenedRunId && isOpenDefect(d) && <div className="callout err small">해결로 닫았던 결함이 다시 실패했습니다. 고친 내용이 빠졌거나 다른 수정으로 되살아났는지 확인하세요.</div>}
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
@@ -439,6 +439,7 @@ function DefectCard({ d, waived, startOpen, onDirty, act, busy, jira, projectId 
           <label className="field">재현 절차 <span className="hint">한 줄에 한 단계</span><textarea rows={4} value={f.steps.join("\n")} onChange={set("steps")} /></label>
           <label className="field">기대 결과<textarea rows={2} value={f.expected} onChange={set("expected")} /></label>
           <label className="field">실제 결과<textarea rows={2} value={f.actual} onChange={set("actual")} /></label>
+          <label className="field">메모 <span className="hint">기각한 이유나 고친 버전. 같은 결함이 다시 나오면 보여 줍니다.</span><input value={f.note ?? ""} onChange={set("note")} /></label>
         </div>
         <div className="col">
           {d.screenshot ? <a href={d.screenshot} target="_blank"><img className="screenshot" src={d.screenshot} alt="증적 스크린샷" /></a> : <div className="empty small">스크린샷 없음</div>}

@@ -45,8 +45,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
   if (type === "defects-csv") {
     const state = { draft: "초안", registered: "Jira 등록", resolved: "해결", dismissed: "기각" };
-    const head = ["ID", "제목", "심각도", "우선순위", "상태", "Jira", "관련 REQ", "TC", "재현 횟수", "환경", "사전 조건", "재현 절차", "기대 결과", "실제 결과", "발견 시각"];
-    const rows = byUrgency(p.defects).map((d) => [d.id, d.title, d.severity, d.priority, state[d.status], d.jiraKey, d.reqId, d.tcId, d.seen ?? 1, d.environment, d.precondition, d.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"), d.expected, d.actual, new Date(d.createdAt).toLocaleString("ko-KR")].map(cell).join(","));
+    const head = ["ID", "제목", "심각도", "우선순위", "상태", "Jira", "관련 REQ", "TC", "재현 횟수", "환경", "사전 조건", "재현 절차", "기대 결과", "실제 결과", "발견 시각", "메모"];
+    const rows = byUrgency(p.defects).map((d) => [d.id, d.title, d.severity, d.priority, state[d.status], d.jiraKey, d.reqId, d.tcId, d.seen ?? 1, d.environment, d.precondition, d.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"), d.expected, d.actual, new Date(d.createdAt).toLocaleString("ko-KR"), d.note ?? ""].map(cell).join(","));
     return new Response("\uFEFF" + [head.join(","), ...rows].join("\r\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_defects.csv` },
     });

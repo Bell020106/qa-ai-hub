@@ -1010,6 +1010,36 @@ async function parcel() {
   check("[택배] 당일에만 보이는 것을 전날, 당일, 다음 날로 확인", want(6, "전날 23:59").includes("보이지 않는다") && want(6, "당일 00:00").includes("전화번호가 보인다") && want(6, "다음 날 00:00").includes("보이지 않는다"), `${data(6)} | ${asked(6)}`);
   check("[택배] '바꾸는 것은 출발 전까지만'을 출발 앞뒤로 확인", data(7).includes("출발이 일어나기 직전") && asked(7).includes("출발 전까지"), `${data(7)} | ${asked(7)}`);
   check("[택배] 쉬는 날과 하는 날, 대체공휴일을 확인", of(8).some((t) => t.testData === "일요일" && t.expected.startsWith("배송하지 않는다")) && of(8).some((t) => t.testData === "토요일" && t.expected.includes("평소처럼")) && asked(8).includes("대체공휴일"), `${data(8)} | ${asked(8)}`);
+  // 일곱 건을 실패로 기록해 결함을 쌓는다
+  const fail = async (ids, message) => {
+    const run = (await p.act("startManualRun", { tcIds: ids })).project.runs[0];
+    for (const id of ids) await p.act("recordManual", { runId: run.id, tcId: id, status: "FAIL", message: `${message} ${id}` });
+    return (await p.act("finishManualRun", { runId: run.id })).project;
+  };
+  const ids = project.tcs.slice(0, 7).map((t) => t.id);
+  const stacked = await fail(ids, "화면이 비어 있음");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(5).click(); };
+    await open();
+    await page.getByLabel(/^메모/).first().fill("서버 점검 시간이라 결함 아님");
+    const target = stacked.defects.find((d) => d.severity === "Critical") ?? stacked.defects.find((d) => d.severity === "Major") ?? stacked.defects[0];
+    await page.getByRole("button", { name: "기각", exact: true }).first().click();
+    await page.getByText("기각했습니다").first().waitFor();
+    const closed = (await p.get()).project.defects.find((d) => d.id === target.id);
+    await fail([closed.tcId], "또 비어 있음");
+    await open();
+    await page.getByRole("button", { name: "펼치기" }).first().waitFor();
+    for (const b of await page.getByRole("button", { name: "펼치기" }).all()) await page.getByRole("button", { name: "펼치기" }).first().click();
+    const told = await page.getByText("그때 남긴 메모").count();
+    const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=defects-csv`)).text();
+    check("[결함 정리] 기각한 이유를 남기고, 다시 실패하면 그 이유를 보여 준다", closed.status === "dismissed" && closed.note.startsWith("서버 점검") && told === 1 && csv.includes("서버 점검 시간이라"), `${closed.status}, ${told}곳`);
+    // (택배 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (택배 점검 끝)
 }
 

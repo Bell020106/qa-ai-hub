@@ -71,7 +71,7 @@ type Body = {
 };
 
 const TC_EDITABLE: (keyof TestCase)[] = ["depth1", "depth2", "depth3", "type", "priority", "risk", "precondition", "testData", "steps", "expected", "note", "platform", "reqId"];
-const DEFECT_EDITABLE: (keyof Defect)[] = ["title", "severity", "priority", "environment", "precondition", "steps", "expected", "actual"];
+const DEFECT_EDITABLE: (keyof Defect)[] = ["title", "severity", "priority", "environment", "precondition", "steps", "expected", "actual", "note"];
 
 /** 화면에서 온 액션을 검증한다. 형식이 틀린 액션은 실행 중 BLOCKED가 되기 전에 여기서 막는다. */
 function cleanActions(raw: unknown): Action[] {

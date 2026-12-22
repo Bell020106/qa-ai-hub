@@ -45,7 +45,7 @@ export function defectMarkdown(d: Defect) {
 | 심각도 / 우선순위 | ${d.severity} / ${d.priority} |
 | 추적 | ${d.reqId} · ${d.tcId} · 실행 ${d.runId} |
 | 환경 | ${md(d.environment)} |
-| 상태 | ${d.status === "resolved" ? "해결" : d.status === "registered" ? `Jira ${d.jiraKey}` : "초안"} |
+${d.note ? `| 메모 | ${md(d.note)} |\n` : ""}| 상태 | ${d.status === "resolved" ? "해결" : d.status === "registered" ? `Jira ${d.jiraKey}` : "초안"} |
 
 **사전 조건**: ${md(d.precondition)}
 
