@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -970,6 +970,19 @@ function widgetEvery(text: string): Situations | undefined {
     { label: "기기를 다시 켬", value: "기기를 껐다 켬", applies: true, expected: "위젯이 비지 않고 값이 나오며, 새로 고침도 이어진다" },
     { label: "앱에서 먼저 바뀜", value: "앱을 열어 새 값을 받은 뒤 위젯을 봄", applies: true, expected: "앱과 위젯의 값이 다르지 않다" },
     { label: "절전 모드", value: `절전 모드에서 ${josa(gap, "이", "가")} 지남`, applies: true, expected: "늦어지더라도 언제 받은 값인지 알 수 있다" },
+  ] };
+}
+
+/** "최근 목적지는 20개까지 저장하고 넘으면 오래된 것부터 지운다" */
+function keepLatest(text: string): Situations | undefined {
+  const m = text.match(/(?:([가-힣]+(?: [가-힣]+)?)[은는]\s+)?(?:최근 |최대 )?(\d+)\s*(개|건|곳|명|장|곡)까지(?:만)?\s*(?:저장|보관|기록|남기|보여|표시)[^."]*?(?:넘으|초과하|넘치|가득 차)면\s+(?:가장 )?(?:오래된|먼저)/);
+  if (!m || /"/.test(text) || Number(m[2]) < 2) return undefined;
+  const [, what = "항목", num, unit] = m;
+  const n = Number(num);
+  return { axis: "경계값", note: `최근 ${n}${unit}만`, points: [
+    { label: "꽉 참", value: `서로 다른 ${what} ${n}${unit}`, applies: false, expected: `${n}${josa(unit, "이", "가")} 모두 남아 있다` },
+    { label: "하나 더", value: `서로 다른 ${what} ${n + 1}${unit}`, applies: true, expected: `맨 처음 것만 사라지고 ${n}${josa(unit, "이", "가")} 남는다. 막히거나 오류가 나지 않는다` },
+    { label: "이미 있는 것을 다시", value: `꽉 찬 뒤 그 안에 있는 것을 다시 씀`, applies: false, expected: "두 번 나오지 않고 맨 앞으로 온다. 다른 것이 지워지지 않는다" },
   ] };
 }
 

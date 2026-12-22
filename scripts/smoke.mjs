@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function navigation() {
+  // ── 내비게이션과 과제 복제·넘기기 ──
+  const p = await create({ name: "내비 시험", domain: "custom", domainName: "내비게이션", platforms: ["Android"], targetUrl: "", spec: "# 내비\n1. 최근 목적지는 20개까지 저장하고 넘으면 오래된 것부터 지운다.\n2. 목적지 30m 안에 들어오면 안내를 끝낸다.\n3. 경로에서 50m 이상 벗어나면 자동으로 경로를 다시 찾는다.\n4. 터널에 들어가 GPS가 끊기면 마지막 속도로 위치를 추정한다.\n5. 도착 예정 시각은 1분마다 다시 계산한다.\n6. 무료 도로 우선을 켜면 유료 도로를 피한다.\n7. 해가 지면 화면이 어두운 색으로 바뀐다.\n8. 음성 안내 중에 음악 소리를 줄인다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[내비] 21개째에는 가장 오래된 것이 지워지는 것으로 확인", want(1, "21개").includes("맨 처음 것만 사라지고") && want(1, "목적지 20개").includes("모두 남아") && want(1, "다시 씀").includes("두 번 나오지") && !asked(1), `${data(1)} | ${asked(1)}`);
+  // (내비 점검 끝)
+}
+
 async function weather() {
   // ── 날씨 앱과 PM 문의표 다듬기 ──
   const p = await create({ name: "날씨 시험", domain: "custom", domainName: "날씨", platforms: ["Android"], targetUrl: "", spec: "# 날씨\n1. 미세먼지 농도는 0~30 좋음, 31~80 보통, 81~150 나쁨, 151 이상 매우 나쁨으로 표시한다.\n2. 시간별 예보는 24시간까지 옆으로 밀어서 본다.\n3. 영하 기온은 앞에 - 를 붙여 표시한다.\n4. 기온은 섭씨와 화씨로 바꿔 볼 수 있다.\n5. 인터넷이 끊기면 마지막으로 받은 날씨와 받은 시각을 보여 준다.\n6. 폭염 특보가 발효되면 화면 맨 위에 특보를 표시하고 해제되면 사라진다.\n7. 위젯은 1시간마다 새로 고친다.\n8. 관심 지역은 최대 10곳까지 등록하고 끌어서 순서를 바꾼다." });
@@ -2169,7 +2181,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
