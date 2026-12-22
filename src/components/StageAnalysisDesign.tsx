@@ -286,7 +286,7 @@ function AnswerPaste({ questions, act, busy, onDone }: { questions: Question[]; 
       </label>
       {text.trim() && <div className="callout small" aria-label="읽은 답변">
         {!fresh.length && <div>새로 넣을 답변을 찾지 못했습니다. 답 앞에 문의 번호가 있는지 확인해 주세요.</div>}
-        {fresh.map(({ q, answer }) => <div key={q.id} style={{ marginBottom: 6 }}><span className="muted">{q.id} {q.question}</span><br /><b style={{ whiteSpace: "pre-wrap" }}>→ {answer}</b>{q.answer && <span className="muted"> (지금 답: {q.answer})</span>}</div>)}
+        {fresh.map(({ q, answer }) => <div key={q.id} style={{ marginBottom: 6 }}><span className="muted">{q.id} {q.question}</span><br /><b style={{ whiteSpace: "pre-wrap" }}>→ {answer}</b>{q.answer && <span className="muted"> (지금 답: {q.answer})</span>}{answerGap(q.question, answer) && <div className="muted">{answerGap(q.question, answer)}이라 미답변으로 남습니다.</div>}</div>)}
         {rest.length > 0 && <div>어느 문의인지 알 수 없어 넣지 않습니다: {rest.join(" / ")}</div>}
         {unknown.length > 0 && <div>문의표에 없는 번호라 넣지 않습니다: {unknown.join(" / ")}</div>}
       </div>}

@@ -1431,6 +1431,14 @@ async function garage() {
   // (정비소 점검 끝)
   const browser = await chromium.launch();
   try {
+    const tab = await browser.newPage();
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await tab.getByRole("button", { name: /① 요구사항 분석/ }).click();
+    await tab.getByRole("button", { name: "답변 붙여넣기" }).click();
+    const [q1, q2] = project.analysis.questions.filter((q) => q.status === "open");
+    await tab.getByLabel(/PM이 보낸 답/).fill(`[피엠] [오후 3:21] ${q1.id}, ${q2.id}: 내일까지 알려 드릴게요\n[피엠] [오후 3:22] 나머지는 기획서대로 해주세요`);
+    const seen = await tab.getByLabel("읽은 답변").innerText();
+    check("[정비소] 붙여 넣은 답이 미답변으로 남는 까닭과 넣지 않은 말을 반영하기 전에 보인다", seen.split("미답변으로 남습니다").length === 3 && seen.includes("어느 문의인지 알 수 없어 넣지 않습니다: 나머지는") && await tab.getByRole("button", { name: "답변 2건 반영" }).isVisible(), seen.replaceAll("\n", " ").slice(0, 200));
     // (정비소 화면 끝)
   } finally { await browser.close(); }
 }
