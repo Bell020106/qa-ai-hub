@@ -137,7 +137,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
                   {run.tcIds.map((id) => {
                     const r = run.results.find((x) => x.tcId === id);
                     return (
-                      <tr key={id} className={`clickable ${selTc === id ? "selected" : ""}`} onClick={() => r && setSelTc(id)}>
+                      <tr key={id} tabIndex={0} aria-label={`${id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} className={`clickable ${selTc === id ? "selected" : ""}`} onClick={() => r && setSelTc(id)}>
                         <td className="nowrap"><b>{id}</b><div className="small muted">{run.tcVersion === p.tcVersion && p.tcs.find((t) => t.id === id)?.depth3}</div></td>
                         <td>{r ? <Badge k={r.status}>{r.status}</Badge> : run.status === "running" ? <span className="spin" /> : <span className="muted">{run.status === "queued" ? "대기" : "미실행"}</span>}</td>
                         <td className="small">{r?.status === "PASS" ? <span className="muted">{r.mode === "manual" ? r.message : `${(r.durationMs / 1000).toFixed(1)}초`}</span> : r?.message}</td>
@@ -212,7 +212,7 @@ function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[
               const r = run.results.find((x) => x.tcId === id);
               const t = tcOf(id);
               return (
-                <tr key={id} className={`clickable ${cur === id ? "selected" : ""}`} onClick={() => setCur(id)}>
+                <tr key={id} tabIndex={0} aria-label={`${id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} aria-current={cur === id || undefined} className={`clickable ${cur === id ? "selected" : ""}`} onClick={() => setCur(id)}>
                   <td><b>{id}</b> <span className="small muted">{t?.platform} · {t?.depth2} › {t?.depth3}</span></td>
                   <td>{r ? <Badge k={r.status}>{r.status}</Badge> : <span className="muted small">대기</span>}</td>
                 </tr>

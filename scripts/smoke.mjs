@@ -1006,6 +1006,21 @@ async function scooter() {
   check("[킥보드] 기본 요금에 1분마다 붙는 금액을 계산", want(2, "10분 이용").startsWith("2,500원") && want(2, "1분 이용").startsWith("1,150원"), data(2));
   check("[킥보드] 구역 안팎과 드나들 때의 속도를 나눠 확인", want(3, "안에서 끝까지").includes("15km") && want(3, "밖에서 끝까지").includes("25km") && want(3, "들어간 순간").includes("갑자기 멈추지"), data(3));
   check("[킥보드] 나이는 맞지만 면허가 없는 사람도 확인", want(4, "면허를 등록하지 않은 사람").includes("허용되지 않고") && data(4).includes("15세"), data(4));
+  await p.act("startManualRun");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator("button", { hasText: "④ 실행" }).click();
+    const title = page.locator(".panel h3").first();
+    await page.getByRole("row", { name: "TC-003 열기" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: /TC-003/ }).waitFor();
+    check("[킥보드] 수동 실행의 TC를 키보드로 연다", (await title.innerText()).startsWith("TC-003"), await title.innerText());
+    // (킥보드 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (킥보드 점검 끝)
 }
 
