@@ -2109,6 +2109,8 @@ async function karaoke() {
     check("[노래방] 고대비 화면에서도 지금 보는 단계를 알 수 있다", steps[0] === "solid 3px" && steps[1].startsWith("none"), steps.join(" / "));
     const picked = [await line("tr.selected"), await line("tr.clickable:not(.selected)")];
     check("[노래방] 고대비 화면에서도 고른 줄을 알 수 있다", picked[0] === "solid 3px" && picked[1].startsWith("none"), picked.join(" / "));
+    const pressed = [await line('.btn[aria-pressed="true"]'), await line('.btn[aria-pressed="false"]')];
+    check("[노래방] 고대비 화면에서도 눌린 단추를 알 수 있다", pressed[0] === "solid 3px" && pressed[1].startsWith("none"), pressed.join(" / "));
     // (노래방 화면 끝)
   } finally { await browser.close(); }
 }

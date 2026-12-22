@@ -261,4 +261,6 @@ tr.out td { color: var(--muted); }
 @media (forced-colors: active) {
   .step.active { outline: 3px solid Highlight; outline-offset: 2px; }
   tr.selected { outline: 3px solid Highlight; outline-offset: -3px; }
+  .btn[aria-pressed="true"] { outline: 3px solid Highlight; }
+  .btn.primary:not(:disabled) { border-width: 2px; border-color: Highlight; }
 }
