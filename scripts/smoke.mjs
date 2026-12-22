@@ -1659,6 +1659,7 @@ async function plants() {
   check("[식물] 다음 물 주는 날을 일찍 준 때 3월 15일, 늦게 준 때 3월 19일로 계산한다", want("7일 뒤로", "3월 10일에 물을 줌").includes("3월 17일") && want("7일 뒤로", "3월 8일에").includes("3월 15일") && want("7일 뒤로", "3월 12일에").includes("3월 19일") && asked("7일 뒤로").includes("되돌릴"), `${data("7일 뒤로")} | ${asked("7일 뒤로")}`);
   check("[식물] 미루기를 이어서 미룬 때와 미룬 날 마친 때로 확인한다", want("미루면", "다음 날에도").includes("그다음 날") && want("미루면", "저녁에").includes("오지 않는다") && asked("미루면").includes("몇 번까지"), `${data("미루면")} | ${asked("미루면")}`);
   check("[식물] 비 오는 날 알림을 안에 둔 식물과 예보가 빗나간 날로 확인한다", want("비 오는 날", "아닌 것").includes("온다") && want("비 오는 날", "맑은 날").includes("온다") && want("비 오는 날", "오지 않은 날").includes("PM에게") && asked("비 오는 날").includes("어디 기준"), `${data("비 오는 날")} | ${asked("비 오는 날")}`);
+  check("[식물] 겨울 간격을 7일에서 14일로 계산하고, 겨울이 언제인지 묻는다", want("두 배가", "7일, 겨울").includes("14일") && want("두 배가", "아닌 때").includes("7일이다") && asked("두 배가").includes("몇 월 며칠부터"), `${data("두 배가")} | ${asked("두 배가")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
