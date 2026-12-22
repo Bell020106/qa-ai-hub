@@ -1664,6 +1664,7 @@ async function plants() {
   check("[식물] 추억함으로 옮긴 뒤 알림과 다른 식물의 알림을 확인한다", want("추억함", "원래 알림이").includes("오지 않는다") && want("추억함", "옮기지 않은").includes("그대로 온다") && asked("추억함").includes("되돌릴"), `${data("추억함")} | ${asked("추억함")}`);
   check("[식물] 물 준 사람을 나, 가족, 거의 동시에 준 때로 확인한다", want("이름이 남는다", "내가 물 준 때").includes("내 이름") && want("이름이 남는다", "가족이 물 준").includes("가족의 이름") && asked("이름이 남는다").includes("나가면"), `${data("이름이 남는다")} | ${asked("이름이 남는다")}`);
   check("[식물] '추억함으에'처럼 깨진 조사가 없다", want("추억함", "표시").startsWith("추억함에 보이고") && !project.tcs.some((x) => /[가-힣]으(?:가|이|을|를|은|는|에|에서|의) /.test(`${x.expected} ${x.testData} `)), want("추억함", "표시"));
+  check("[식물] 매주 올린 사진을 순서와 건너뛴 주, 한 장뿐인 때로 확인한다", want("매주 올리면", "3장").includes("날짜 순서대로") && want("매주 올리면", "한 주를 빼고").includes("빠진 자리") && asked("매주 올리면").includes("몇 장부터"), `${data("매주 올리면")} | ${asked("매주 올리면")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
