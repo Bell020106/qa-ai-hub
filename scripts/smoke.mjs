@@ -1024,6 +1024,10 @@ async function meal() {
     const failed = page.getByText("삭제하지 못했습니다");
     await failed.waitFor();
     check("[과제] 지울 내용을 알려 주고, 못 지우면 알린다", said.includes("급식 신청 v2") && said.includes(`TC ${project.tcs.length}건`), said);
+    for (let i = 0; i < 14; i++) await p.act("rename", { fields: { name: `급식 ${i}` } });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /이전 기록 \d+건 더 보기/ }).click();
+    check("[과제] 활동 로그의 이전 기록도 볼 수 있다", (await page.locator(".events li").count()) > 14, String(await page.locator(".events li").count()));
     // (급식 화면 끝)
   } finally {
     await browser.close();

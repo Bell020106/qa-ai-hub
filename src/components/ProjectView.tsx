@@ -23,6 +23,7 @@ export default function ProjectView({ id }: { id: string }) {
   const [tab, setTab] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
+  const [allLog, setAllLog] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -189,10 +190,11 @@ export default function ProjectView({ id }: { id: string }) {
         <div className="panel mt">
           <div className="panel-head"><h3>활동 로그</h3></div>
           <ul className="events">
-            {p.events.slice(0, 12).map((e, i) => (
+            {p.events.slice(0, allLog ? undefined : 12).map((e, i) => (
               <li key={i}><time>{fmtTime(e.at)}</time>{e.message}</li>
             ))}
           </ul>
+          {p.events.length > 12 && <button className="btn sm mt" onClick={() => setAllLog(!allLog)}>{allLog ? "최근 것만 보기" : `이전 기록 ${p.events.length - 12}건 더 보기`}</button>}
         </div>
       </div>
       {toast && <div className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
