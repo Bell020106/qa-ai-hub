@@ -65,6 +65,7 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
               </select>
             </label>
           )}
+          {(last.spec !== p.spec || last.policy !== p.policy) && <div className="row" style={{ marginTop: 10 }}><button className="btn sm" onClick={() => setDraft({ spec: last.spec, policy: last.policy })}>이 내용으로 되돌리기</button><span className="muted small">편집 칸에 불러옵니다. [저장하고 다시 분석]을 눌러야 바뀝니다.</span></div>}
           {last.spec === p.spec && last.policy === p.policy && <p className="muted small">지금 내용과 같습니다.</p>}
           {([["기획서", last.spec, p.spec], ["정책", last.policy, p.policy]] as const).filter(([, a, b]) => a !== b).map(([t, a, b]) => (
             <pre key={t} style={{ ...pre, marginTop: 10 }}>{diffLines(a, b).map((l, i) => (

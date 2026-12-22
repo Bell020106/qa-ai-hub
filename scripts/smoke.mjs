@@ -1030,6 +1030,13 @@ async function remit() {
     const two = await box.innerText();
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
     check("[이력] 두 번 전 기획서와도 견준다", !one.includes("− 1. 하루에 최대 200만") && one.includes("− 5.") && two.includes("− 1. 하루에 최대 200만") && two.includes("− 5."), `${one.split("−").length - 1}줄 → ${two.split("−").length - 1}줄`);
+    await box.getByRole("button", { name: "이 내용으로 되돌리기" }).click();
+    const loaded = await page.getByRole("textbox", { name: "기획서", exact: true }).inputValue();
+    const untouched = (await p.get()).project.spec.includes("300만");
+    await page.getByRole("button", { name: "저장하고 다시 분석" }).click();
+    await page.getByText("기획서를 바꾸고 다시 분석했습니다").first().waitFor();
+    const after = (await p.get()).project;
+    check("[이력] 이전 기획서로 되돌린다. 저장 전에는 바뀌지 않는다", loaded.includes("200만") && untouched && after.spec === spec && after.specHistory.length === 3, `이력 ${after.specHistory.length}개`);
     // (송금 화면 끝)
   } finally {
     await browser.close();
