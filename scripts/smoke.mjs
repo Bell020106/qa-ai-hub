@@ -1025,6 +1025,7 @@ async function reading() {
   check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간o 8시간o 9시간x", [7,13,8].map(more).join(" / "));
   check("[읽기] '많아야 10장', '적어도 3명', '2매로 제한'을 읽는다", more(9) === "9장o 10장o 11장x" && more(10) === "2명x 3명o 4명o" && more(14) === "1매o 2매o 3매x", [9,10,14].map(more).join(" / "));
   check("[읽기] '18도와 26도 사이일 때만'을 읽는다", more(11) === "17도x 18도o 19도o 25도o 26도o 27도x", [11].map(more).join(" / "));
+  check("[읽기] '이틀 연속'을 이틀째로 읽는다", more(12) === "1일x 2일o", [12].map(more).join(" / "));
   // (읽기 2차 끝)
 }
 
