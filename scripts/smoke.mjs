@@ -1728,6 +1728,7 @@ async function fanClub() {
   check("[팬클럽] 당첨자 50명을 응모가 500명, 49명, 여러 장 낸 사람으로 확인한다", want("무작위로", "500명").includes("서로 다른 50명") && want("무작위로", "여러 장").includes("두 번 뽑히지") && asked("무작위로").includes("가능성"), `${data("무작위로")} | ${asked("무작위로")}`);
   check("[팬클럽] 주문 취소를 일부만 취소한 때와 다른 주문으로 확인한다", want("응모권도 사라진다", "하나만 취소").includes("2개가 남는다") && want("응모권도 사라진다", "다른 주문").includes("그대로다") && asked("응모권도 사라진다").includes("이미 쓴"), `${data("응모권도 사라진다")} | ${asked("응모권도 사라진다")}`);
   check("[팬클럽] 새 글 알림을 지운 글, 잇달아 올린 글, 알림을 끈 사람으로 확인한다", want("바로 알림이", "글을 올림").includes("그 글이 열린다") && want("바로 알림이", "끈 사람").includes("오지 않는다") && asked("바로 알림이").includes("한밤중"), `${data("바로 알림이")} | ${asked("바로 알림이")}`);
+  check("[팬클럽] 욕설 댓글을 피해서 쓴 말, 겹치는 평범한 말, 고쳐 넣은 때로 확인한다", want("욕설이", "평범한 말").includes("그대로 보인다") && want("욕설이", "올린 뒤 고쳐서").includes("가려져") && asked("욕설이").includes("잘못 가려졌을"), `${data("욕설이")} | ${asked("욕설이")}`);
   // (팬클럽 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "PASS" });
