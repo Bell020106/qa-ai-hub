@@ -1660,6 +1660,7 @@ async function plants() {
   check("[식물] 미루기를 이어서 미룬 때와 미룬 날 마친 때로 확인한다", want("미루면", "다음 날에도").includes("그다음 날") && want("미루면", "저녁에").includes("오지 않는다") && asked("미루면").includes("몇 번까지"), `${data("미루면")} | ${asked("미루면")}`);
   check("[식물] 비 오는 날 알림을 안에 둔 식물과 예보가 빗나간 날로 확인한다", want("비 오는 날", "아닌 것").includes("온다") && want("비 오는 날", "맑은 날").includes("온다") && want("비 오는 날", "오지 않은 날").includes("PM에게") && asked("비 오는 날").includes("어디 기준"), `${data("비 오는 날")} | ${asked("비 오는 날")}`);
   check("[식물] 겨울 간격을 7일에서 14일로 계산하고, 겨울이 언제인지 묻는다", want("두 배가", "7일, 겨울").includes("14일") && want("두 배가", "아닌 때").includes("7일이다") && asked("두 배가").includes("몇 월 며칠부터"), `${data("두 배가")} | ${asked("두 배가")}`);
+  check("[식물] 0.1cm 단위를 12.3, 12.34, 글자, 음수로 확인한다", want("0.1cm", "12.3cm").includes("적은 그대로 저장") && want("0.1cm", "12.34cm").includes("반올림") && want("0.1cm", "-1cm").includes("저장되지 않는다") && asked("0.1cm").includes("가장 작은 값"), `${want("0.1cm", "12.3cm")} | ${data("0.1cm")} | ${asked("0.1cm")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
