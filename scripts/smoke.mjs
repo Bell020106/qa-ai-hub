@@ -1009,6 +1009,7 @@ async function locker() {
   check("[사물함] 결제 뒤 문 열림을 취소, 거절, 직후 끊김, 막힘으로 확인", want(3, "결제 완료").includes("문만 열린다") && want(3, "거절됨").includes("닫혀 있고") && want(3, "끊김").includes("PM에게"), data(3));
   check("[사물함] 닫으면 잠기는 것을 덜 닫힘, 물건이 낌, 바로 당김으로 확인", want(4, "끝까지").startsWith("잠긴다") && want(4, "덜 닫음").includes("표시되지") && want(4, "끈이나").includes("표시되지"), data(4));
   check("[사물함] 모두 찼을 때를 하나 남음, 두 사람이 동시에, 고장 난 칸으로 확인", want(5, "하나 남음").startsWith("고를 수 있다") && want(5, "동시에").includes("한 사람만") && want(5, "고장").includes("고를 수 없다"), data(5));
+  check("[사물함] 영수증 문자를 잘못된 번호, 서비스 장애, 개인정보로 확인", want(6, "직후").includes("금액과 날짜") && want(6, "없는 번호").includes("다시 받을") && want(6, "옆 사람").includes("카드 번호"), data(6));
   // (사물함 점검 끝)
 }
 
