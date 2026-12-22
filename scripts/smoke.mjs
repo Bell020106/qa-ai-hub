@@ -790,7 +790,7 @@ async function airline() {
   const { design, project } = await pipeline(p);
   const reqs = project.design.requirements;
   const at = (word, data) => { const r = reqs.find((x) => x.description.startsWith(word)); return project.tcs.find((t) => t.reqId === r?.id && t.testData === data)?.expected ?? "없음"; };
-  check("[항공] 배경은 빼고, Q. 메모는 문의로 올리고, 제목을 대분류로", design.gate.score === 100 && !reqs.some((r) => r.description.includes("대기 시간")) && project.analysis.questions.some((q) => q.question.includes("환불 수수료는 얼마인지")) && project.tcs[0].depth1.startsWith("항공 수하물"), project.tcs[0].depth1);
+  check("[항공] 배경은 빼고, Q. 메모는 문의로 올리고, 절 이름을 대분류로", design.gate.score === 100 && !reqs.some((r) => r.description.includes("대기 시간")) && project.analysis.questions.some((q) => q.question.includes("환불 수수료는 얼마인지")) && project.tcs[0].depth1 === "무료 수하물", project.tcs[0].depth1);
   check("[항공] '유아(2세 미만)는 불가'를 뒤집어 읽지 않음", at("유아", "1세").startsWith("조건에 해당") && at("유아", "2세").includes("제한을 받지 않는다"), at("유아", "1세"));
   check("[항공] 구간을 벗어나면 다음 줄의 규칙", at("출발 24시간", "23시간 전").includes("50%") && at("출발 4시간 전까지: ", "3시간 전").includes("환불 불가") && at("출발 4시간 전까지 온라인", "3시간 전").includes("카운터에서만"), at("출발 24시간", "23시간 전"));
 }
