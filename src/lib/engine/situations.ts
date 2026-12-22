@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1203,6 +1203,24 @@ function sameDayCutoff(text: string): Situations | undefined {
     { label: "마감 뒤", value: `${clock(at + 1)}에 ${what}`, applies: false, expected: "그날이 아니라 다음 날로 넘어가고, 그것을 미리 알 수 있다" },
     { label: "화면을 연 채 넘김", value: `${clock(at - 1)}에 화면을 열고 ${clock(at + 1)}에 ${what}`, applies: false, expected: "처음 본 안내가 아니라 실제로 누른 시각을 기준으로 한다" },
     { label: "쉬는 날 앞", value: `금요일 ${clock(at + 1)}에 ${what}`, applies: false, open: true, expected: "토요일인지 월요일인지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "가로, 세로, 높이의 합이 160cm를 넘으면 추가 요금 3,000원을 받는다" */
+function sumOver(text: string): Situations | undefined {
+  const m = text.match(/((?:[가-힣]+\s*[,·]\s*)+[가-힣]+)의\s*합(?:계)?[이은]\s*(\d+)\s*(cm|mm|m|kg|g|점|개|명)[를을이가]?\s*(넘으면|초과하면|이상이면)\s+(?:추가\s*(?:요금|비용)|할증료?)\s*([\d,]+)\s*원/);
+  if (!m || /"/.test(text)) return undefined;
+  const parts = m[1].split(/\s*[,·]\s*/);
+  const [max, unit, over, fee] = [Number(m[2]), m[3], m[4] !== "이상이면", m[5]];
+  if (parts.length < 2 || max < parts.length * 10) return undefined;
+  const split = (sum: number) => { const each = Math.floor(max / parts.length / 10) * 10; return parts.map((x, i) => `${x} ${i ? each : sum - each * (parts.length - 1)}${unit}`).join(", "); };
+  const say = (paid: boolean) => (paid ? `추가 요금 ${fee}원이 한 번 붙고, 결제 전에 보인다` : "추가 요금이 붙지 않는다");
+  return { axis: "경계값", note: `${parts.join("+")} ${max}${unit}`, ask: "처음 적은 크기와 실제로 잰 크기가 다르면", points: [
+    { label: `합 ${max - 1}${unit}`, value: split(max - 1), applies: false, expected: say(false) },
+    { label: `합 ${max}${unit}`, value: split(max), applies: !over, expected: say(!over) },
+    { label: `합 ${max + 1}${unit}`, value: split(max + 1), applies: true, expected: say(true) },
+    { label: "한쪽만 김", value: parts.map((x, i) => `${x} ${i ? 5 : max - 5 * (parts.length - 1) + 1}${unit}`).join(", "), applies: true, expected: `한 변이 아니라 합으로 따져 ${say(true)}` },
+    { label: "소수", value: `모두 더해 ${max}.5${unit}`, applies: over, open: true, expected: "반올림해 재는지 기록해 PM에게 확인한다" },
   ] };
 }
 
