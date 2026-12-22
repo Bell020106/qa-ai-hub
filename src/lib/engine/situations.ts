@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -859,6 +859,18 @@ function withMe(text: string): Situations | undefined {
     { label: `${me}만`, value: `${me} 혼자(다른 사람 0${unit})`, applies: true, expected: "된다" },
     { label: "꽉 채움", value: `${me}과 다른 사람 ${others}${unit}`.replace("자과", "자와"), applies: true, expected: `된다. 모두 ${others + 1}${unit}으로 센다` },
     { label: "한 명 넘침", value: `${me}과 다른 사람 ${others + 1}${unit}`.replace("자과", "자와"), applies: false, expected: `막히고, ${me}을 ${how === "포함" ? "넣어" : "빼고"} ${num}${unit}까지라는 것을 알 수 있다`.replace("자을", "자를") },
+  ] };
+}
+
+/** "카카오톡으로 공유하면 대표 사진과 날짜가 미리보기로 나온다" */
+function sharedCard(text: string): Situations | undefined {
+  const m = text.match(/(카카오톡|카톡|문자|메신저|라인|SNS)[^."]*?(?:공유하|보내)면\s+([^."]+?)[이가]\s*미리 ?보기/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, via, what] = m;
+  return { axis: "경계값", note: `${via} 미리보기`, ask: `이미 공유한 뒤 ${josa(what.trim(), "을", "를")} 바꾸면 먼저 보낸 미리보기는`, points: [
+    { label: "처음 공유", value: `${via}으로 공유`.replace("자으로", "자로").replace("저으로", "저로"), applies: true, expected: `${josa(what.trim(), "이", "가")} 미리보기에 나온다` },
+    { label: "바꾼 뒤 다시 공유", value: `${josa(what.trim(), "을", "를")} 바꾸고 다시 공유`, applies: true, expected: "옛 내용이 아니라 바꾼 내용이 나온다" },
+    { label: "받은 사람이 엶", value: "앱이 없거나 로그인하지 않은 사람이 미리보기를 누름", applies: true, expected: "공유한 화면이 바로 열린다" },
   ] };
 }
 

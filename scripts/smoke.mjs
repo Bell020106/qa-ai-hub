@@ -1007,6 +1007,7 @@ async function wedding() {
   check("[청첩장] 남은 날을 전날, 당일, 다음 날로 확인", want(3, "하루 전").includes("D-1") && want(3, "당일").includes("D-DAY") && want(3, "다음 날").includes("음수") && asked(3).includes("지난 뒤"), `${data(3)} | ${asked(3)}`);
   check("[청첩장] 복사한 값을 다른 앱에 붙여 넣어 확인", want(4, "붙여 넣기").includes("계좌번호와 한 글자도") && want(4, "두 번째").includes("두 번째 것이"), `${data(4)} | ${want(4, "붙여 넣기")}`);
   check("[청첩장] 본인을 넣어 5명이면 다른 사람은 4명까지", want(5, "다른 사람 4명").includes("모두 5명") && want(5, "다른 사람 5명").includes("막히고") && want(5, "혼자").startsWith("된다"), `${data(5)} | ${asked(5)}`);
+  check("[청첩장] 바꾼 뒤 다시 공유했을 때 옛 미리보기가 나오지 않는지 확인", want(6, "다시 공유").includes("바꾼 내용") && want(6, "로그인하지 않은").includes("바로 열린다") && asked(6).includes("먼저 보낸"), `${data(6)} | ${asked(6)}`);
   // (청첩장 점검 끝)
 }
 
