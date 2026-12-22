@@ -17,6 +17,16 @@ const VERDICT: Record<string, string> = {
 
 type Memos = Record<string, Record<string, string>>;
 
+/** 고르거나 붙여 넣은 이미지를 PNG로 바꾼다. 큰 화면은 글자를 읽을 수 있을 만큼만 줄인다 */
+async function toPng(file: Blob): Promise<string> {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k))];
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
+
 // ── ④ 실행 ──────────────────────────────────────────────────
 export function RunStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
@@ -28,6 +38,9 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   // 수동 실행에서 적다가 아직 기록하지 않은 내용 (실행 → TC → 글)
   const [memos, setMemos] = useState<Memos>({});
   const stored = useRef(true);
+  // 붙였지만 아직 기록하지 않은 화면 ("실행/TC" → 이미지, null은 빼기)
+  const [shots, setShots] = useState<Record<string, string | null>>({});
+  const setShot = (key: string, x?: string | null) => setShots((s) => { const n = { ...s }; if (x === undefined) delete n[key]; else n[key] = x; return n; });
   // 새로고침하거나 앱을 껐다 켜도 남게 이 PC에 저장한다. 다른 창의 글을 지우지 않도록 고친 칸만 바꾼다
   const memoKey = `qa-hub:memo:${p.id}`;
   const storeMemos = (change: (all: Memos) => void) => {
@@ -55,7 +68,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
     storeMemos(drop);
   };
   // 저장해 둔 글은 다른 단계로 가도 남으므로, 저장하지 못했을 때만 떠나기 전에 묻는다
-  const pending = !stored.current && Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()));
+  const pending = (!stored.current && Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()))) || Object.keys(shots).some((k) => p.runs.some((r) => r.status === "running" && k.startsWith(`${r.id}/`)));
   useEffect(() => { unsaved.current = pending; return () => { unsaved.current = false; }; }, [pending]);
   const lost = p.runs.filter((r) => r.status !== "running").flatMap((r) => Object.entries(memos[r.id] ?? {}).filter(([, x]) => x.trim()));
 
@@ -134,7 +147,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
               <b>지난 결과와 비교</b> · 새로 실패 {diff.broken.length ? <b>{diff.broken.join(", ")}</b> : "없음"} · 고쳐짐 {diff.fixed.join(", ") || "없음"} · 계속 실패 {diff.still.join(", ") || "없음"}
             </div>
           )}
-          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} projectId={p.id} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} /> : (
+          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} projectId={p.id} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} shotOf={(id) => shots[`${run.id}/${id}`]} setShot={(id, x) => setShot(`${run.id}/${id}`, x)} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
             <div className="col" style={{ gap: 8 }}>
             {failed.length > 0 && failed.length < run.tcIds.length && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={bad} onChange={(e) => setBad(e.target.checked)} /> 실패·BLOCKED {failed.length}건만 보기</label>}
@@ -170,7 +183,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
 }
 
 /** 수동 실행: TC를 하나씩 보며 결과를 기록한다 */
-function ManualRun({ run, projectId, tcs, act, notes, setNote }: { run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void }) {
+function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }: { run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void; shotOf: (id: string) => string | null | undefined; setShot: (id: string, x?: string | null) => void }) {
   const tcOf = (id: string) => tcs.find((t) => t.id === id);
   // 기기를 번갈아 들지 않도록 플랫폼별로 묶고, 하나만 골라 볼 수 있게 한다
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
@@ -189,6 +202,16 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote }: { run: Run; pro
   const prev = run.results.find((r) => r.tcId === cur);
   const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
   const doneIds = run.results.map((r) => r.tcId);
+  const added = shotOf(cur);
+  const shot = added === undefined ? prev?.screenshot : added;
+  const pick = useRef<HTMLInputElement>(null);
+  const [shotErr, setShotErr] = useState("");
+  async function attach(file?: File | null) {
+    if (!file) return;
+    const id = cur; // 바꾸는 사이에 다른 TC를 열어도 붙이려던 TC에 남는다
+    setShotErr("");
+    try { setShot(id, await toPng(file)); } catch { setShotErr("이미지를 읽지 못했습니다. PNG나 JPG 파일을 골라 주세요."); }
+  }
   const left = run.tcIds.length - run.results.length;
 
   // 기기는 플랫폼마다 다르고 이 PC에서 확인하는 사람의 것이라, 다음 실행에도 쓰게 이 PC에 저장한다
@@ -208,9 +231,10 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote }: { run: Run; pro
     if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
     // 앞서 적힌 실패 내용이 PASS의 설명으로 남지 않게, PASS에는 새로 적은 것만 보낸다
     const message = status === "PASS" ? notes[cur] ?? "" : note;
-    if (!(await act({ type: "recordManual", runId: run.id, tcId: cur, status, message, device, was: { status: prev?.status, message: prev?.message } }, `${cur} ${status} 기록`))) return;
+    if (!(await act({ type: "recordManual", runId: run.id, tcId: cur, status, message, device, shot: added, was: { status: prev?.status, message: prev?.message } }, `${cur} ${status} 기록`))) return;
     mine.current.add(cur);
     setNote(cur, undefined);
+    setShot(cur, undefined);
     const done = [...doneIds, cur];
     if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
   }
@@ -254,9 +278,17 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote }: { run: Run; pro
               <input value={device} maxLength={100} placeholder={tc.platform === "Web" ? "예: Windows 11, Chrome 143" : tc.platform === "API" ? "예: 스테이징 서버 2.3.1" : tc.platform === "iOS" ? "예: iPhone 16, iOS 26, 앱 2.3.1" : tc.platform === "Android" ? "예: Galaxy S25, Android 16, 앱 2.3.1" : "예: 모델 이름, 버전 2.3.1"} onChange={(e) => setDevice(e.target.value)} />
             </label>
             <label className="field">실제 결과 <span className="hint">FAIL·BLOCKED는 필수. 결함 리포트의 “실제 결과”가 됩니다.</span>
-              <textarea ref={box} rows={3} value={note} aria-invalid={need === cur && !note.trim()} onChange={(e) => setNote(cur, e.target.value)} />
+              <textarea ref={box} rows={3} value={note} aria-invalid={need === cur && !note.trim()} onChange={(e) => setNote(cur, e.target.value)} onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/")); if (f && !e.clipboardData.getData("text/plain")) { e.preventDefault(); attach(f); } }} />
               {need === cur && !note.trim() && <span className="small" role="alert" style={{ color: "var(--fail)" }}>무엇이 달랐는지, 왜 진행하지 못했는지 적고 다시 눌러 주세요.</span>}
             </label>
+            <div className="row">
+              <input ref={pick} type="file" accept="image/*" hidden aria-label="화면 이미지" onChange={(e) => { attach(e.target.files?.[0]); e.target.value = ""; }} />
+              <button className="btn sm" onClick={() => pick.current?.click()}>{shot ? "화면 바꾸기" : "화면 붙이기"}</button>
+              {shot ? <button className="btn sm ghost" onClick={() => setShot(cur, prev?.screenshot ? null : undefined)}>화면 빼기</button> : <span className="small muted">실제 결과 칸에 Ctrl+V로 붙여도 됩니다.</span>}
+              {added !== undefined && <span className="small muted">아래에서 결과를 눌러야 저장됩니다.</span>}
+            </div>
+            {shotErr && <span className="small" role="alert" style={{ color: "var(--fail)" }}>{shotErr}</span>}
+            {shot && <img className="screenshot" style={{ maxHeight: 260, width: "auto", maxWidth: "100%", objectFit: "contain", alignSelf: "flex-start" }} src={shot} alt={`${cur}에 붙인 화면`} />}
             <div className="row">
               {(["PASS", "FAIL", "BLOCKED"] as const).map((s) => <button key={s} className="btn" style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}
               {prev && <span className="small muted">이미 {prev.status}로 기록됨. 다시 누르면 고칩니다.</span>}

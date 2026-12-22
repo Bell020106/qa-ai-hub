@@ -6,6 +6,7 @@ import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
 import { analyze, applyDecisions, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
+import { dropShot, saveShot } from "@/lib/shots";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
 import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
 import { ACTION_TYPES, DIRECT, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
@@ -65,6 +66,8 @@ type Body = {
   status?: RunStatus;
   message?: string;
   device?: string;
+  /** 새로 붙인 화면(data URL). null이면 붙였던 것을 뺀다 */
+  shot?: string | null;
 };
 
 const TC_EDITABLE: (keyof TestCase)[] = ["depth1", "depth2", "depth3", "type", "priority", "risk", "precondition", "testData", "steps", "expected", "note", "platform", "reqId"];
@@ -354,6 +357,8 @@ export async function POST(req: Request, { params }: Ctx) {
           // 같은 TC를 두 사람이 기록하면, 나중 PASS가 먼저 적은 FAIL을 말없이 지우지 않게 한다
           const old = run.results.find((r) => r.tcId === tcId);
           if (b.was && old && (old.status !== b.was.status || old.message !== b.was.message) && (old.status !== b.status || (b.status !== "PASS" && old.message !== message))) throw new HttpError(409, `다른 창에서 먼저 ${old.status}로 기록했습니다${old.status === "PASS" ? "" : `: ${old.message.slice(0, 80)}`}. 그래도 바꾸려면 한 번 더 누르세요.`, "conflict");
+          result.screenshot = b.shot ? saveShot(run.id, tcId, b.shot) : b.shot === null ? undefined : old?.screenshot;
+          if (old?.screenshot !== result.screenshot) dropShot(old?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== tcId).concat(result);
         }));
       case "finishManualRun":

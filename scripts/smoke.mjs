@@ -1023,12 +1023,37 @@ async function calendar() {
     await page.getByRole("button", { name: "FAIL", exact: true }).click();
     await page.getByText("FAIL 기록").first().waitFor();
     const kept = await page.getByLabel("확인한 기기·버전").inputValue();
+    // 앞서 기록한 TC에 화면을 붙이고, 다른 TC에는 붙여 넣는다
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const rows = page.locator("tr[aria-label$='열기']");
+    await rows.first().click();
+    await page.getByLabel("화면 이미지").setInputFiles({ name: "겹침.png", mimeType: "image/png", buffer: png });
+    await page.getByAltText(/에 붙인 화면/).waitFor();
+    await page.getByRole("button", { name: "FAIL", exact: true }).click();
+    await page.getByAltText(/에 붙인 화면/).waitFor({ state: "detached" });
+    await page.getByLabel(/^실제 결과/).evaluate((el, b64) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "clip.png", { type: "image/png" }));
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, png.toString("base64"));
+    await page.getByAltText(/에 붙인 화면/).waitFor();
+    await page.getByRole("button", { name: "PASS", exact: true }).click();
+    await page.getByText("PASS 기록").first().waitFor();
+    const run = (await p.get()).project.runs[0];
+    const [bad, good] = run.results.sort((a, b) => (a.status < b.status ? -1 : 1));
+    const seen = await Promise.all([bad, good].map((r) => fetch(HUB + r.screenshot).then((x) => x.status)));
+    // 화면을 뺀 뒤 다시 기록하면 파일도 지워진다
+    await p.act("recordManual", { runId: run.id, tcId: good.tcId, status: "PASS", shot: null });
+    const gone = (await fetch(HUB + good.screenshot)).status;
+    const odd = await refused(() => p.act("recordManual", { runId: run.id, tcId: good.tcId, status: "PASS", shot: "data:image/png;base64,PGh0bWw+" }));
+    check("[수동 증적] 고르거나 붙여 넣은 화면이 저장되고, 빼면 지워진다", seen.join() === "200,200" && gone === 404 && !!odd, `${seen.join()} → ${gone}, ${odd}`);
     // (캘린더 화면 끝)
     await page.getByRole("button", { name: "수동 실행 마무리" }).click();
     await page.getByText("수동 실행을 마무리했습니다").first().waitFor();
     const end = (await p.get()).project;
     const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${end.runs[0].id}`)).text();
     check("[수동 증적] 확인한 기기가 다음 TC에 이어지고 결함과 리포트에 들어간다", kept.startsWith("Galaxy S25") && end.defects[0].environment.includes("Galaxy S25") && html.includes("확인한 기기 Galaxy S25"), end.defects[0].environment);
+    check("[수동 증적] 붙인 화면이 결함과 리포트에 들어간다", end.defects[0].screenshot === bad.screenshot && html.includes("data:image/png;base64,"), end.defects[0].screenshot);
     // (캘린더 마무리 끝)
   } finally {
     await browser.close();
