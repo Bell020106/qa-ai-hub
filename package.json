@@ -1,7 +1,7 @@
 {
   "name": "qa-ai-hub",
   "productName": "QA AI Hub",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "기획서에서 결함까지 — AI가 PM 문의표·테스트 설계·TC를 만들고, 워커가 실행해 결함 초안까지 남기는 QA 플랫폼",
   "author": "QA AI Hub",
