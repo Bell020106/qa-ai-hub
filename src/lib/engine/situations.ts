@@ -31,6 +31,8 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
+  const within = periodCount(text);
+  if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
@@ -277,6 +279,20 @@ function zoneSpeed(text: string): Situations | undefined {
     { label: `${zone} 안`, value: `${zone} 안에서 끝까지 가속`, applies: true, expected: `시속 ${slow}km를 넘지 않는다` },
     { label: "빠르게 들어감", value: `시속 ${fast}km로 ${zone}에 들어간 순간`, applies: true, expected: `갑자기 멈추지 않고 시속 ${slow}km까지 줄어든다. 줄어드는 데 걸린 시간과 거리를 기록한다` },
     { label: "빠져나옴", value: `${zone}에서 나온 뒤 가속`, applies: true, expected: `다시 시속 ${fast}km까지 올라간다` },
+  ] };
+}
+
+/** "1년 동안 30잔 이상 마시면 골드 등급이 된다": 기간과 수를 따로 볼 수 없다 */
+function periodCount(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(년|개월|주|일)\s*(?:동안|간|안에|이내에)\s+(\d[\d,]*)\s*(잔|회|번|건|개|권|편)\s*이상\s*([가-힣]+)면\s*([^."]+)/);
+  if (!m || /"/.test(text) || toNumber(m[3]) < 2) return undefined;
+  const [span, n, unit, act] = [`${m[1]}${m[2]}`, toNumber(m[3]), m[4], m[6].trim()];
+  const count = (v: number) => `${v.toLocaleString("ko-KR")}${unit}`;
+  return { axis: "경계값", note: `${span} 동안 ${count(n)} 이상`, points: [
+    { label: `${count(n - 1)}`, value: `${span} 안에 ${count(n - 1)}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: `${count(n)}`, value: `${span} 안에 ${count(n)}`, applies: true, expected: `${count(n)}째에 한 번 일어난다: ${act}` },
+    { label: "기간을 벗어난 것이 섞임", value: `${span}보다 오래된 ${count(1)}과 ${span} 안의 ${count(n - 1)}`, applies: false, expected: `오래된 ${josa(count(1), "은", "는")} 세지 않아 다음이 일어나지 않는다: ${act}` },
+    { label: "채운 뒤 취소", value: `${josa(count(n), "을", "를")} 채운 뒤 ${josa(count(1), "을", "를")} 취소한 상태`, applies: false, expected: "이미 일어난 것을 되돌리는지 기록해 PM에게 확인한다" },
   ] };
 }
 

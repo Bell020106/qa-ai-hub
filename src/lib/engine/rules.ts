@@ -50,7 +50,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     // 문구까지 정해진 조건은 다시 묻지 않는다
     const askBounds = bounds.length > 0 && !/\d\s*\+/.test(r) && (!/"[^"]+"/.test(r) || !!sideCase(r)) && !hasErrorCode(r);
     const limits = openLimits(bounds);
-    if (askBounds && limits.length && !siblingRule(reqs, i) && !(i && siblingRule(reqs, i - 1))) {
+    if (askBounds && !situationsOf(r) && limits.length && !siblingRule(reqs, i) && !(i && siblingRule(reqs, i - 1))) {
       const range = [...new Set(limits.map((b) => b.text))].join(", ");
       const out = [...new Set(limits.map(outsideOf).filter(Boolean))].join(", ");
       push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `"${range}" 조건을 벗어나면(예: ${out}) 어떤 동작을 하고 어떤 문구를 보여 주나요?`, reason: "조건 안의 동작만 있고 벗어났을 때의 동작이 없습니다. 경계는 결함이 가장 많이 나는 구간입니다." });
@@ -560,7 +560,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
     const r = reqs.find((x) => x.id === m.reqId);
     if (!r) continue;
     const cases = situationsOf(r.description, m.platform);
-    const bounds = m.axis === "경계값" ? extractBounds(r.description) : [];
+    const bounds = m.axis === "경계값" && cases?.axis !== m.axis ? extractBounds(r.description) : [];
     const points = boundPoints(bounds);
     // "7일 이내이고 10% 미만이면": 한쪽만 벗어나게 하려면 다른 쪽은 맞춰 두어야 한다
     const joint = bounds.length > 1 && bounds.every((b) => b.conditional) && new Set(bounds.map((b) => b.unit)).size === bounds.length && /(이상|이하|이내|미만|초과)(이고|이며|이면서)\s/.test(r.description);
