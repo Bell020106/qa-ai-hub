@@ -1017,6 +1017,11 @@ async function reading() {
   check("[읽기] '한도는 3만원이다'와 '100% 채우면'을 읽는다", data(9) === "29,999원o 30,000원o 30,001원x" && data(11) === "99%x 100%o", data(9) + " / " + data(11));
   check("[읽기] 1분의 앞뒤를 0분이 아니라 59초와 61초로 확인한다", data(12) === "59초x 60초x 61초o", data(12));
   // (읽기 점검 끝)
+  const p2 = await create({ name: "말투 시험", domain: "custom", domainName: "여러 말투", platforms: ["Android"], targetUrl: "", spec: "# 말투\n1. 새벽 1시부터 5시까지 점검하며 그동안은 접속할 수 없다.\n2. 미성년자는 밤 10시 이후 이용할 수 없다.\n3. 한 번에 두 개 이상 고를 수 없다.\n4. 5만원 이상 결제할 때는 서명해야 한다.\n5. 2주 이상 쉬면 회원 자격이 멈춘다.\n6. 12개월 이하 아기는 무료다.\n7. 무게가 20kg을 넘는 짐은 추가 요금을 낸다.\n8. 하루 8시간을 넘겨 일할 수 없다.\n9. 사진은 많아야 10장이다.\n10. 적어도 3명이 투표해야 한다.\n11. 온도가 18도와 26도 사이일 때만 작동한다.\n12. 이틀 연속 결석하면 보호자에게 알린다.\n13. 반경 2km를 벗어나면 배달하지 않는다.\n14. 1인당 2매로 제한한다.\n15. 10명 이상 모이지 않으면 열 수 없다." });
+  const tcs2 = (await pipeline(p2)).project.tcs;
+  const more = (n) => tcs2.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
+  check("[읽기] '이후 이용할 수 없다', '두 개 이상 고를 수 없다'를 허용으로 뒤집지 않는다", more(1) === "00:59x 01:00o 01:01o 04:59o 05:00o 05:01x" && more(2) === "21:59x 22:00o 22:01o" && more(3) === "1개x 2개o 3개o" && !tcs2.some((t) => /^REQ-00[123]$/.test(t.reqId) && t.expected.startsWith("허용")), [1,2,3].map(more).join(" / "));
+  // (읽기 2차 끝)
 }
 
 async function watch() {
