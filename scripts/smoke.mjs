@@ -1402,6 +1402,7 @@ async function lostFound() {
     check("[유실물] 리포트의 결함에 뜻 없는 '기본 조건'을 적지 않는다", !/사전 조건\n기본 조건/.test(text), "없음");
     const rows = await paper.locator("table.t").last().innerText();
     check("[유실물] 리포트의 TC 목록에서 요구사항이 '…'로 잘리지 않는다", rows.includes('"직접 문의"라고 표시한다') && !rows.includes("…"), rows.split("\n").find((l) => l.includes("…")) ?? "없음");
+    check("[유실물] 리포트를 인쇄할 때 종이 여백이 있다", /@page\s*\{\s*margin:\s*14mm/.test(html), "14mm");
     // (유실물 화면 끝)
   } finally { await browser.close(); }
 }
