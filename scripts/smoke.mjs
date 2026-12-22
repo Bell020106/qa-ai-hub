@@ -1399,7 +1399,7 @@ async function lostFound() {
     check("[유실물] 리포트를 인쇄하면 막대 색이 남고, 제목과 표가 떨어지지 않으며, 누르라는 안내가 없다", look.color === "exact" && look.keep === "avoid" && look.head === "table-header-group" && text.includes("펼쳐집니다") && !(await paper.locator("body").innerText()).includes("펼쳐집니다"), JSON.stringify(look));
     await paper.emulateMedia({ media: "screen" });
     await paper.setViewportSize({ width: 390, height: 800 });
-    check("[유실물] 휴대폰에서 연 리포트에는 표의 첫 TC가 빠지지 않는다", (await paper.locator("table.t").last().locator("tbody tr").first().isVisible()) && !(await paper.locator("thead").isVisible()), "보임");
+    check("[유실물] 휴대폰에서 연 리포트에는 표의 첫 TC가 빠지지 않는다", (await paper.locator("table.t").last().locator("tbody tr").first().isVisible()) && !(await paper.locator("table.t").last().locator("thead").isVisible()), "보임");
     check("[유실물] 리포트 첫 줄에서 가장 급한 결함이 몇 건인지 알린다", /실패 2건을 고쳐야 합니다\. 이 가운데 1건은 가장 급한\(Critical\) 결함입니다/.test(text), text.split("\n").find((l) => l.includes("고쳐야")));
     const block = text.slice(text.indexOf("확인하지 못한 이유"));
     check("[유실물] 리포트에 확인하지 못한 이유를 묶어 보여 준다", text.includes("확인하지 못한 이유") && block.includes("2건 · TC-003, TC-004") && block.indexOf("경찰서 연동") < block.indexOf("시험용 신분증"), block.slice(0, 120).replaceAll("\n", " "));
