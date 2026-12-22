@@ -1655,6 +1655,7 @@ async function plants() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[식물] 사진으로 추천을 흐린 사진과 엉뚱한 사진으로 확인한다", want("세 가지 추천", "알아볼 수 있는").includes("3가지") && want("세 가지 추천", "고르지 않고").includes("저절로") && asked("세 가지 추천").includes("맞는 것이 없으면"), `${data("세 가지 추천")} | ${asked("세 가지 추천")}`);
   check("[식물] 같은 이름을 세 번째로 등록한 때와 가운데를 지운 뒤로 확인한다", want("같은 이름의", "세 번째로").includes("다른 번호") && want("같은 이름의", "두 번째를 지우고").includes("겹치지 않는다") && asked("같은 이름의").includes("띄어쓰기"), `${data("같은 이름의")} | ${asked("같은 이름의")}`);
+  check("[식물] 물 주는 날 알림을 08:59, 09:00, 다른 날, 이미 준 때로 확인한다", want("아침 9시에", "08:59").includes("오지 않는다") && want("아침 9시에", "날 09:00").includes("한 번 온다") && want("아침 9시에", "아닌 날").includes("오지 않는다") && asked("아침 9시에").includes("여러 개"), `${data("아침 9시에")} | ${asked("아침 9시에")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
