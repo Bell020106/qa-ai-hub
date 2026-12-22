@@ -40,6 +40,7 @@
 ## 설치형 앱 (Windows)
 
 `QA-AI-Hub-Setup-0.13.0.exe`를 실행해 설치하면 바탕화면·시작 메뉴에 **QA AI Hub** 아이콘이 생깁니다.
+설치 파일은 용량이 커서(약 140MB) 이 저장소에 들어 있지 않습니다. 아래 [설치 파일 직접 만들기](#설치-파일-직접-만들기)로 만들거나, 설치 없이 [개발 모드](#1분-시연--개발-모드-api-키-불필요)로 바로 써 볼 수 있습니다.
 더블클릭하면 허브 서버와 실행 워커가 앱 안에서 자동으로 켜지고, 바로 전용 창이 열립니다. Node.js 설치는 필요 없습니다.
 
 - 테스트 실행에는 **Windows 기본 Edge**를 사용합니다 (Chromium을 따로 받지 않음. Edge가 없으면 Chrome)
@@ -47,9 +48,10 @@
 - AI 키: 메뉴 **파일 → AI 키 설정 방법** → `.env`에 `ANTHROPIC_API_KEY` 입력 후 앱 재시작
 - 코드 서명이 없어 처음 실행할 때 Windows SmartScreen 경고가 뜰 수 있습니다 → **추가 정보 → 실행**
 
-설치 파일 직접 만들기:
+### 설치 파일 직접 만들기
 
 ```bash
+npm install
 npm run desktop:build      # → dist/QA-AI-Hub-Setup-0.13.0.exe
 npm run desktop:dev        # 설치 없이 앱 창으로 실행
 ```
