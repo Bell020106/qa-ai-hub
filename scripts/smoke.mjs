@@ -1240,6 +1240,7 @@ async function moving() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[이사] '5층까지 8만원, 한 층마다 1만원'을 6층과 10층의 금액으로 확인한다", want("사다리차", "6층").includes("90,000원") && want("사다리차", "10층").includes("130,000원") && !by("사다리차").some((x) => x.expected.includes("허용되지")) && !asked("사다리차").includes("벗어나면"), `${data("사다리차")} | ${asked("사다리차")}`);
   check("[이사] '최대 5곳에서 견적'을 여섯 번째 업체, 동시에 보냄, 하나도 없음으로 확인한다", want("최대 5곳", "다른 업체가").includes("5개만") && want("최대 5곳", "동시에").includes("넘지 않는다") && want("최대 5곳", "아무 업체도").includes("PM에게") && asked("최대 5곳").includes("한 곳도"), `${data("최대 5곳")} | ${asked("최대 5곳")}`);
+  check("[이사] '손 없는 날 20%'를 금액과 날짜를 바꾼 때로 확인한다", want("손 없는", "1,000,000원, 손 없는 날").includes("1,200,000원") && want("손 없는", "아닌 날").startsWith("1,000,000원") && want("손 없는", "바꿈").includes("1,200,000원"), `${data("손 없는")} | ${asked("손 없는")}`);
   // (이사 점검 끝)
   const browser = await chromium.launch();
   try {
