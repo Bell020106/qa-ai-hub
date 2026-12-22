@@ -9,6 +9,9 @@ import type { GateCheck, GateResult, MatrixRow, Requirement, TestCase, Budget } 
 /** 추상적인 기대 결과에 자주 나오는 표현. 검증 가능한 문장이 아니므로 금지. */
 export const VAGUE_WORDS = ["정상적으로", "정상 동작", "올바르게", "문제없이", "적절히", "적절하게", "잘 된다", "잘 동작", "원활하게", "확인한다"];
 
+/** 기획서에 없는 동작을 "기록해 PM에게 확인한다"고 적은 것은 할 일이 분명하다. 뒤에 붙인 기획서 문장도 기대 결과가 아니다 */
+const judged = (expected: string) => expected.replace(/(.)\. 규칙: .*$/s, "$1").replaceAll("PM에게 확인한다", "");
+
 function result(checks: GateCheck[]): GateResult {
   const total = checks.reduce((s, c) => s + c.weight, 0);
   const got = checks.filter((c) => c.passed).reduce((s, c) => s + c.weight, 0);
@@ -55,7 +58,7 @@ export function checkTcs(tcs: TestCase[], reqs: Requirement[], matrix: MatrixRow
   const covered = new Set(live.map((t) => t.reqId));
   const uncovered = reqs.filter((r) => active(r) && !covered.has(r.id));
   const planned = matrix.reduce((s, m) => s + m.planned, 0);
-  const vague = live.filter((t) => VAGUE_WORDS.some((w) => t.expected.includes(w)));
+  const vague = live.filter((t) => VAGUE_WORDS.some((w) => judged(t.expected).includes(w)));
   const ids = live.map((t) => t.id);
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
   const edge = live.filter((t) => t.type === "예외" || t.type === "경계값").length;

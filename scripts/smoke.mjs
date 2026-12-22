@@ -38,8 +38,11 @@ const pipeline = async (p) => {
   await p.act("analyze");
   const d = (await p.act("design")).project.design;
   const v = (await p.act("generateTcs", { force: true })).project;
+  const vague = v.tcGate.checks.find((c) => c.name.startsWith("추상적"));
+  if (!vague.passed) blurry.push(`${v.name}: ${vague.detail}`);
   return { design: d, project: v };
 };
+const blurry = [];
 
 // 구간끼리 서로 의존하지 않으므로 동시에 돌린다 (브라우저 실행은 워커가 차례로 처리)
 async function samples() {
@@ -2477,6 +2480,7 @@ for (const r of await Promise.allSettled([...sections.filter((f) => SLOW.include
     console.error("❌ 중단:", r.reason?.message);
   }
 }
+check("[전체] 스스로 만든 TC가 추상 표현 검사에 걸리지 않는다", !blurry.length, blurry.join(" | ") || "모든 과제");
 for (const id of created) await api(`/api/projects/${id}`, undefined, "DELETE").catch(() => {});
 console.log("오래 걸린 부분:", took.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, t]) => `${n} ${t}초`).join(", "));
 console.log(failed ? `\n실패 ${failed}건` : "\n모두 통과");

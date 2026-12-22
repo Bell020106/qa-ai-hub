@@ -418,7 +418,7 @@ function lateFee(text: string): Situations | undefined {
   return { axis: "경계값", note: `${day}일까지와 ${name}`, ask: `${day}일이 주말이나 공휴일이면`, points: [
     { label: "마감일에 냄", value: `낼 돈 100,000원을 ${day}일 23:59에 냄`, applies: false, expected: `${josa(name, "이", "가")} 붙지 않는다` },
     { label: "하루 늦음", value: `낼 돈 100,000원을 ${day + 1}일에 냄`, applies: true, expected: `하루치 ${name} ${josa(won(1), "이", "가")} 붙는다` },
-    { label: "이틀 늦음", value: `낼 돈 100,000원을 ${day + 2}일에 냄`, applies: true, expected: `이틀치 ${name} ${josa(won(2), "이", "가")} 붙는다. ${name}에 다시 ${josa(name, "이", "가")} 붙지 않는지도 확인한다` },
+    { label: "이틀 늦음", value: `낼 돈 100,000원을 ${day + 2}일에 냄`, applies: true, expected: `이틀치 ${name} ${josa(won(2), "이", "가")} 붙는다. ${name}에 다시 ${josa(name, "이", "가")} 붙지 않는지도 기록한다` },
     { label: "마감일이 쉬는 날", value: `${day}일이 일요일인 달에 다음 날 냄`, applies: true, open: true, expected: `${josa(name, "이", "가")} 붙는지 기록해 PM에게 확인한다` },
   ] };
 }
@@ -1150,7 +1150,7 @@ function lunarDay(text: string): Situations | undefined {
   if (!/음력/.test(text) || !/양력|해마다|매년/.test(text) || /"/.test(text)) return undefined;
   return { axis: "경계값", note: "음력 날짜", ask: "윤달에 태어났으면 윤달이 없는 해에는 언제로 보고,", points: [
     { label: "해마다 다름", value: "음력 8월 15일을 2025년과 2026년에 봄", applies: true, expected: "2025년은 양력 10월 6일, 2026년은 양력 9월 25일로 나온다" },
-    { label: "이듬해로 넘어감", value: "음력 12월 말일", applies: true, expected: "양력으로 이듬해 1~2월에 나온다. 한 해에 빠지거나 두 번 나오면 맞는지 확인한다" },
+    { label: "이듬해로 넘어감", value: "음력 12월 말일", applies: true, expected: "양력으로 이듬해 1~2월에 나온다. 한 해에 두 번 나오거나 없는 해가 있으면 음력 달력과 같다" },
     { label: "음력 30일", value: "음력 30일이 없는 달의 30일", applies: true, open: true, expected: "그달의 마지막 날로 보는지 기록해 PM에게 확인한다" },
     { label: "윤달", value: "윤달(예: 2025년 윤6월)에 태어난 생일", applies: true, open: true, expected: "윤달이 없는 해에 언제 나오는지 기록해 PM에게 확인한다" },
   ] };
