@@ -1010,6 +1010,10 @@ async function remit() {
   check("[송금] 1분 안에 다시 보내기를 59초, 61초와 하나만 다른 때로 확인", want(3, "59초 뒤").startsWith("다음이 일어난다") && want(3, "61초 뒤").startsWith("다음이 일어나지 않") && want(3, "다른 금액").includes("않는다") && want(3, "다른 사람").includes("않는다"), data(3));
   check("[송금] 24시간 안에 받지 않은 돈을 23시간 59분과 늦게 받은 때로 확인", want(4, "23시간 59분").startsWith("그대로 되고") && want(4, "그대로 둠").includes("한 번만") && want(4, "24시간 1분").startsWith("되지 않고"), data(4));
   check("[송금] 최근 3개월을 꼭 3개월 전과 하루 더 지난 날로 확인", want(5, "꼭 3개월 전").startsWith("처음 화면에") && want(5, "하루 더 지난").includes("기간을 넓히면") && !data(5).includes("두 번"), data(5));
+  const look = await create({ name: "송금 조회 시험", domain: "finance", platforms: ["iOS"], targetUrl: "", spec: "# 송금 조회\n1. 결제 내역은 카드별로 나눠 보여 준다.\n2. 고른 카드로 결제한다." });
+  const seen = (await pipeline(look)).project.tcs;
+  const doubled = seen.filter((t) => t.testData.includes("두 번")).map((t) => t.reqId).join();
+  check("[송금] 내역을 보기만 하는 문장에는 중복 요청 TC를 만들지 않는다", doubled === "REQ-002", doubled);
   // (송금 점검 끝)
 }
 
