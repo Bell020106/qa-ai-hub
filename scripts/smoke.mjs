@@ -1011,6 +1011,7 @@ async function todo() {
   check("[할 일] 하위를 모두 끝낼 때를 하나 남음, 취소, 남은 것을 지울 때로 확인", want(5, "둘 완료").includes("아직") && want(5, "하나를 취소").includes("풀린다") && want(5, "삭제").includes("PM에게"), data(5));
   check("[할 일] 끌어서 순서 바꾸기를 화면 밖, 목록 밖, 다시 켠 뒤로 확인", want(6, "50개일 때").includes("따라 내려가") && want(6, "목록 밖에").includes("사라지지 않는다") && want(6, "껐다 켬").includes("그대로"), data(6));
   check("[할 일] 빈 제목을 빈칸만 넣을 때, 한 글자, 있던 제목을 지울 때로 확인", want(7, "빈칸 세 개").includes("똑같이") && want(7, "한 글자").startsWith("저장된다") && want(7, "지우고 다시").includes("원래 제목이"), data(7));
+  check("[할 일] 맡겼을 때 알림을 나에게, 바로 바꿀 때, 내용만 고칠 때로 확인", want(8, "나에게").includes("오지 않는다") && want(8, "바로 다른 사람").includes("PM에게") && want(8, "내용만 고침").includes("다시 가지"), data(8));
   // (할 일 점검 끝)
 }
 
