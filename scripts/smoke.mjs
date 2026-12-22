@@ -1719,6 +1719,7 @@ async function fanClub() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[팬클럽] 연장을 끝나기 31일 전, 30일 전, 마지막 날, 끝난 다음 날로 확인한다", want("1년 동안", "오늘 3월 30일").includes("없다") && want("1년 동안", "오늘 3월 31일").includes("있다") && want("1년 동안", "오늘 5월 1일").includes("아니다") && asked("1년 동안").includes("언제부터"), `${data("1년 동안")} | ${asked("1년 동안")}`);
   // (팬클럽 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "PASS" });
