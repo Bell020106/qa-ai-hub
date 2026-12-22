@@ -1007,6 +1007,7 @@ async function parcel() {
   check("[택배] 접수 마감 뒤에는 막지 않고 다음 날로 넘어가는 것으로 확인", want(3, "13:59에 접수").startsWith("그날 출발한다") && want(3, "14:00에 접수").includes("다음 날") && want(3, "금요일").includes("PM에게") && asked(3).includes("쉬는 날"), `${data(3)} | ${asked(3)}`);
   check("[택배] 합으로 정한 기준을 변마다 나눈 값과 요금으로 확인", want(4, "가로 60cm, 세로 50cm, 높이 50cm").includes("붙지 않는다") && want(4, "가로 61cm").includes("3,000원이 한 번") && want(4, "가로 151cm").includes("합으로 따져") && !asked(4).includes("벗어나면"), `${data(4)} | ${asked(4)}`);
   check("[택배] 제주, 울릉도, 서울과 주소를 바꾼 때의 배송비를 확인", want(5, "제주시").includes("3,000원 더해지고") && want(5, "울릉도").includes("한 번만") && want(5, "받는 곳: 서울").includes("더해지지") && asked(5).includes("무료배송"), `${data(5)} | ${asked(5)}`);
+  check("[택배] 당일에만 보이는 것을 전날, 당일, 다음 날로 확인", want(6, "전날 23:59").includes("보이지 않는다") && want(6, "당일 00:00").includes("전화번호가 보인다") && want(6, "다음 날 00:00").includes("보이지 않는다"), `${data(6)} | ${asked(6)}`);
   // (택배 점검 끝)
 }
 
