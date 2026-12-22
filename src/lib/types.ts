@@ -188,6 +188,8 @@ export interface RunResult {
 
 export interface Run {
   id: string;
+  /** 결과 리포트 맨 위에 싣는 QA의 한마디 */
+  comment?: string;
   /** manual: 앱·기기·API처럼 브라우저로 못 하는 TC를 QA가 직접 수행하고 기록 */
   kind?: "auto" | "manual";
   /** TC를 다시 생성하면 바뀐다. 번호만 같은 다른 TC끼리 비교·연결하지 않기 위함. */

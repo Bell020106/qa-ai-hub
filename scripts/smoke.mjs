@@ -1027,6 +1027,21 @@ async function locker() {
   check("[리포트] 전체 TC에서 절차와 기대 결과를 펼쳐 볼 수 있다", (html.match(/<details><summary>/g) ?? []).length === project.tcs.length && html.includes("<dt>기대 결과</dt><dd>2,000원이다"));
   const to = html.match(/<a href="#([^"]+)">TC-001<\/a>/)?.[1];
   check("[리포트] 실패한 TC를 누르면 그 결함으로 간다", !!to && html.includes(`<article id="${to}">`), to);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    await page.getByRole("button", { name: "+ 리포트에 실을 말 적기" }).click();
+    await page.getByLabel("리포트에 실을 말").fill("요금 <계산>을 고친 뒤 배포하세요.");
+    await page.getByRole("button", { name: "저장", exact: true }).click();
+    await page.getByText("리포트에 싣는 말").waitFor();
+    html = await report();
+    check("[리포트] QA가 적은 말을 리포트 맨 위에 싣는다", html.includes('<p class="w">요금 &#60;계산&#62;을 고친 뒤 배포하세요.</p>') && (await page.getByText("요금 <계산>을").isVisible()));
+    // (사물함 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (리포트 점검 끝)
   // (사물함 점검 끝)
 }

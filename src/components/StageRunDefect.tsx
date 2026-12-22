@@ -69,7 +69,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   };
   // 저장해 둔 글은 다른 단계로 가도 남으므로, 저장하지 못했을 때만 떠나기 전에 묻는다
   const pending = (!stored.current && Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()))) || Object.keys(shots).some((k) => p.runs.some((r) => r.status === "running" && k.startsWith(`${r.id}/`)));
-  useEffect(() => { unsaved.current = pending; return () => { unsaved.current = false; }; }, [pending]);
+  const [talking, setTalking] = useState(false);
+  useEffect(() => { unsaved.current = pending || talking; return () => { unsaved.current = false; }; }, [pending, talking]);
   const lost = p.runs.filter((r) => r.status !== "running").flatMap((r) => Object.entries(memos[r.id] ?? {}).filter(([, x]) => x.trim()));
 
   if (!p.tcs.length) return <Empty>먼저 ③ TC를 생성하세요.</Empty>;
@@ -139,6 +140,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
             {run.kind !== "manual" && (run.status === "queued" || run.status === "running") && <button className="btn sm danger" disabled={!!busy} onClick={() => confirm(`실행을 중단할까요? ${run.results.length ? `끝난 ${run.results.length}건의 결과는 남습니다.` : ""}`) && act({ type: "cancelRun", runId: run.id }, "실행을 중단했습니다")}>■ 실행 중단</button>}
             {run.workerId && <span className="muted small">워커 {run.workerId}</span>}
           </div>
+          <RunComment key={run.id} run={run} onDirty={setTalking} act={act} busy={busy} />
           {run.status === "queued" && <WorkerWait env={view.env} />}
           <RunSummary results={run.results} total={run.tcIds.length} status={run.status} error={run.error} startedAt={run.startedAt} finishedAt={run.finishedAt} />
           {run.tcVersion !== p.tcVersion && <div className="callout small">TC를 다시 만들기 전의 실행 기록입니다. 지금 TC와 번호가 같아도 내용이 다를 수 있습니다.</div>}
@@ -179,6 +181,24 @@ export function RunStage({ view, act, busy, go }: StageProps) {
         </>
       )}
     </div>
+  );
+}
+
+/** 결과 리포트를 받는 사람에게 할 말. 숫자만으로 알 수 없는 배포 의견이나 못 해 본 것을 적는다 */
+function RunComment({ run, onDirty, act, busy }: { run: Run; onDirty: (x: boolean) => void; act: StageProps["act"]; busy: string | null }) {
+  const [{ v }, setDraft, commit] = useDraft({ v: run.comment ?? "" });
+  const setV = (x: string) => setDraft({ v: x });
+  const [open, setOpen] = useState(false);
+  const dirty = v !== (run.comment ?? "");
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
+  if (!open) return <div className="row small">{run.comment && <span className="grow" style={{ whiteSpace: "pre-wrap" }}><b>리포트에 싣는 말</b> {run.comment}</span>}<button className="btn sm ghost" onClick={() => setOpen(true)}>{run.comment ? "고치기" : "+ 리포트에 실을 말 적기"}</button></div>;
+  return (
+    <form className="col" style={{ gap: 6 }} onSubmit={async (e) => { e.preventDefault(); if (await commit(() => act({ type: "commentRun", runId: run.id, message: v }, "리포트에 실을 말을 저장했습니다"))) setOpen(false); }}>
+      <label className="field">리포트에 실을 말 <span className="hint">결과 리포트 맨 위에 나옵니다. 배포해도 되는지, 해 보지 못한 것은 무엇인지 적어 주세요.</span>
+        <textarea autoFocus rows={2} maxLength={1000} placeholder="예: 요금 계산을 고친 뒤 배포하는 것이 좋겠습니다. 정전 시험은 하지 못했습니다." value={v} onChange={(e) => setV(e.target.value)} />
+      </label>
+      <div className="row"><button className="btn sm primary" disabled={!!busy || v.trim() === (run.comment ?? "")}>저장</button><button type="button" className="btn sm" onClick={() => { setV(run.comment ?? ""); setOpen(false); }}>취소</button></div>
+    </form>
   );
 }
 

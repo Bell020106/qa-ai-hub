@@ -407,6 +407,12 @@ export async function POST(req: Request, { params }: Ctx) {
           const rest = run.tcIds.filter((t) => (!b.tcIds || b.tcIds.includes(t)) && !run.results.some((r) => r.tcId === t));
           run.results.push(...rest.map((tcId): RunResult => ({ tcId, status: "BLOCKED", message, logs: [], durationMs: 0, mode: "manual" })));
         }));
+      case "commentRun":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId);
+          if (!run) throw new HttpError(404, "실행 기록을 찾을 수 없습니다.");
+          run.comment = b.message?.trim().slice(0, 1000) || undefined;
+        }));
       case "finishManualRun":
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
