@@ -412,7 +412,7 @@ export function extractBounds(text: string): Bound[] {
       const cap = calc ? { name: calc[1] ?? "계산한 금액", base: "기준 금액", rate: Number(calc[2]), floor: kind === "min" } : fee ? { name: fee, base: "금액" } : gives ? { name: `${gives}액`, base: (rate && rate[1]) || "금액", ...(rate && { rate: Number(rate[2]) }) } : undefined;
       // "2대까지 재생할 수 있고, 3대째 재생하면 먼저 재생하던 기기가 멈춘다"
       const nth = kind === "max" && !conditional && inclusive ? after.match(new RegExp(`(?:[,，]|고|며)\\s*((\\d+|${COUNT.slice(2).join("|")})\\s*${unit}(?:째|부터|이상)[^.]*)`)) : null;
-      const beyond = nth && (Number(nth[2]) || COUNT.indexOf(nth[2])) === value + 1 ? nth[1].trim() : kind === "max" && !conditional ? after.match(/(?:[,，]|고|며)\s*((?:그 ?)?(?:이후|초과분|초과하면|초과 시|넘으면|그 ?뒤|(?:시간이 )?지나면|넘기면|모두 실패하면|다 실패하면|그래도)[^.]*)/)?.[1] : undefined;
+      const beyond = nth && (Number(nth[2]) || COUNT.indexOf(nth[2])) === value + 1 ? nth[1].trim() : kind === "max" && !conditional ? after.match(/(?:[,，]|고|며)\s*((?:그 ?)?(?:이후|초과분|초과하면|초과 시|넘으면|그 ?뒤|(?:시간이 )?지나면|넘기면|모두 실패하면|다 실패하면|그래도|추가(?:되는)? ?[가-힣]{0,6}(?:은|는|마다|부터는?)(?=\s))[^.]*)/)?.[1] : undefined;
       // "스탠다드 2대, 프리미엄 4대까지": 앞에 나열한 값도 같은 조건
       if (unit && /^[가-힣A-Za-z]+\s*$/.test(text.slice(0, m.index).split(/[,，]/).at(-1)!.trim()))
         for (let head = text.slice(0, m.index).replace(/[,，][^,，]*$/, ""), prev; (prev = head.match(new RegExp(`(?:^|\\s)[가-힣A-Za-z]+\\s+(${NUM})\\s*([천만억])?\\s*${unit}$`))); head = head.slice(0, prev.index).replace(/[,，]\s*$/, "")) {
