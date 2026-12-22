@@ -1657,6 +1657,7 @@ async function plants() {
   check("[식물] 같은 이름을 세 번째로 등록한 때와 가운데를 지운 뒤로 확인한다", want("같은 이름의", "세 번째로").includes("다른 번호") && want("같은 이름의", "두 번째를 지우고").includes("겹치지 않는다") && asked("같은 이름의").includes("띄어쓰기"), `${data("같은 이름의")} | ${asked("같은 이름의")}`);
   check("[식물] 물 주는 날 알림을 08:59, 09:00, 다른 날, 이미 준 때로 확인한다", want("아침 9시에", "08:59").includes("오지 않는다") && want("아침 9시에", "날 09:00").includes("한 번 온다") && want("아침 9시에", "아닌 날").includes("오지 않는다") && asked("아침 9시에").includes("여러 개"), `${data("아침 9시에")} | ${asked("아침 9시에")}`);
   check("[식물] 다음 물 주는 날을 일찍 준 때 3월 15일, 늦게 준 때 3월 19일로 계산한다", want("7일 뒤로", "3월 10일에 물을 줌").includes("3월 17일") && want("7일 뒤로", "3월 8일에").includes("3월 15일") && want("7일 뒤로", "3월 12일에").includes("3월 19일") && asked("7일 뒤로").includes("되돌릴"), `${data("7일 뒤로")} | ${asked("7일 뒤로")}`);
+  check("[식물] 미루기를 이어서 미룬 때와 미룬 날 마친 때로 확인한다", want("미루면", "다음 날에도").includes("그다음 날") && want("미루면", "저녁에").includes("오지 않는다") && asked("미루면").includes("몇 번까지"), `${data("미루면")} | ${asked("미루면")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
