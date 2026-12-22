@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -983,6 +983,21 @@ function keepLatest(text: string): Situations | undefined {
     { label: "꽉 참", value: `서로 다른 ${what} ${n}${unit}`, applies: false, expected: `${n}${josa(unit, "이", "가")} 모두 남아 있다` },
     { label: "하나 더", value: `서로 다른 ${what} ${n + 1}${unit}`, applies: true, expected: `맨 처음 것만 사라지고 ${n}${josa(unit, "이", "가")} 남는다. 막히거나 오류가 나지 않는다` },
     { label: "이미 있는 것을 다시", value: `꽉 찬 뒤 그 안에 있는 것을 다시 씀`, applies: false, expected: "두 번 나오지 않고 맨 앞으로 온다. 다른 것이 지워지지 않는다" },
+  ] };
+}
+
+/** "경로에서 50m 이상 벗어나면 다시 찾는다": 위치 오차로 잠깐 튀는 때가 빠지기 쉽다 */
+function offRoute(text: string): Situations | undefined {
+  const m = text.match(/(경로|구역|안전 ?구역|범위|코스|차로)(?:에서|를|을)\s+(\d+)\s*(m|미터|km)\s*(이상|넘게|초과)?\s*벗어나면\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, line, num, unit, how, act] = m;
+  const n = Number(num);
+  const over = how === "넘게" || how === "초과";
+  return { axis: "경계값", note: `${line}에서 ${n}${unit}`, points: [
+    { label: "덜 벗어남", value: `${over ? n : n - 1}${unit} 벗어남`, applies: false, expected: `다음이 일어나지 않는다: ${act.trim()}` },
+    { label: "기준만큼 벗어남", value: `${over ? n + 1 : n}${unit} 벗어남`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
+    { label: "위치가 잠깐 튐", value: "가만히 있는데 위치가 한 번 멀리 찍혔다가 바로 돌아옴", applies: false, open: true, expected: "잠깐 튄 것으로도 일어나는지 기록해 PM에게 확인한다" },
+    { label: "인터넷 없이 벗어남", value: "인터넷이 끊긴 채 벗어남", applies: true, expected: "앱이 멈추지 않고, 할 수 없는 일이 있으면 알 수 있다" },
   ] };
 }
 
