@@ -1027,6 +1027,18 @@ async function runner() {
     check("[추적] 요구사항마다 TC 수와 결과, 결함이 보인다", bad.includes("5건 실패 있음") && bad.includes("결함 1건") && good.includes("3건 모두 통과") && idle.includes("미실행"), [bad, good, idle].map((x) => x.match(/\d건 [가-힣 ]+/)?.[0]).join(" / "));
     const sheet = (await (await fetch(HUB + (await page.getByRole("link", { name: "추적표 CSV" }).getAttribute("href")))).text()).split("\r\n");
     check("[추적] 요구사항 추적표를 CSV로 받는다", sheet.length === 9 && sheet[0].includes("기획서 문장") && sheet[1].includes("진행") && /,5,0,4,1,0,0,실패 있음,/.test(sheet[1]) && sheet[3].includes("미실행"), sheet[1].slice(0, 90));
+    const rows = () => page.locator('select[aria-label$=" 범위"]').count();
+    await page.getByLabel("요구사항 고르기").selectOption("fail");
+    const failing = await rows();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    await page.getByLabel("요구사항 고르기").selectOption("idle");
+    const idling = await rows();
+    await page.getByLabel("요구사항 검색").fill("배터리 저장");
+    const found = await rows();
+    await page.getByLabel("요구사항 검색").fill("없는 말");
+    await page.getByRole("button", { name: "전체 보기" }).click();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    check("[추적] 요구사항을 실패한 것, 미실행, 글자로 거른다", failing === 1 && idling === 6 && found === 1 && (await rows()) === 8, `${failing} / ${idling} / ${found}`);
     // (달리기 화면 끝)
   } finally {
     await browser.close();

@@ -337,6 +337,8 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
 export function DesignStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const d = p.design;
+  const [q, setQ] = useState("");
+  const [only, setOnly] = useState("");
   if (!p.analysis) return <Empty>먼저 ① 요구사항 분석을 실행하세요.</Empty>;
   if (!d)
     return (
@@ -347,6 +349,11 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
     );
   const late = p.analysis.questions.filter((q) => q.answeredAt && q.answeredAt > d.createdAt);
   const trace = new Map(traceOf(p).map((t) => [t.reqId, t]));
+  const reqs = d.requirements.filter((r) => {
+    const t = trace.get(r.id)!;
+    if (only === "out" ? !["보류", "제외"].includes(r.scope) : only === "fail" ? !t.fail && !t.blocked : only === "idle" ? !t.waiting : only && r.risk !== only) return false;
+    return q.toLowerCase().split(/\s+/).every((w) => `${r.id} ${r.title} ${r.description} ${r.expected}`.toLowerCase().includes(w));
+  });
   const planned = d.matrix.reduce((s, m) => s + m.planned, 0);
   return (
     <div className="col">
@@ -361,11 +368,24 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
 
       <div className="panel">
         <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ · 범위와 리스크는 직접 바꿀 수 있고, 다시 설계해도 이어집니다</span>{p.tcs.length > 0 && <a className="btn sm" href={`/api/projects/${p.id}/export?type=trace-csv`} title="기획서 문장마다 TC와 최근 결과, 결함을 한 줄로 정리한 표">추적표 CSV</a>}</div>
+        {d.requirements.length > 5 && (
+          <div className="row mb">
+            <input style={{ maxWidth: 260 }} aria-label="요구사항 검색" placeholder="번호나 문장으로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select aria-label="요구사항 고르기" style={{ width: 170 }} value={only} onChange={(e) => setOnly(e.target.value)}>
+              <option value="">모든 요구사항</option>
+              {["R1", "R2", "R3", "R4"].map((x) => <option key={x}>{x}</option>)}
+              <option value="out">보류·제외</option>
+              {p.tcs.length > 0 && <><option value="fail">실패·막힘 있음</option><option value="idle">미실행 TC 있음</option></>}
+            </select>
+            {(q || only) && <span className="muted small" role="status">{d.requirements.length}개 중 {reqs.length}개</span>}
+          </div>
+        )}
         <div className="table-wrap">
           <table>
             <thead><tr><th>REQ-ID</th><th>제목</th><th>범위</th><th>리스크</th>{p.tcs.length > 0 && <th>TC와 결과</th>}<th>조건</th><th>기대 결과</th></tr></thead>
             <tbody>
-              {d.requirements.map((r) => (
+              {!reqs.length && <tr><td colSpan={p.tcs.length ? 7 : 6}><div className="empty">조건에 맞는 요구사항이 없습니다. <button className="btn sm" onClick={() => { setQ(""); setOnly(""); }}>전체 보기</button></div></td></tr>}
+              {reqs.map((r) => (
                 <tr key={r.id} style={r.scope === "보류" || r.scope === "제외" ? { opacity: 0.6 } : undefined}>
                   <td className="nowrap">{r.id}</td>
                   <td><b>{r.title}</b><div className="small muted">{r.description}</div></td>
