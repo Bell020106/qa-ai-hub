@@ -1342,6 +1342,13 @@ async function kidsCafe() {
     await title(3).waitFor();
     await pg.waitForTimeout(300);
     check("[키즈] 휴대폰에서 목록의 TC를 누르면 그 TC로 옮겨 간다", (await title(3).boundingBox()).y < 250 && (await inside(title(3))), "옮김");
+    await p.act("finishManualRun", { runId: (await p.get()).project.runs[0].id });
+    await pg.reload({ waitUntil: "networkidle" });
+    await pg.locator(".step").nth(4).tap();
+    await pg.getByRole("button", { name: /수동 실행$/ }).tap();
+    await pass.waitFor();
+    await pg.waitForTimeout(500);
+    check("[키즈] 휴대폰에서 수동 실행을 시작하면 바로 첫 TC가 보인다", (await inside(title(0))) && (await inside(pass)), "보임");
     // (키즈 화면 끝)
   } finally { await browser.close(); }
 }

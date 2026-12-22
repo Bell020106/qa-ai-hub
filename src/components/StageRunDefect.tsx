@@ -97,7 +97,12 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const failed = run?.results.filter((r) => r.status !== "PASS").map((r) => r.tcId) ?? [];
   const onlyBad = bad && failed.length > 0;
   const diff = run && compareRuns(run, p.runs);
-  const startManual = async (ids: string[]) => { setRunId(null); await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"); };
+  const startManual = async (ids: string[]) => {
+    setRunId(null);
+    if (!(await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"))) return;
+    // 좁은 화면에서는 TC가 지표와 목록 아래에 있어, 시작하면 바로 첫 TC로 간다
+    if (window.matchMedia("(max-width: 760px)").matches) setTimeout(() => document.getElementById("record")?.scrollIntoView({ block: "start" }), 100);
+  };
 
   return (
     <div className="col">
