@@ -1008,6 +1008,7 @@ async function locker() {
   check("[사물함] 상태별 색을 보는 도중 바뀔 때와 흑백 화면으로 확인", want(2, "빈 칸").startsWith("초록색") && data(2).includes("사용 중인 칸") && want(2, "켜 둔 채").includes("회색으로") && want(2, "흑백").includes("글자나 그림"), data(2));
   check("[사물함] 결제 뒤 문 열림을 취소, 거절, 직후 끊김, 막힘으로 확인", want(3, "결제 완료").includes("문만 열린다") && want(3, "거절됨").includes("닫혀 있고") && want(3, "끊김").includes("PM에게"), data(3));
   check("[사물함] 닫으면 잠기는 것을 덜 닫힘, 물건이 낌, 바로 당김으로 확인", want(4, "끝까지").startsWith("잠긴다") && want(4, "덜 닫음").includes("표시되지") && want(4, "끈이나").includes("표시되지"), data(4));
+  check("[사물함] 모두 찼을 때를 하나 남음, 두 사람이 동시에, 고장 난 칸으로 확인", want(5, "하나 남음").startsWith("고를 수 있다") && want(5, "동시에").includes("한 사람만") && want(5, "고장").includes("고를 수 없다"), data(5));
   // (사물함 점검 끝)
 }
 
