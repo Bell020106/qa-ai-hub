@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3342,6 +3342,21 @@ function everyGap(text: string): Situations | undefined {
     { label: "시가 바뀔 때", value: `${at(last)} 다음 시간`, applies: true, expected: `${at(last + gap)}이다. 새 시의 0분부터 다시 세지 않는다` },
     { label: "하루 전체", value: `첫 시간부터 마지막 시간까지`, applies: true, expected: `빠지거나 겹치는 시간 없이 모두 ${gap}분씩 떨어져 있다` },
     { label: "목록에 없는 시간", value: `07:00과 ${at(420 + gap)} 사이의 시간으로 예약`, applies: false, expected: "예약되지 않는다" },
+  ] };
+}
+
+/** "같은 날 두 팀까지 예약할 수 있다" */
+function sameDayMax(text: string): Situations | undefined {
+  const m = text.match(/^(?:한 사람은 |한 계정은 )?같은 날(?:에)? (한|두|세|네|\d+)\s?(팀|건|곳|자리|타임)까지(?:만)? ([가-힣]+)할 수 있다/);
+  if (!m) return undefined;
+  const n = Number(m[1]) || ["한", "두", "세", "네"].indexOf(m[1]) + 1;
+  const [unit, act] = [m[2], m[3]];
+  return { axis: "경계값", note: `같은 날 ${n}${unit}까지`, ask: `같은 날 ${n + 1}번째로 ${act}하면`, points: [
+    { label: `${n}번째`, value: `같은 날 ${n}번째 ${unit} ${act}`, applies: true, expected: `${act}된다` },
+    { label: `${n + 1}번째`, value: `같은 날 ${n + 1}번째 ${unit} ${act}`, applies: false, expected: `${act}되지 않는다` },
+    { label: "다른 날", value: `같은 날 ${n}${unit}을 채운 뒤 다른 날로 ${act}`, applies: true, expected: `${act}된다` },
+    { label: "하나를 취소한 뒤", value: `${n}${unit} 가운데 하나를 취소하고 같은 날 다시 ${act}`, applies: true, expected: `${act}된다` },
+    { label: "동시에", value: `${n - 1}${unit}이 있을 때 두 기기에서 동시에 ${act}`, applies: false, expected: `모두 ${n}${unit}을 넘지 않는다` },
   ] };
 }
 
