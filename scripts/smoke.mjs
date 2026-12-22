@@ -1005,6 +1005,7 @@ async function navigation() {
   check("[내비] 21개째에는 가장 오래된 것이 지워지는 것으로 확인", want(1, "21개").includes("맨 처음 것만 사라지고") && want(1, "목적지 20개").includes("모두 남아") && want(1, "다시 씀").includes("두 번 나오지") && !asked(1), `${data(1)} | ${asked(1)}`);
   check("[내비] 30m 안에 들어오면 끝낸다에서 벗어난 때의 문구를 묻지 않는다", !asked(2) && want(2, "31m").includes("일어나지 않는다") && want(2, "30m").includes("해당한다"), asked(2) || data(2));
   check("[내비] 위치가 잠깐 튄 때와 인터넷 없이 벗어난 때를 확인", want(3, "49m").includes("일어나지 않는다") && want(3, "50m").includes("다음이 일어난다") && want(3, "튀") === "없음" && want(3, "멀리 찍혔다가").includes("PM에게"), data(3));
+  check("[내비] GPS가 다시 잡힐 때와 멈춘 채 끊길 때를 확인", want(4, "다시 잡힘").includes("진짜 위치") && want(4, "멈춰 있는데").includes("저절로") && asked(4).includes("오래"), `${data(4)} | ${asked(4)}`);
   // (내비 점검 끝)
 }
 

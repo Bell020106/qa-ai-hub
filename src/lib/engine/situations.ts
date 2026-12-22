@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -998,6 +998,19 @@ function offRoute(text: string): Situations | undefined {
     { label: "기준만큼 벗어남", value: `${over ? n + 1 : n}${unit} 벗어남`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
     { label: "위치가 잠깐 튐", value: "가만히 있는데 위치가 한 번 멀리 찍혔다가 바로 돌아옴", applies: false, open: true, expected: "잠깐 튄 것으로도 일어나는지 기록해 PM에게 확인한다" },
     { label: "인터넷 없이 벗어남", value: "인터넷이 끊긴 채 벗어남", applies: true, expected: "앱이 멈추지 않고, 할 수 없는 일이 있으면 알 수 있다" },
+  ] };
+}
+
+/** "GPS가 끊기면 마지막 속도로 위치를 추정한다" */
+function gpsLost(text: string): Situations | undefined {
+  const m = text.match(/(GPS|위치 신호|위성 신호)[가이]?\s*(?:끊기|끊어지|안 잡히|약하|없으)면\s+([^."]+)/i);
+  if (!m || /"/.test(text)) return undefined;
+  const act = m[2].trim();
+  return { axis: "경계값", note: "GPS가 끊길 때", ask: "GPS가 오래(예: 10분 넘게) 돌아오지 않으면", points: [
+    { label: "끊김", value: "움직이는 중에 GPS가 끊김", applies: true, expected: `다음이 일어난다: ${act}` },
+    { label: "다시 잡힘", value: "끊겼던 GPS가 다시 잡힘", applies: false, expected: "진짜 위치로 바로 바뀐다. 옛 위치와 오가며 흔들리지 않는다" },
+    { label: "멈춘 채 끊김", value: "차가 멈춰 있는데 GPS가 끊김", applies: true, expected: "화면의 위치가 저절로 앞으로 가지 않는다" },
+    { label: "처음부터 안 잡힘", value: "지하 주차장에서 앱을 켬", applies: true, open: true, expected: "엉뚱한 위치에서 시작하지 않는다. 무엇을 보여 주는지 기록해 PM에게 확인한다" },
   ] };
 }
 
