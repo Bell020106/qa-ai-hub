@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? needAll(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? openSpan(text) ?? needAll(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3487,6 +3487,25 @@ function needAll(text: string): Situations | undefined {
     { label: "가운데가 빠짐", value: `가운데 ${item} 하나만 빼고 ${did}`, applies: false, expected: `${then}되지 않는다` },
     { label: "하나도 안 함", value: `아무 ${item}에도 손대지 않음`, applies: false, expected: `${then}되지 않는다` },
     { label: "모두 함", value: `모든 ${with_} ${did}`, applies: true, expected: `${then}된다` },
+  ] };
+}
+
+/** "총회 10일 전 오전 9시부터 총회 전날 오후 5시까지 할 수 있다" */
+function openSpan(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+) (\d+)일 전 (오전|오후)?\s*(\d{1,2})시부터 (?:\1 )?(전날|당일) (오전|오후)?\s*(\d{1,2})시까지(?:만)?\s+([^."]*?)\s?수 있다\.?$/);
+  if (!m) return undefined;
+  const [, what, days, h1, a, last, h2, z, can] = m;
+  const hour = (half: string | undefined, h: string) => Number(h) + (half === "오후" && Number(h) < 12 ? 12 : 0);
+  const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  const [open, close] = [hour(h1, a) * 60, hour(h2, z) * 60];
+  if (!open) return undefined;
+  return { axis: "경계값", note: `${what} ${days}일 전 ${clock(open)}부터 ${last} ${clock(close)}까지`, ask: `${what} 날짜가 미뤄지면`, points: [
+    { label: "열리기 1분 전", value: `${what} ${days}일 전 ${clock(open - 1)}`, applies: false, expected: `${can} 수 없다` },
+    { label: "열리는 시각", value: `${what} ${days}일 전 ${clock(open)}`, applies: true, expected: `${can} 수 있다` },
+    { label: "그 사이의 새벽", value: `${what} ${Math.max(2, Number(days) - 1)}일 전 03:00`, applies: true, expected: `${can} 수 있다. 시각만 보고 막지 않는다` },
+    { label: "닫히기 1분 전", value: `${what} ${last} ${clock(close - 1)}`, applies: true, expected: `${can} 수 있다` },
+    { label: "닫힌 뒤", value: `${what} ${last} ${clock(close + 1)}`, applies: false, expected: `${can} 수 없다` },
+    { label: "화면을 연 채 닫힘", value: `${what} ${last} ${clock(close - 1)}에 열고 ${clock(close + 1)}에 보냄`, applies: false, expected: "보내지지 않고, 보낸 것처럼 보이지 않는다" },
   ] };
 }
 
