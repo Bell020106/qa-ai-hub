@@ -73,6 +73,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const fresh = live.filter((t) => t.changed && !lastStatus(t.id));
   const freshAuto = fresh.filter((t) => t.platform === "Web" && (t.actions.length || view.env.claude)).map((t) => t.id);
   const freshManual = fresh.filter((t) => !freshAuto.includes(t.id)).map((t) => t.id);
+  // 앱·기기·API에서 실패한 것은 고친 뒤 직접 다시 해 본다
+  const retryManual = live.filter((t) => !web.includes(t) && ["FAIL", "BLOCKED"].includes(lastStatus(t.id) ?? "")).map((t) => t.id);
   const diff = run && compareRuns(run, p.runs);
   const startManual = async (ids: string[]) => { setRunId(null); await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"); };
 
@@ -86,6 +88,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
             ▶ Web TC {web.length}건 자동 실행
           </RunBtn>}
           {retry.length > 0 && retry.length < web.length && <button className="btn" disabled={!!busy || active} onClick={() => { setRunId(null); act({ type: "startRun", tcIds: retry }, "실패·보류한 TC만 다시 실행합니다"); }}>↻ 실패·BLOCKED {retry.length}건만</button>}
+          {retryManual.length > 0 && retryManual.length < manualOnly.length && <button className="btn" disabled={!!busy || manualActive} onClick={() => startManual(retryManual)}>✍ 실패·BLOCKED {retryManual.length}건만 다시</button>}
           <button className={`btn ${web.length ? "" : "primary"}`} disabled={!!busy || manualActive} onClick={() => startManual((manualOnly.length ? manualOnly : live).map((t) => t.id))}>✍ {manualOnly.length ? `자동 불가 TC ${manualOnly.length}건` : `TC ${live.length}건`} 수동 실행</button>
         </div>
         <div className="row small">

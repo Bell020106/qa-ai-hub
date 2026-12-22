@@ -1009,6 +1009,22 @@ async function football() {
   check("[축구] 한쪽만 확인했을 때와 거절했을 때를 확인", want(5, "한쪽만 확인").includes("아직") && asked(5).includes("거절하거나"), `${data(5)} | ${asked(5)}`);
   check("[축구] '하위 2팀'을 2번째와 3번째, 동점으로 확인", want(6, "아래에서 2번째 팀").includes("강등된다") && want(6, "아래에서 3번째 팀").includes("되지 않는다") && asked(6).includes("순위가 같으면"), `${data(6)} | ${asked(6)}`);
   check("[축구] 숫자 범위에 이어 적은 '겹칠 수 없다'도 확인", of(7).some((t) => t.expected.includes("겹칠 수 없다") && !t.expected.includes("99번")), of(7).map((t) => t.depth3).join(" / "));
+  const run = (await p.act("startManualRun", { tcIds: project.tcs.map((t) => t.id) })).project.runs[0];
+  for (const [i, t] of project.tcs.entries()) await p.act("recordManual", { runId: run.id, tcId: t.id, status: i === 1 ? "FAIL" : i === 2 ? "BLOCKED" : "PASS", message: i === 1 || i === 2 ? "다름" : "" });
+  await p.act("finishManualRun", { runId: run.id });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    // (축구 화면 끝)
+    await page.getByRole("button", { name: "실패·BLOCKED 2건만 다시" }).click();
+    await page.getByText("남은 TC 2건").waitFor();
+    const next = (await p.get()).project.runs[0];
+    check("[실행] 직접 해 본 TC도 실패한 것만 다시 한다", next.tcIds.join() === [project.tcs[1].id, project.tcs[2].id].join(), next.tcIds.join());
+  } finally {
+    await browser.close();
+  }
   // (축구 점검 끝)
 }
 
