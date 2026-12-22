@@ -1010,6 +1010,7 @@ async function translate() {
   check("[번역] 언어 감지를 짧은 글, 섞인 글, 직접 고른 뒤로 확인", want(3, "낱말 하나").includes("PM에게") && want(3, "숫자와 기호").includes("직접 고를") && want(3, "직접 고른 뒤").includes("되돌아가지"), data(3));
   check("[번역] 내려받아 쓰기를 받는 도중 끊김, 공간 부족, 지운 뒤로 확인", want(4, "절반쯤").includes("다 받았다고 하지") && want(4, "모자랄 때").includes("필요한 공간") && want(4, "지우고").startsWith("번역할 수 없다"), data(4));
   check("[번역] 복사를 붙여 넣은 글, 여러 줄, 화면 밖 글로 확인", want(5, "메모장에").includes("다르지 않다") && want(5, "이모지").includes("그대로 붙는다") && want(5, "보이지 않는 긴").includes("모두 복사"), data(5));
+  check("[번역] 읽어 주기를 다시 누를 때, 내용이 바뀔 때, 화면을 나갈 때로 확인", want(6, "다시 누름").includes("겹치지는") && want(6, "바뀜").includes("계속 읽지") && want(6, "나감").includes("멈춘다"), data(6));
   // (번역 점검 끝)
 }
 
