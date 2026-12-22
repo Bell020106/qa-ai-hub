@@ -1147,6 +1147,18 @@ async function museum() {
   }
 }
 
+async function golf() {
+  // ── 골프장 부킹: 문장 읽기와 결함 초안 ──
+  const p = await create({ name: "골프 시험", domain: "custom", domainName: "골프장", platforms: ["Android"], targetUrl: "", spec: "# 골프장 부킹 앱\n## 예약\n- 예약은 라운드 4주 전 월요일 오전 10시에 열린다.\n- 한 팀은 3명 또는 4명이다. 3명이면 4명 요금을 낸다.\n- 티오프 간격은 7분이다.\n- 같은 날 두 팀까지 예약할 수 있다.\n- 동반자 이름은 라운드 전날 오후 6시까지 바꿀 수 있다.\n## 취소\n- 라운드 7일 전까지 취소하면 위약금이 없다.\n- 6일 전부터 2일 전까지는 그린피의 20%를 위약금으로 낸다.\n- 라운드 도중 비로 중단되면 친 홀만큼만 요금을 낸다.\n## 점수\n- 스코어는 홀마다 1타부터 파의 두 배까지 입력할 수 있다.\n- 핸디캡은 최근 20라운드 가운데 좋은 8개 평균으로 계산한다." });
+  const { project } = await pipeline(p);
+  const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.basis?.includes(s) || q.reqRef === project.design.requirements.find((r) => r.description.includes(s))?.id).map((q) => q.question).join(" | ");
+  check("[골프] 위약금 구간을 금액으로 확인하고, 7일 전을 막지 않는다", want("6일 전부터", "7일 전에").includes("붙지 않는다") && want("6일 전부터", "6일 전에").includes("20,000원") && want("6일 전부터", "1일 전에").includes("PM에게") && asked("6일 전부터").includes("1일 전과 당일에 취소하면"), `${data("6일 전부터")} | ${asked("6일 전부터")}`);
+  // (골프 점검 끝)
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3474,7 +3486,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

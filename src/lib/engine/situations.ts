@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3265,6 +3265,21 @@ function noSpace(text: string): Situations | undefined {
     { label: "모자람", value: "100MB를 받는데 남은 공간이 99MB", applies: true, expected: `받기 전에 다음과 같이 동작한다: ${act}` },
     { label: "받는 도중에 참", value: "받는 동안 다른 앱이 공간을 다 씀", applies: true, expected: "멈춘 이유를 알려 주고, 받다 만 파일이 공간을 차지하지 않는다" },
     { label: "비운 뒤", value: "안내를 보고 공간을 비운 뒤 다시 받음", applies: false, expected: "앱을 다시 켜지 않아도 받을 수 있다" },
+  ] };
+}
+
+/** "6일 전부터 2일 전까지는 그린피의 20%를 위약금으로 낸다" */
+function feeSpan(text: string): Situations | undefined {
+  const m = text.match(/^(?:[가-힣]+ )?(\d+)일 전부터 (\d+)일 전까지(?:는|에는)?\s+(?:취소하면\s+)?([가-힣 ]{1,10}?)의 (\d+)%[를을]?\s*(?:취소 )?(위약금|수수료)/);
+  if (!m || Number(m[1]) < Number(m[2])) return undefined;
+  const [from, to, base, rate, fee] = [Number(m[1]), Number(m[2]), m[3], Number(m[4]), m[5]];
+  const won = `${(1000 * rate).toLocaleString("ko-KR")}원`;
+  const rest = to === 1 ? "당일" : to === 2 ? "1일 전과 당일" : `${to - 1}일 전부터 당일`;
+  return { axis: "경계값", note: `${from}일 전~${to}일 전 ${fee} ${rate}%`, ask: to > 0 ? `${rest}에 취소하면 ${josa(fee, "이", "가")} 얼마인지에 따라` : undefined, points: [
+    { label: `${from + 1}일 전`, value: `${base} 100,000원, ${from + 1}일 전에 취소`, applies: false, expected: `이 ${josa(fee, "이", "가")} 붙지 않는다` },
+    { label: `${from}일 전`, value: `${base} 100,000원, ${from}일 전에 취소`, applies: true, expected: `${josa(fee, "이", "가")} ${won}이다` },
+    { label: `${to}일 전`, value: `${base} 100,000원, ${to}일 전에 취소`, applies: true, expected: `${josa(fee, "이", "가")} ${won}이다` },
+    { label: `${to - 1}일 전`, value: `${base} 100,000원, ${to > 1 ? `${to - 1}일 전` : "당일"}에 취소`, applies: false, open: true, expected: `취소되는지와 ${fee} 금액을 기록해 PM에게 확인한다` },
   ] };
 }
 
