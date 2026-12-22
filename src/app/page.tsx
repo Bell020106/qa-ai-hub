@@ -150,7 +150,7 @@ export default function Home() {
   return (
     <>
       <TopBar />
-      <div className="container" id="stage" tabIndex={-1}>
+      <main className="container" id="stage" tabIndex={-1}>
         {lost && (
           <div className="callout err row mb" role="alert">
             <span className="grow">
@@ -239,7 +239,7 @@ export default function Home() {
         </div>
 
         {!err && many && <div style={{ marginTop: 16 }}>{samples}</div>}
-      </div>
+      </main>
     </>
   );
 }

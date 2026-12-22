@@ -149,7 +149,7 @@ export default function ProjectView({ id }: { id: string }) {
           {view.env.claude ? ` · ${view.env.model}` : " · API 키 없음"}
         </span>
       </TopBar>
-      <div className="container">
+      <main className="container">
         <div className="row">
           {name === null ? (
             <><h1>{p.name}</h1><button className="btn sm ghost" onClick={() => setName(p.name)}>이름 바꾸기</button><button className="btn sm ghost" title="기획서·설정·답변·설계·TC를 그대로 가져간 새 과제를 만듭니다. 실행 기록과 결함은 비웁니다" onClick={() => call<{ id: string }>("/api/projects", { copyOf: id }).then((r) => router.push(`/projects/${r.id}`), (e) => notify(`복제하지 못했습니다. ${(e as Error).message}`, true))}>복제</button></>
@@ -206,7 +206,7 @@ export default function ProjectView({ id }: { id: string }) {
           </ul>
           {p.events.length > 12 && <button className="btn sm mt" onClick={() => setAllLog(!allLog)}>{allLog ? "최근 것만 보기" : `이전 기록 ${p.events.length - 12}건 더 보기`}</button>}
         </div>
-      </div>
+      </main>
       {toast && <div className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
       {busy && ["analyze", "design", "generateTcs"].includes(busy) && view.env.claude && (
         <div className="toast"><span className="spin" /> Claude가 작성 중입니다… (1~3분 걸릴 수 있어요)</div>

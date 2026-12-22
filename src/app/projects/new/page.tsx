@@ -97,7 +97,7 @@ export default function NewProject() {
   return (
     <>
       <TopBar />
-      <div className="container" id="stage" tabIndex={-1} style={{ maxWidth: 920 }}>
+      <main className="container" id="stage" tabIndex={-1} style={{ maxWidth: 920 }}>
         <h1 className="mb">새 기획서 등록</h1>
         {restored && <div className="callout small row mb"><span className="grow">적던 내용을 이어서 불러왔습니다.</span><button className="btn sm" onClick={reset}>처음부터 쓰기</button></div>}
         <div className="panel col">
@@ -156,7 +156,7 @@ export default function NewProject() {
             <button className="btn primary" disabled={busy || !f.spec.trim()} onClick={submit}>{busy ? <span className="spin" /> : null} {busy ? "분석하는 중…" : "등록하고 분석 시작"}</button>
           </div>
         </div>
-      </div>
+      </main>
     </>
   );
 }

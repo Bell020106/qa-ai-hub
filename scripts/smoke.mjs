@@ -1546,6 +1546,9 @@ async function store() {
     await tab.keyboard.press("Tab");
     const next = await tab.evaluate(() => document.activeElement.innerText);
     check("[편의점] [본문으로 건너뛰기]를 누르면 다음 Tab이 단계 내용의 첫 단추로 간다", next === "다시 생성", next);
+    let mains = 0;
+    for (const path of ["/", "/projects/new", `/projects/${p.id}`]) { await tab.goto(HUB + path); await tab.locator("h1").waitFor(); mains += await tab.locator("main").count(); }
+    check("[편의점] 화면마다 본문 영역이 하나씩 있다", mains === 3, mains);
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
