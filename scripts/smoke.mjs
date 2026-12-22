@@ -994,6 +994,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function childcare() {
+  // ── 어린이집 알림장 ──
+  const p = await create({ domain: "custom", domainName: "보육", platforms: ["Android"], targetUrl: "", spec: "# 알림장\n1. 사진은 한 번에 30장까지 올릴 수 있고, 다른 아이 얼굴은 흐리게 처리한다.\n2. 등원하면 보호자에게 5분 이내에 알림을 보낸다.\n3. 알림장은 퇴소 후 1년 동안 보관하고 삭제한다.\n4. 공지를 읽지 않은 보호자에게 24시간 뒤 다시 알린다." });
+  const { project, design } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[알림장] 숫자 조건 뒤에 이어 적힌 규칙도 확인", design.gate.score === 100 && of(1).some((t) => t.type === "기능" && t.expected === "다른 아이 얼굴은 흐리게 처리한다") && of(1).length === 4, of(1).map((t) => t.depth3).join(" / "));
+  // (알림장 점검 끝)
+}
+
 async function subscription() {
   // ── 정기배송: 수동 실행 화면 ──
   const p = await create({ domain: "commerce", platforms: ["Android"], targetUrl: "", spec: "# 정기배송\n1. 건너뛰기는 연속 2회까지만 할 수 있다.\n2. 결제에 실패하면 다음 날 다시 결제하고, 3회 모두 실패하면 구독을 일시정지한다.\n3. 첫 구독은 30% 할인하고, 두 번째 배송부터는 10% 할인한다.\n4. 배송지를 바꾸면 다음 배송부터 적용된다." });
@@ -1625,7 +1636,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

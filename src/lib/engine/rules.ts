@@ -508,6 +508,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
         if (!points || measureOf(r.description)?.name === "순서 확인") matrix.push({ reqId: r.id, axis: isUi ? "UI" : "정상", platform, planned: 1, note: isUi ? "노출·문구" : measureOf(r.description)?.name ?? "기본 흐름" });
         if (points ? RUN_CAP.test(r.description) || idleOf(r.description) || CONTEND.test(r.description) || /(입력|첨부|업로드)/.test(r.description) || STREAK.test(r.description) || ONCE.test(r.description) : r.risk === "R1" || flowOf(r.description) || aheadOf(r.description) || planB(r.description) || RETRY.test(r.description) || ONCE.test(r.description) || isAfter(r.description) || isEndpoint(r.description) || ENUM.test(r.description) || /(입력|적용|(?<!주민 ?)등록(?!번호)|업로드|첨부|신청)/.test(r.description)) matrix.push({ reqId: r.id, axis: "예외", platform, planned: 1, note: exceptionOf(r.description, platform).name });
       }
+      if (points && restOf(r.description) && !matrix.some((m) => m.reqId === r.id && m.platform === platform && m.axis === "정상")) matrix.push({ reqId: r.id, axis: "정상", platform, planned: 1, note: "함께 적힌 규칙" });
       if (points) matrix.push({ reqId: r.id, axis: "경계값", platform, planned: points, note: extractBounds(r.description).map((b) => b.text).join(" / ") });
     }
   }
@@ -516,6 +517,16 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
     return { platform: p, estimated: est, cap: Math.ceil(est * 1.3) + 2, rationale: `진행 REQ ${reqs.filter((r) => r.scope === "진행").length}개 × 축(정상/경계값/예외). 경계값은 경계마다 3점(직전·경계·직후) 기준.` };
   });
   return { requirements: reqs, matrix, budget };
+}
+
+/** "사진은 30장까지 올릴 수 있고, 다른 아이 얼굴은 흐리게 처리한다": 숫자 조건 뒤에 이어 적힌 다른 규칙 */
+function restOf(text: string) {
+  const parts = text.replace(/\.\s*$/, "").split(/(?<=[고며]),\s+/);
+  if (parts.length !== 2 || /"/.test(text) || isForbidden(text) || sideCase(text)) return undefined;
+  const [first, rest] = parts;
+  if (!extractBounds(first).length || /\d/.test(rest) || rest.length < 8 || !/다$/.test(rest)) return undefined;
+  // 앞의 숫자 조건을 되짚는 말이면 경계값 TC가 이미 다룬다
+  return /(넘|초과|벗어|모자라|미만|부족|이후|그 ?(?:뒤|후|때|이상|전)|그렇지|아니면|못하면|않으면|나머지|실패)/.test(rest) ? undefined : rest;
 }
 
 const START: Record<Platform, string> = { Web: "대상 화면에 진입한다", iOS: "앱의 대상 화면에 진입한다", Android: "앱의 대상 화면에 진입한다", "PC앱": "프로그램의 대상 화면을 연다", API: "대상 API를 호출할 준비를 한다", "기기": "기기를 대상 상태로 준비한다" };
@@ -543,6 +554,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
     // "7일 이내이고 10% 미만이면": 한쪽만 벗어나게 하려면 다른 쪽은 맞춰 두어야 한다
     const joint = bounds.length > 1 && bounds.every((b) => b.conditional) && new Set(bounds.map((b) => b.unit)).size === bounds.length && /(이상|이하|이내|미만|초과)(이고|이며|이면서)\s/.test(r.description);
     const side = sideCase(r.description);
+    const rest = m.axis === "정상" && m.note === "함께 적힌 규칙" ? restOf(r.description) : undefined;
     const ex = m.axis === "예외" && !side && !isErrorCase(r.description) ? exceptionOf(r.description, m.platform) : null;
     const variants = points.length ? points.map((p) => p.label) : Array.from({ length: m.planned }, (_, i) => (ex?.name ?? (m.axis === "예외" ? "오류 상황" : m.axis === "정상" ? "기본 흐름" : m.axis)) + (m.planned > 1 ? ` ${i + 1}` : ""));
     if (cases?.axis === m.axis) variants.splice(0, variants.length, ...cases.points.map((c) => c.label));
@@ -551,8 +563,8 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
       const kase = cases?.axis === m.axis ? cases.points[vi] : undefined;
       const conditions = r.conditions.join(", ");
       const quote = isResponse(r.description) || (side && pt) ? undefined : r.description.match(/"([^"]+)"/)?.[1];
-      const perf = m.axis === "정상" && !kase ? measureOf(r.description) : undefined;
-      const cause = m.axis === "예외" && !ex ? side ?? conditionOf(r.description) : m.axis === "정상" && !kase && !perf ? whenOf(r.description) : undefined;
+      const perf = m.axis === "정상" && !kase && !rest ? measureOf(r.description) : undefined;
+      const cause = m.axis === "예외" && !ex ? side ?? conditionOf(r.description) : m.axis === "정상" && !kase && !perf ? whenOf(rest ?? r.description) : undefined;
       const rule = r.description.replace(/\.$/, "");
       const boundExpected = pt && (pt.expected ? `${pt.expected}. 규칙: ${rule}` : pt.beyond && !pt.inside ? `다음 규칙이 적용된다: ${pt.beyond}${r.outside ? ` (${r.outside})` : ""}`
         : DEBOUNCE.test(rule) && !pt.inside ? `두 번 모두 따로 처리된다. 규칙: ${rule}`
@@ -576,7 +588,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
         platform: m.platform,
         depth1: area,
         depth2: r.title,
-        depth3: perf?.name ?? v,
+        depth3: rest ? "함께 적힌 규칙" : perf?.name ?? v,
         type,
         priority: r.risk === "R1" ? "High" : r.risk === "R4" ? "Low" : "Medium",
         risk: r.risk,
@@ -584,7 +596,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
         testData: (pt && joint ? `${pt.value} (${bounds.filter((b) => !pt.label.startsWith(b.text)).map((b) => b.text).join(", ")} 조건은 맞춰 둔다)` : pt?.value) ?? kase?.value ?? ex?.data ?? (perf ? perf.data : cause ? `${m.axis === "예외" ? "오류 상황" : "상황"}: ${cause}` : m.axis === "예외" ? "요구사항에 적힌 오류 상황" : "유효한 값"),
         steps:
           `1. ${START[m.platform]}: ${r.title}\n2. ${pt || kase ? `${(pt ?? kase)!.value}${ro((pt ?? kase)!.value)} 수행한다` : ex ? ex.step : perf ? perf.step : cause ? `"${cause}"에 해당하는 상황을 만든다` : m.axis === "예외" ? "요구사항에 적힌 오류 상황을 만든다" : "유효한 값으로 수행한다"}\n3. 결과를 기대 결과와 비교한다`,
-        expected: boundExpected || caseExpected || perf?.expected || (ex && r.failure) || ex?.expected || r.expected,
+        expected: rest || boundExpected || caseExpected || perf?.expected || (ex && r.failure) || ex?.expected || r.expected,
         automatable: false,
         status: "draft",
         note: (kase && !kase.applies && !kase.expected && !block && cases!.ask && !r.outside ? "기준을 벗어났을 때의 동작은 추정 — PM 답변으로 확정 필요. " : "") + (pt && !pt.inside && !quote && !pt.duration && !pt.expected && !pt.beyond && !r.outside ? "조건을 벗어났을 때의 동작은 추정 — PM 답변으로 확정 필요. " : "") + (m.platform === "Web" ? "규칙 엔진 초안 — 실행 액션을 추가하면 자동 실행, 없으면 수동 실행" : "규칙 엔진 초안 — 수동 실행"),
