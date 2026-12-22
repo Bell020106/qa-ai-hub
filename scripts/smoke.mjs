@@ -1049,6 +1049,7 @@ async function camping() {
   check("[캠핑] 글머리로 쓴 ㅇ을 문장에 남기지 않는다", reqs.includes("이용 당일에는 환불하지 않는다.") && !reqs.some((r) => /^ㅇ/.test(r)), reqs.join(" | "));
   check("[캠핑] 작성일과 부서를 적은 줄은 요구사항이 아니다", !reqs.some((r) => r.includes("서비스기획팀")), reqs[0]);
   check("[캠핑] '한 대까지 무료, 추가 차량은 1만원'에서 두 대를 막지 않는다", want("차량은 한 대까지", "2대").includes("추가 차량은 1만원을 받는다") && !want("차량은 한 대까지", "2대").includes("허용되지"), want("차량은 한 대까지", "2대"));
+  check("[캠핑] 요금표 한 줄을 칸마다, 금요일, 주중과 주말에 걸침으로 확인한다", want("데크", "데크, 주중").includes("30,000원") && want("데크", "데크, 주말").includes("45,000원") && want("데크", "금요일").includes("PM에게") && want("데크", "2박").includes("PM에게"), data("데크"));
   // (캠핑 점검 끝)
 }
 
