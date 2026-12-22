@@ -1371,6 +1371,7 @@ async function lostFound() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[유실물] '10만원 이상 든 물건은 넘긴다'에서 적은 돈을 오류로 보지 않는다", want("현금이", "99,999원").includes("해당하지 않아") && want("현금이", "100,000원").includes("조건에 해당한다") && !by("현금이").some((x) => x.expected.includes("허용")), by("현금이").map((x) => x.expected.slice(0, 30)).join(" / "));
   check("[유실물] '7일 보관한 뒤 경찰서로'를 하루 전, 지난 다음 날, 그 사이에 찾아간 물건으로 확인한다", want("7일 동안", "하루 전").includes("역에 있고") && want("7일 동안", "다음 날").includes("경찰서에 있다고") && want("7일 동안", "찾아간").includes("넘기지 않는다"), `${data("7일 동안")} | ${asked("7일 동안")}`);
+  check("[유실물] 날과 노선을 하나씩 비우고, 내일 날짜도 넣어 본다", want("잃어버린 날", "노선만").includes("잃어버린 날이 빠졌다") && want("잃어버린 날", "잃어버린 날만").includes("노선이 빠졌다") && want("잃어버린 날", "내일 날짜").includes("되지 않는다"), `${data("잃어버린 날")} | ${asked("잃어버린 날")}`);
   // (유실물 점검 끝)
   const browser = await chromium.launch();
   try {
