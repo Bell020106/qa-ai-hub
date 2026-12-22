@@ -16,12 +16,12 @@ import { Badge, Empty, Gate, RunBtn, unsaved, WorkerWait, type StageProps } from
 import type { Question } from "@/lib/types";
 
 // ── 기획서 원문 + 실행 설정 ────────────────────────────────────
-function SpecPanel({ view, act, busy, go }: StageProps) {
+function SpecPanel({ view, act, busy, go, onDirty, keep }: StageProps & { onDirty: (x: boolean) => void; keep: boolean }) {
   const p = view.project;
   const [draft, setDraft] = useState<{ spec: string; policy: string } | null>(null);
   const [fileErr, setFileErr] = useState("");
   const dirty = !!draft && (draft.spec.trim() !== p.spec.trim() || draft.policy.trim() !== p.policy.trim());
-  useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
+  useEffect(() => { onDirty(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   // 몇 번 전 내용과 견줄지 고른다. 0이 바로 전이다
   const [back, setBack] = useState(0);
   const history = p.specHistory ?? [];
@@ -34,10 +34,10 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
   const pre = { whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" } as const;
   const save = async () => {
     if (!draft || !(await act({ type: "reviseSpec", ...draft }, "기획서를 바꾸고 다시 분석했습니다"))) return;
-    unsaved.current = false;
     setDraft(null);
     setBack(0);
-    go(1);
+    // 아래 실행 설정에 저장하지 않은 것이 있으면 여기 남아 저장하게 한다
+    if (!keep) { unsaved.current = false; go(1); }
   };
   return (
     <>
@@ -104,20 +104,23 @@ export function SpecStage({ view, act, busy, go }: StageProps) {
   const [setup, setSetup] = useState(p.setup ?? []);
   const [path, setPath] = useState("/");
   // 워커가 읽어 온 요소가 저장되면 편집 중인 칸에도 반영
-  useEffect(() => { setScreenMap(p.screenMap); base.current = { ...base.current, screenMap: p.screenMap }; }, [p.screenMap]);
+  useEffect(() => { setScreenMap(p.screenMap); setBase((b) => ({ ...b, screenMap: p.screenMap })); }, [p.screenMap]);
   const scanning = p.scan?.status === "queued" || p.scan?.status === "running";
   const all = { targetUrl, screenMap, setup, ...dom };
   // 다른 창에서 바꾼 설정을 되돌리지 않도록 이 창에서 고친 것만 보낸다
-  const base = useRef<Record<string, unknown>>(all);
-  const fields = Object.fromEntries(Object.entries(all).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base.current[k])));
-  const saveFields = async (ok: Promise<boolean>) => { if (await ok) base.current = { ...base.current, ...fields }; };
+  const [base, setBase] = useState<Record<string, unknown>>(all);
+  const fields = Object.fromEntries(Object.entries(all).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base[k])));
+  const [writing, setWriting] = useState(false);
+  const touched = writing || Object.keys(fields).length > 0;
+  useEffect(() => { unsaved.current = touched; return () => { unsaved.current = false; }; }, [touched]);
+  const saveFields = async (ok: Promise<boolean>) => { if (await ok) setBase((b) => ({ ...b, ...fields })); };
   return (
     <div className="col">
-      <SpecPanel view={view} act={act} busy={busy} go={go} />
+      <SpecPanel view={view} act={act} busy={busy} go={go} onDirty={setWriting} keep={Object.keys(fields).length > 0} />
       <div className="panel col">
         <h3>분야</h3>
         <DomainFields value={dom} onChange={setDom} />
-        <div className="row"><span className="muted small grow">분야를 바꾸면 ① 분석을 다시 실행해야 결과에 반영됩니다.</span><RunBtn primary={false} busy={busy} id="updateSettings" onClick={() => act({ type: "updateSettings", fields: dom }, "저장했습니다")}>분야 저장</RunBtn></div>
+        <div className="row"><span className="muted small grow">분야를 바꾸면 ① 분석을 다시 실행해야 결과에 반영됩니다.</span><RunBtn primary={false} busy={busy} id="updateSettings" onClick={async () => { if (await act({ type: "updateSettings", fields: dom }, "저장했습니다")) setBase((b) => ({ ...b, ...dom })); }}>분야 저장</RunBtn></div>
       </div>
       <div className="panel col">
         <h3>실행 설정</h3>

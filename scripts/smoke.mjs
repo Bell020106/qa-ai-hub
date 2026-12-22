@@ -1857,6 +1857,19 @@ async function careHome() {
     await tab.keyboard.press("Escape");
     await tab.locator(".drawer").waitFor({ state: "detached" });
     check("[요양원] 연 TC가 주소에 담겨 새로고침해도 이어 보고, 주소로 바로 연다", /^#tc.TC-/.test(opened) && kept && linked && at() === "#tc", `${opened} ${kept} ${linked} ${at()}`);
+    await step(0);
+    const map = tab.locator("textarea").first();
+    await map.fill("save  저장 단추");
+    let words = "";
+    tab.once("dialog", (d) => { words = d.message(); d.dismiss(); });
+    await step(1);
+    const held = (await map.inputValue()) === "save  저장 단추" && at() === "#spec";
+    await tab.getByRole("button", { name: "저장", exact: true }).click();
+    await tab.getByText("저장했습니다").waitFor();
+    await step(1);
+    const free = await on("① 요구사항 분석");
+    await step(0);
+    check("[요양원] 실행 설정을 고치고 저장하지 않았으면 옮기기 전에 묻고, 저장하면 묻지 않는다", words.includes("저장하지 않은") && held && free, `${words} ${held} ${free}`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
