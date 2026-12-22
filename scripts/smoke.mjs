@@ -1006,6 +1006,7 @@ async function plant() {
   const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[설비] 스스로 멈추거나 묶는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", !project.analysis.questions.some((q) => q.question.includes("조건을 벗어나면")), project.analysis.questions.map((q) => q.reqRef).join());
   // (설비 점검 끝)
   for (let i = 1; i <= 6; i++) await create({ name: `설비 목록 ${i}`, domain: "custom", domainName: "", platforms: ["Web"], targetUrl: "", spec: `# 목록\n1. 이름은 ${i + 4}자까지 쓴다.` });
   const browser = await chromium.launch();
