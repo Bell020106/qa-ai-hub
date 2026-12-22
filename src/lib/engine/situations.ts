@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -535,6 +535,17 @@ function decimals(text: string): Situations | undefined {
     { label: "정수", value: num(0), applies: true, expected: "저장된다" },
     { label: `소수점 ${n}자리`, value: num(n), applies: true, expected: `${num(n)} 그대로 저장된다` },
     { label: `소수점 ${n + 1}자리`, value: num(n + 1), applies: false, open: true, expected: "막는지, 반올림하거나 버려서 줄이는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "동반 1인까지 30% 할인받는다": 넘은 사람은 막히는 것이 아니라 제값을 낸다 */
+function discountUpTo(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(인|명|개|장|잔|권|벌)까지(?:는|만)?\s*(\d+(?:\.\d+)?)%\s*(?:를 |을 )?할인/);
+  if (!m || /이후|초과|넘으면|최소|이상/.test(text)) return undefined;
+  const [n, unit, rate] = [Number(m[1]), m[2], m[3]];
+  return { axis: "경계값", note: `${n}${unit}까지 ${rate}% 할인`, points: [
+    { label: "할인 끝", value: `${n}${unit}`, applies: true, expected: `${n === 1 ? "" : "모두 "}${rate}% 할인된다` },
+    { label: "하나 더", value: `${n + 1}${unit}`, applies: false, expected: `막히지 않는다. ${n}${unit}만 ${rate}% 할인되고 나머지 1${unit}은 제값이다` },
   ] };
 }
 
