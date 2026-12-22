@@ -1013,6 +1013,19 @@ async function support() {
   const report = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${again.runs[0].id}`)).text();
   const closed = (await p.act("updateDefect", { defectId: first.id, patch: { status: "resolved" } })).project.defects[0];
   check("[상담] 해결로 닫은 결함이 다시 실패하면 재발로 알린다", again.defects.length === 1 && again.defects[0].reopenedRunId === again.runs[0].id && report.includes("해결 뒤 다시 발생") && !closed.reopenedRunId, again.defects[0].status);
+  await p.act("updateDefect", { defectId: first.id, patch: { status: "dismissed" } });
+  const fresh = (await fail("상담이 끝나지 않음")).defects;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(5).click();
+    const hint = page.getByText("전에 기각했습니다");
+    await hint.waitFor();
+    check("[상담] 전에 기각한 것과 같은 실패라고 알려 준다", fresh.length === 2 && fresh[0].waivedId === first.id && (await hint.innerText()).includes("그때와 같습니다"), await hint.innerText());
+  } finally {
+    await browser.close();
+  }
   // (상담 점검 끝)
 }
 

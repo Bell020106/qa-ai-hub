@@ -317,12 +317,12 @@ export function DefectStage({ view, act, busy }: StageProps) {
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
       {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
-      {list.map((d, i) => <DefectCard key={d.id} d={d} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
+      {list.map((d, i) => <DefectCard key={d.id} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
     </div>
   );
 }
 
-function DefectCard({ d, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
+function DefectCard({ d, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
   const [f, setF, commit] = useDraft(d);
   const [open, setOpen] = useState(startOpen);
   const dirty = JSON.stringify(f) !== JSON.stringify(d);
@@ -345,6 +345,10 @@ function DefectCard({ d, startOpen, onDirty, act, busy, jira, projectId }: { d: 
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
           {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.</div>}
+          {d.waivedId && isOpenDefect(d) && (() => {
+            const old = waived.find((x) => x.id === d.waivedId);
+            return old && <div className="callout small">같은 TC의 결함을 전에 기각했습니다. {old.actual === d.actual ? "실제 결과도 그때와 같습니다. 여전히 결함이 아니라면 다시 기각하고, 되풀이되지 않게 TC의 기대 결과를 고치세요." : `실제 결과는 그때와 다릅니다. 그때: ${old.actual.split("\n")[0].slice(0, 120)}`}</div>;
+          })()}
           {d.reopenedRunId && isOpenDefect(d) && <div className="callout err small">해결로 닫았던 결함이 다시 실패했습니다. 고친 내용이 빠졌거나 다른 수정으로 되살아났는지 확인하세요.</div>}
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
           <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}추적: {d.reqId} · {d.tcId} · 실행 {d.runId}</div>

@@ -225,7 +225,8 @@ export function syncDefects(p: Project, run: Run) {
       // QA가 다듬은 제목·절차는 그대로 두고 증적만 최신으로
       Object.assign(open, { runId: run.id, actual: d.actual, screenshot: d.screenshot ?? open.screenshot });
     } else {
-      p.defects.unshift({ ...d, seen: 1 });
+      const waived = p.defects.find((x) => x.tcId === r.tcId && x.tcVersion === run.tcVersion && x.status === "dismissed");
+      p.defects.unshift({ ...d, seen: 1, ...(waived && { waivedId: waived.id }) });
       added++;
     }
   }

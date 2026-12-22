@@ -219,6 +219,8 @@ export interface Defect {
   passedRunId?: string;
   /** 해결로 닫았는데 다시 실패한 실행. 다시 닫으면 지운다 */
   reopenedRunId?: string;
+  /** 같은 TC에서 전에 기각한 결함. 또 기각할지 QA가 견주어 본다 */
+  waivedId?: string;
   /** 기획서가 바뀌어 근거가 된 TC가 없어졌거나 내용이 달라졌다 */
   outdated?: boolean;
   createdAt: string;
