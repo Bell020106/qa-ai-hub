@@ -1032,6 +1032,11 @@ async function swim() {
     const drawer = page.getByRole("dialog");
     await drawer.waitFor();
     check("[수영] 요구사항 하나만 찾아 놓고 TC를 추가하면 그 요구사항으로 시작한다", (await drawer.innerText()).includes("기획서 REQ-003"));
+    await drawer.getByRole("button", { name: "검수 완료", exact: true }).click();
+    const note = await page.locator(".toast").boundingBox();
+    const foot = await drawer.locator(".drawer-foot").boundingBox();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    check("[수영] 안내 문구가 편집 창의 저장·검수 버튼을 가리지 않는다", note.y + note.height <= foot.y, `안내 ${Math.round(note.y + note.height)} / 버튼 ${Math.round(foot.y)}`);
     // (수영 화면 끝)
   } finally {
     await browser.close();
