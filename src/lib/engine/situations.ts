@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2581,6 +2581,21 @@ function swapSoldOut(text: string): Situations | undefined {
     { label: "더 쌈", value: `바꿔 보낼 ${josa(what, "이", "가")} 더 쌈`, applies: true, open: true, expected: "차액을 돌려주는지 기록해 PM에게 확인한다" },
     { label: "바꿀 것도 없음", value: `비슷한 ${what}도 모두 품절`, applies: false, expected: "보내지 못한다는 것과 돈을 돌려받는 방법을 알 수 있다" },
     { label: "품절 아님", value: `${josa(what, "이", "가")} 1개 남음`, applies: false, expected: "바꾸지 않고 주문한 것을 보낸다" },
+  ] };
+}
+
+/** "이용 시간이 10분 남으면 알림을 보낸다" */
+function almostOver(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]*\s?(?:시간|기간))[이가]\s*(\d+)\s*(분|시간|일)\s*(?:이\s*)?남으면\s+[^."]*(?:알림|알려|알린|안내)/);
+  if (!m || /"/.test(text) || Number(m[2]) < 2) return undefined;
+  const [, what, n, unit] = m;
+  const has = josa(what.trim(), "이", "가");
+  return { axis: "경계값", note: `${what.trim()} ${n}${unit} 남음`, ask: `${what.trim()}을 늘린 뒤 다시 ${n}${unit}이 남으면`, points: [
+    { label: "하나 전", value: `${has} ${Number(n) + 1}${unit} 남음`, applies: false, expected: "아직 알리지 않는다" },
+    { label: "남음", value: `${has} ${n}${unit} 남음`, applies: true, expected: "한 번만 알린다" },
+    { label: "처음부터 짧음", value: `처음부터 ${n}${unit}보다 짧게 이용하기 시작함`, applies: true, open: true, expected: "시작하자마자 알리는지, 알리지 않는지 기록해 PM에게 확인한다" },
+    { label: "먼저 끝냄", value: `${n}${unit}이 남기 전에 이용을 끝냄`, applies: false, expected: "끝낸 뒤에 알림이 오지 않는다" },
+    { label: "앱을 닫음", value: `앱을 닫아 둔 채 ${has} ${n}${unit} 남음`, applies: true, expected: "앱을 켜지 않아도 알림이 온다" },
   ] };
 }
 

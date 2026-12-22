@@ -1014,7 +1014,8 @@ async function study() {
     const data = (n) => of(n).map((t) => t.testData).join(" / ");
     const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
     check("[스터디] 눌러서 나오는 문구 속 숫자는 조건으로 읽지 않고, 입력 길이를 알려 주는 문구는 읽는다", of(1).length === 1 && of(1)[0].expected.includes("20분 안에") && data(8).includes("7자"), `${data(1)} | ${data(8)}`);
-    // (스터디 점검 끝)
+      check("[스터디] 남은 시간 알림을 11분, 처음부터 짧음, 먼저 끝냄으로 확인", want(3, "11분").includes("아직") && want(3, "처음부터").includes("PM에게") && want(3, "끝냄").includes("오지 않는다"), data(3));
+  // (스터디 점검 끝)
     await p.act("scanScreen", { path: "/" });
     await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
     await p.act("fillActions", { tcIds: project.tcs.map((t) => t.id) });
