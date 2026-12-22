@@ -6,6 +6,7 @@ import { reportHtml } from "@/lib/report";
 import { traceOf, traceText } from "@/lib/trace";
 import { toFile } from "@/lib/transfer";
 import { TC_BATCH, TC_COLUMNS, type Project } from "@/lib/types";
+import { RUN_COLUMNS } from "@/lib/runImport";
 import { writeXlsx, type Sheet } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(JSON.stringify(toFile(p), null, 1), { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}.qahub.json` } });
   // 칸 너비와 고르는 칸까지 갖춘 엑셀 파일
   if (type === "tc-xlsx") return excel(`${fname}_TC`, [tcSheet(p, url.searchParams.get("ids")?.split(","))]);
+  // 수동 실행을 앱 없이 확인할 사람에게 줄 파일. 결과를 채워 돌려받아 [결과 가져오기]로 넣는다
+  if (type === "run-xlsx") {
+    const run = p.runs.find((r) => r.id === url.searchParams.get("runId") && r.kind === "manual");
+    if (!run) return new Response("not found", { status: 404 });
+    const only = url.searchParams.get("ids")?.split(",");
+    const rows = run.tcIds.filter((x) => !only || only.includes(x)).flatMap((x) => {
+      const t = p.tcs.find((y) => y.id === x);
+      const r = run.results.find((y) => y.tcId === x);
+      return t ? [[t.id, t.platform, `${t.depth2} › ${t.depth3}`, t.precondition, t.testData, t.steps, t.expected, r?.status, r?.message, r?.device, run.id]] : [];
+    });
+    return excel(`${fname}_%EA%B2%B0%EA%B3%BC_%EA%B8%B0%EB%A1%9D`, [{ name: "실행 결과", rows: [[...RUN_COLUMNS], ...rows], widths: { "TC-ID": 9, "확인할 것": 30, "사전 조건": 26, "테스트 데이터": 28, "테스트 절차": 42, "기대 결과": 46, "실제 결과": 40, "기기·버전": 24, "실행 번호": 20 }, lists: { 결과: ["PASS", "FAIL", "BLOCKED"] } }]);
+  }
   // 과제 하나의 산출물을 시트로 나눠 한 파일에 담는다. 빈 표는 넣지 않는다
   if (type === "all-xlsx") {
     const sheets: Sheet[] = [

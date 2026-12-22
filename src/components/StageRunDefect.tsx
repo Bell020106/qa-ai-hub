@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Empty, RunBtn, Stat, unsaved, WorkerWait, type StageProps } from "./ui";
 import { fmtTime } from "./api";
 import { useDraft } from "./useDraft";
+import { readTable } from "@/lib/readFile";
+import { planResults } from "@/lib/runImport";
 import { compareRuns } from "@/lib/runs";
 import { byUrgency, DIRECT, isOpenDefect } from "@/lib/types";
 import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
@@ -277,6 +279,20 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     if (ids.includes(cur) && !shotOf(cur)) setNote(cur, undefined);
     setNeed(null);
   }
+  // 앱 없이 확인한 사람이 엑셀에 채워 온 결과를 넣는다
+  const file = useRef<HTMLInputElement>(null);
+  async function bring(picked?: File) {
+    if (!picked) return;
+    let rows: string[][];
+    try { rows = await readTable(picked, "결과"); } catch (e) { return alert((e as Error).message); }
+    const { filled, errors } = planResults(rows, run);
+    if (errors.length) return alert(`가져오지 않았습니다. 파일에서 ${errors.length}곳을 고쳐 주세요.\n\n${errors.slice(0, 8).join("\n")}${errors.length > 8 ? `\n… 외 ${errors.length - 8}곳` : ""}`);
+    if (!filled.length) return alert("새로 넣을 결과가 없습니다. 결과 칸을 채운 뒤 저장했는지 확인해 주세요.");
+    const n = (s: RunStatus) => filled.filter((x) => x.status === s).length;
+    const over = filled.filter((x) => x.was);
+    if (!confirm(`결과 ${filled.length}건을 넣을까요? (PASS ${n("PASS")}, FAIL ${n("FAIL")}, BLOCKED ${n("BLOCKED")})${over.length ? `\n이미 기록한 ${over.map((x) => x.tcId).slice(0, 8).join(", ")}${over.length > 8 ? ` 외 ${over.length - 8}건` : ""}은(는) 파일의 결과로 바뀝니다.` : ""}`)) return;
+    await act({ type: "recordMany", runId: run.id, adds: filled }, `결과 ${filled.length}건을 넣었습니다`);
+  }
   // TC가 많아도 지금 보는 줄이 목록 밖으로 나가지 않게 한다. 화면 전체는 움직이지 않는다
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -311,6 +327,11 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
           return <button key={f ?? "all"} className={`btn sm ${only === f ? "primary" : ""}`} aria-pressed={only === f} onClick={() => { setOnly(f); if (!ids.includes(cur)) setCur(nextOf(doneIds, ids)); }}>{f ?? "전체"} {ids.filter((id) => doneIds.includes(id)).length}/{ids.length}</button>;
         })}
       </div>}
+      <div className="row">
+        <a className="btn sm" title="이 앱이 없는 사람에게 주어 결과를 적어 오게 하는 파일입니다" href={`/api/projects/${projectId}/export?type=run-xlsx&runId=${run.id}${only ? `&ids=${shown.join(",")}` : ""}`}>{only ? `${only} ` : ""}결과 적을 엑셀 받기</a>
+        <input ref={file} type="file" accept=".xlsx,.csv,.tsv,.txt" hidden aria-label="결과를 적은 파일" onChange={(e) => { bring(e.target.files?.[0]); e.target.value = ""; }} />
+        <button className="btn sm" onClick={() => file.current?.click()}>결과 가져오기</button>
+      </div>
       {doneIds.length > 0 && left > 0 && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} /> 남은 TC만 보기</label>}
       <div ref={list} className="table-wrap fit" style={{ maxHeight: 520 }}>
         <table>

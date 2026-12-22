@@ -5,6 +5,7 @@ import { copyFileSync, readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import http from "node:http";
+import { writeXlsx } from "../src/lib/xlsx.ts";
 import { extractBounds, boundPoints } from "../src/lib/engine/bounds.ts";
 
 const HUB = process.env.HUB_URL || "http://localhost:3000";
@@ -1031,6 +1032,20 @@ async function vacuum() {
     await open(1);
     const none = await put("답변 파일", readFileSync(all.path));
     check("[엑셀] 산출물을 한 파일로 받고, 그 안의 문의표 시트에서 답변을 읽는다", all.name.endsWith("_QA.xlsx") && none.startsWith("새로 반영할 답변이 없습니다"), none);
+    const run = (await p.act("startManualRun", {})).project.runs[0];
+    await open(4);
+    const form = await down("결과 적을 엑셀 받기");
+    if (process.env.KEEP) copyFileSync(form.path, `${process.env.KEEP}/run.xlsx`);
+    const empty = await put("결과를 적은 파일", readFileSync(form.path));
+    const sheet = (rows) => writeXlsx([{ name: "실행 결과", rows: [["TC-ID", "결과", "실제 결과", "기기·버전", "실행 번호"], ...rows.map((r) => [...r, run.id])] }]);
+    const [a, b, c] = run.tcIds;
+    const wrong = await put("결과를 적은 파일", sheet([[a, "PASS", "", ""], [b, "FAIL", "", ""], [c, "아마도", "", ""]]));
+    const kept = (await p.get()).project.runs[0].results.length;
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await put("결과를 적은 파일", sheet([[a, "통과", "", "Galaxy S25"], [b, "fail", "=알림이 두 번 옴", "Galaxy S25"], [c, "", "", ""]]));
+    await page.getByText("결과 2건을 넣었습니다").waitFor();
+    const done = (await p.get()).project.runs[0].results;
+    check("[엑셀] 앱 없이 적어 온 실행 결과를 넣고, 잘못 적은 파일은 통째로 받지 않는다", empty.startsWith("새로 넣을 결과가 없습니다") && wrong.includes(`${b}: FAIL`) && wrong.includes("아마도") && kept === 0 && done.length === 2 && done[0].status === "PASS" && done[1].message === "=알림이 두 번 옴" && done[1].device === "Galaxy S25", JSON.stringify({ wrong, kept }));
     // (청소기 화면 끝)
   } finally {
     await browser.close();

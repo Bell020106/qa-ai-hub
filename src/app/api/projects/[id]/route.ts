@@ -1,3 +1,4 @@
+import type { Filled } from "@/lib/runImport";
 import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
 import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
@@ -391,6 +392,21 @@ export async function POST(req: Request, { params }: Ctx) {
           result.screenshot = b.shot ? saveShot(run.id, tcId, b.shot) : b.shot === null ? undefined : old?.screenshot;
           if (old?.screenshot !== result.screenshot) dropShot(old?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== tcId).concat(result);
+        }));
+      // 엑셀에 채워 온 결과를 한 번에 넣는다. 하나라도 받을 수 없으면 아무것도 넣지 않는다
+      case "recordMany":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 기록하지 못했습니다.", "conflict");
+          const next = ((b.adds ?? []) as unknown as Filled[]).map((x): RunResult => {
+            const old = run.results.find((r) => r.tcId === x.tcId);
+            const message = String(x.message ?? "").trim();
+            if (!run.tcIds.includes(x.tcId) || !["PASS", "FAIL", "BLOCKED"].includes(x.status) || (x.status !== "PASS" && !message)) throw new HttpError(400, `${x.tcId}의 결과를 읽을 수 없습니다.`);
+            if (old?.status !== x.was?.status || old?.message !== x.was?.message) throw new HttpError(409, `파일을 읽는 사이에 다른 창에서 ${x.tcId}의 결과를 바꿨습니다. 확인한 뒤 다시 가져와 주세요.`, "conflict");
+            return { tcId: x.tcId, status: x.status, device: String(x.device ?? "").trim().slice(0, 100) || undefined, message: message || "QA가 기대 결과와 일치함을 확인", logs: [], durationMs: 0, mode: "manual", verdict: x.status === "FAIL" ? "confirmed" : undefined, screenshot: old?.screenshot };
+          });
+          run.results = run.results.filter((r) => !next.some((x) => x.tcId === r.tcId)).concat(next);
         }));
       // 잘못 누른 결과를 지워 다시 '대기'로 둔다
       case "clearManual":
