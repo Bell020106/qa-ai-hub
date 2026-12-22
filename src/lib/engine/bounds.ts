@@ -239,6 +239,8 @@ export function extractBounds(text: string): Bound[] {
   if (rateTable(text) || stagesOf(text)) return [];
   // 버튼을 눌렀을 때 나오는 문구 속 숫자는 조건이 아니다: 자리 비움을 누르면 "20분 안에 돌아와 주세요"가 나온다
   if (/(?:누르|클릭하|탭하)면,?\s*"/.test(text) && !/(입력|적|짧|길|넘|많|적게)/.test(text.split('"')[0])) text = text.replace(/"[^"]*"/g, (m) => " ".repeat(m.length));
+  // "두 번까지", "세 명 이상"
+  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s(번|명|사람|개|장|달|시간|글자|곳|대)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
