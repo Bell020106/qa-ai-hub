@@ -130,7 +130,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
       </Empty>
     );
 
-  const qs = a.questions.filter((q) => filter === "all" || q.status === "open");
+  const qs = a.questions.filter((q) => filter === "all" || q.status === "open" || edited.current.has(q.id)); // 적고 있는 답은 가리지 않는다
   const count = (pr: string) => a.questions.filter((q) => q.priority === pr).length;
   const openP0 = a.questions.filter((q) => q.priority === "P0" && q.status === "open").length;
 

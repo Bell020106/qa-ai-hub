@@ -1007,6 +1007,22 @@ async function park() {
   check("[놀이공원] 할인 인원을 넘으면 막지 않고 제값을 받는다", want(3, "2인").includes("나머지 1인은 제값") && !asked(3), `${data(3)} | ${want(3, "2인")}`);
   check("[놀이공원] '3개 놀이기구까지'를 3개와 4개로 확인", want(4, "3개").startsWith("허용된다") && want(4, "4개").includes("허용되지 않"), data(4));
   check("[놀이공원] 저절로 새로 고치는 값을 켜 둔 화면과 끊긴 인터넷에서 확인", want(5, "켜 둔 채").includes("대기 시간이 바뀐 값") && want(5, "끊긴").includes("마지막 값"), data(5));
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+    const page = await context.newPage();
+    const first = project.analysis.questions[0];
+    await p.act("answerQuestion", { qid: first.id, answer: "오류 문구를 띄웁니다" });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(1).click();
+    const box = page.locator("tbody textarea").first();
+    await box.fill("오류 문구를 빨간색으로 띄웁니다");
+    await page.locator("select").first().selectOption("open");
+    check("[문의표] 적던 답은 '미답변만'을 골라도 사라지지 않는다", (await box.inputValue()) === "오류 문구를 빨간색으로 띄웁니다", await box.inputValue());
+    // (놀이공원 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (놀이공원 점검 끝)
 }
 
