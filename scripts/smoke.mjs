@@ -1023,6 +1023,13 @@ async function photos() {
     const [d] = (await p.get()).project.defects;
     await p.act("generateTcs", { force: true });
     check("[결함] TC 없이 직접 찾은 결함을 적는다", d.title === "사진을 돌리면 화면이 멈춤" && d.reqId === "REQ-001" && d.steps.length === 2 && !(await p.get()).project.defects[0].outdated, d.tcId);
+    for (const [title, severity, status] of [["사소한 것", "Trivial"], ["고친 것", "Critical", "resolved"], ["급한 것", "Critical"]]) {
+      const made = (await p.act("addDefect", { patch: { title, actual: "다름" } })).project.defects[0];
+      await p.act("updateDefect", { defectId: made.id, patch: { severity, ...(status && { status }) } });
+    }
+    const text = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=defects-md`)).text();
+    const order = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+    check("[결함] 내보낸 문서는 열린 것 먼저, 심각한 것부터", order.join() === "급한 것,사진을 돌리면 화면이 멈춤,사소한 것,고친 것", order.join());
     // (SNS 화면 끝)
   } finally {
     await browser.close();

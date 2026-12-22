@@ -232,6 +232,10 @@ export const DIRECT = "직접-발견";
 /** 아직 처리할 결함인가 (기각·해결 제외) */
 export const isOpenDefect = (d: Defect) => d.status !== "dismissed" && d.status !== "resolved";
 
+const SEVERITY = ["Critical", "Major", "Minor", "Trivial"];
+/** 아직 열린 것 먼저, 그 안에서 심각한 것부터. 같으면 최근에 나온 것이 먼저 */
+export const byUrgency = (list: Defect[]) => [...list].sort((a, b) => Number(isOpenDefect(b)) - Number(isOpenDefect(a)) || SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity));
+
 export interface HubEvent {
   at: string;
   message: string;

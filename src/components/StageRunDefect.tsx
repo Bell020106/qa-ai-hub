@@ -5,7 +5,7 @@ import { Badge, Empty, RunBtn, Stat, unsaved, WorkerWait, type StageProps } from
 import { fmtTime } from "./api";
 import { useDraft } from "./useDraft";
 import { compareRuns } from "@/lib/runs";
-import { DIRECT, isOpenDefect } from "@/lib/types";
+import { byUrgency, DIRECT, isOpenDefect } from "@/lib/types";
 import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
 
 const VERDICT: Record<string, string> = {
@@ -313,7 +313,7 @@ export function DefectStage({ view, act, busy }: StageProps) {
   }, []);
   const SEVERITY = ["Critical", "Major", "Minor", "Trivial"];
   // 심각한 것부터. 같은 심각도에서는 최근에 나온 것이 먼저
-  const list = p.defects.filter((d) => showDismissed || isOpenDefect(d)).sort((a, b) => Number(isOpenDefect(b)) - Number(isOpenDefect(a)) || SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity));
+  const list = byUrgency(p.defects.filter((d) => showDismissed || isOpenDefect(d)));
   const opened = p.defects.filter(isOpenDefect);
   if (!p.defects.length) return <div className="col"><Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty><NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} /></div>;
   return (
