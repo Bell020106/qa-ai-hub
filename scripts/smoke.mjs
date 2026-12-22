@@ -1938,6 +1938,7 @@ async function skiResort() {
   check("[스키장] 키와 몸무게 추천을 하나만 적은 때, 0cm, 고친 때로 확인한다", want("몸무게", "빈칸").includes("추천하지 않고") && want("몸무게", "0cm, 몸무게").length > 0 && want("몸무게", "180cm로").includes("고친 키") && asked("몸무게").includes("어느 범위"), `${data("몸무게")} | ${asked("몸무게")}`);
   check("[스키장] 늦은 반납을 제시간, 1시간, 3시간, 10분으로 확인한다", want("늦게 반납", "18:00에 반납").includes("더 받지 않는다") && want("늦게 반납", "19:00").includes("5,000원") && want("늦게 반납", "21:00").includes("15,000원") && asked("늦게 반납").includes("다 채우지"), `${data("늦게 반납")} | ${asked("늦게 반납")}`);
   check("[스키장] 맞지 않는 부츠를 두 번째 바꾼 때와 맞는 것이 없는 때로 확인한다", want("맞지 않으면", "1번째").includes("무료로 바꿔") && want("맞지 않으면", "2번째").includes("무료가 아니다") && asked("맞지 않으면").includes("2번째부터"), `${data("맞지 않으면")} | ${asked("맞지 않으면")}`);
+  check("[스키장] 헬멧 무료를 어린이가 아닌 사람과 함께 빌린 때로 확인한다", want("헬멧은", "아닌 사람이").includes("무료가 아니다") && want("헬멧은", "하나씩").includes("어린이 것만") && asked("헬멧은").includes("몇 살까지"), `${data("헬멧은")} | ${asked("헬멧은")}`);
   // (스키장 점검 끝)
   const rules = spec.split("\n").filter((l) => l.startsWith("- "));
   const long = Array.from({ length: 18 }, (_, k) => `## ${k + 1}구역\n${rules.map((l) => l.replace("- ", `- ${k + 1}구역에서 `)).join("\n")}`).join("\n");
