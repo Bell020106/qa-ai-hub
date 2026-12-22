@@ -11,7 +11,10 @@ function alike(a: string, b: string) {
 export function specChange(was: string[], now: string[]) {
   const gone = was.filter((t) => !now.includes(t));
   const come = now.filter((t) => !was.includes(t));
-  const pairs = gone.flatMap((from) => come.map((to) => ({ from, to, score: alike(from, to) }))).filter((p) => p.score >= 0.5).sort((a, b) => b.score - a.score);
+  // 앞 문장이 그대로인 자리에서 바뀌었으면 "마치면 바꿀 수 없다"가 "마친 뒤에도 바꿀 수 있다"로 뒤집힌 것도 같은 규칙으로 본다
+  const before = (list: string[], t: string) => list[list.indexOf(t) - 1];
+  const near = (from: string, to: string) => (before(was, from) === before(now, to) ? 0.2 : 0);
+  const pairs = gone.flatMap((from) => come.map((to) => ({ from, to, score: alike(from, to) + near(from, to) }))).filter((p) => p.score >= 0.5).sort((a, b) => b.score - a.score);
   const edited: { from: string; to: string }[] = [];
   for (const { from, to } of pairs) if (!edited.some((e) => e.from === from || e.to === to)) edited.push({ from, to });
   edited.sort((a, b) => now.indexOf(a.to) - now.indexOf(b.to));

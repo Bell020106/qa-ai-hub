@@ -1215,6 +1215,16 @@ async function voting() {
       check("[전자투표] 한 문장만 고치면 바뀐 것만 말한다", /그대로, 1개는 바뀝니다\./.test(await box.innerText()) && !/사라|생기/.test(await box.innerText()), await box.innerText());
       await pg.close();
     }
+    {
+      const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await pg.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+      await pg.locator("button", { hasText: "기획서" }).first().click();
+      await pg.getByRole("button", { name: "기획서 수정" }).click();
+      await pg.getByRole("textbox", { name: "기획서", exact: true }).fill(project.spec.replace("- 투표를 마치면 바꿀 수 없다.", "- 투표를 마친 뒤에도 마감 전까지 바꿀 수 있다.").replace("- 주식 1주마다 1표를 준다.", "- 외국인은 여권으로 인증한다."));
+      const text = await pg.getByLabel("바뀌는 요구사항").innerText();
+      check("[전자투표] 같은 자리에서 뒤집힌 규칙은 바뀐 것으로, 다른 내용은 새로 생긴 것으로 보여 준다", text.includes("바뀜: 투표를 마치면 바꿀 수 없다. → 투표를 마친 뒤에도") && text.includes("+ 외국인은 여권으로") && text.includes("− 주식 1주마다"), text);
+      await pg.close();
+    }
     // (전자투표 화면 끝)
   } finally { await browser.close(); }
 }
