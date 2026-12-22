@@ -49,6 +49,14 @@ export async function GET(req: Request) {
   );
 }
 
+/** 이미 있는 이름이면 뒤에 붙여 구분한다: "앱 점검 (가져옴)", "앱 점검 (가져옴 2)" */
+function freeName(base: string, mark: string) {
+  const names = new Set(listProjects().map((x) => x.name));
+  let name = `${base} (${mark})`;
+  for (let i = 2; names.has(name); i++) name = `${base} (${mark} ${i})`;
+  return name;
+}
+
 export async function POST(req: Request) {
   return handle(async () => {
     const body = (await req.json()) as Partial<Project> & { sample?: string; copyOf?: string; file?: unknown };
@@ -56,16 +64,14 @@ export async function POST(req: Request) {
       const made = fromFile(body.file);
       // 샘플의 테스트 대상은 이 허브가 띄우는 화면이라 주소가 PC마다 다르다
       if (findSample(made.spec)) made.targetUrl = new URL(req.url).origin;
+      if (listProjects().some((x) => x.name === made.name)) made.name = freeName(made.name, "가져옴");
       insertProject(made);
       return { id: made.id, name: made.name };
     }
     if (body.copyOf) {
       const from = getProject(body.copyOf);
       if (!from) throw new HttpError(404, "복제할 과제를 찾을 수 없습니다.");
-      const names = new Set(listProjects().map((x) => x.name));
-      let name = `${from.name} (복사본)`;
-      for (let i = 2; names.has(name); i++) name = `${from.name} (복사본 ${i})`;
-      const made = copyProject(from, name);
+      const made = copyProject(from, freeName(from.name, "복사본"));
       insertProject(made);
       return { id: made.id };
     }

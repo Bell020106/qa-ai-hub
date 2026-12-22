@@ -1007,6 +1007,11 @@ async function watch() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[워치] '10분 동안 쉬고 있으면'은 10분을 채워야 일어난다", want(1, "9분").includes("일어나지 않는다") && want(1, "10분").startsWith("조건에 해당") && want(1, "11분").startsWith("조건에 해당"), of(1).map((t) => `${t.testData} ${t.expected.slice(0, 8)}`).join(" / "));
+  const file = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=project-json`)).json();
+  const bring = () => api("/api/projects", { file });
+  const [one, two] = [await bring(), await bring()];
+  for (const x of [one, two]) await fetch(`${HUB}/api/projects/${x.id}`, { method: "DELETE" });
+  check("[과제 파일] 같은 이름의 과제가 있으면 가져온 과제를 구분할 수 있다", one.name === "워치 시험 (가져옴)" && two.name === "워치 시험 (가져옴 2)", `${one.name} / ${two.name}`);
   // (워치 점검 끝)
 }
 
