@@ -1,4 +1,5 @@
 import { answerGap } from "@/lib/answers";
+import { STATUS } from "@/lib/tcImport";
 import { getProject } from "@/lib/db";
 import { defectMarkdown, jiraPayload } from "@/lib/jira";
 import { byUrgency } from "@/lib/types";
@@ -18,7 +19,6 @@ const cell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-const STATUS: Record<string, string> = { draft: "초안", reviewed: "검수 완료", deleted: "삭제" };
 
 function tcRows(p: Project, ids?: string[]): unknown[][] {
   const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));
