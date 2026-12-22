@@ -1935,6 +1935,7 @@ async function skiResort() {
   check("[스키장] 상급 코스 경고를 다른 코스, 경계, 화면이 꺼진 때로 확인한다", want("상급 코스", "코스에 들어감").includes("뜬다") && want("상급 코스", "아닌 곳").includes("뜨지 않는다") && asked("상급 코스").includes("확인해야"), `${data("상급 코스")} | ${asked("상급 코스")}`);
   check("[스키장] 슬로프 열림과 닫힘을 보는 중에 바뀐 때와 연결이 끊긴 때로 확인한다", want("슬로프마다", "바뀜").includes("닫힘") && want("슬로프마다", "끊김").includes("PM에게") && want("슬로프마다", "흑백").includes("구별") && asked("슬로프마다").includes("몇 분 안에"), `${data("슬로프마다")} | ${asked("슬로프마다")}`);
   check("[스키장] 눈 올 때 10분마다 고치는 정보를 9분, 10분, 그친 뒤로 확인한다", want("눈이 오면", "고친 지 9분").includes("아직") && want("눈이 오면", "고친 지 10분").includes("새로 고쳐진다") && asked("눈이 오면").includes("오지 않을 때"), `${data("눈이 오면")} | ${asked("눈이 오면")}`);
+  check("[스키장] 키와 몸무게 추천을 하나만 적은 때, 0cm, 고친 때로 확인한다", want("몸무게", "빈칸").includes("추천하지 않고") && want("몸무게", "0cm, 몸무게").length > 0 && want("몸무게", "180cm로").includes("고친 키") && asked("몸무게").includes("어느 범위"), `${data("몸무게")} | ${asked("몸무게")}`);
   // (스키장 점검 끝)
   const rules = spec.split("\n").filter((l) => l.startsWith("- "));
   const long = Array.from({ length: 18 }, (_, k) => `## ${k + 1}구역\n${rules.map((l) => l.replace("- ", `- ${k + 1}구역에서 `)).join("\n")}`).join("\n");
