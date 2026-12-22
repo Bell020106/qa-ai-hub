@@ -116,6 +116,7 @@ td.nowrap { white-space: nowrap; }
   .panel-head { flex-wrap: wrap; }
   .panel-head h2, .panel-head h3 { flex: 1 0 100%; }
   .table-wrap table { min-width: 760px; }
+  .table-wrap.wide table { min-width: 1080px; }
   .table-wrap.fit { max-height: 240px !important; }
   .table-wrap.fit table { min-width: 0; }
   .topbar-in { padding: 10px 16px; flex-wrap: wrap; gap: 4px 12px; }

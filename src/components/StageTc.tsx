@@ -163,7 +163,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
             <button className="btn sm ghost" onClick={() => setPicked([])}>고르기 취소</button>
           </div>
         )}
-        <div className="table-wrap" style={{ maxHeight: 620 }}>
+        <div className="table-wrap wide" style={{ maxHeight: 620 }}>
           <table>
             <thead>
               <tr><th className="nowrap"><input type="checkbox" aria-label="보이는 TC 모두 고르기" checked={shown.length > 0 && shown.every((x) => picked.includes(x))} onChange={(e) => setPicked(e.target.checked ? shown : [])} /> TC-ID</th><th>REQ</th><th>분류</th><th>유형</th><th>우선</th><th>테스트 데이터</th><th style={{ width: "26%" }}>기대 결과</th><th>실행</th><th>상태</th></tr>

@@ -195,7 +195,7 @@ export default function Home() {
           ) : !shown.length ? (
             <div className="empty">&quot;{q}&quot;에 맞는 과제가 없습니다. <button className="btn sm" onClick={() => find({ q: "" })}>검색 지우기</button></div>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap wide">
               <table>
                 <thead>
                   <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>마지막 실행</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th><th aria-label="보관" /></tr>

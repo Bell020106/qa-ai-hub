@@ -1034,6 +1034,12 @@ async function todo() {
     await page.goto(HUB, { waitUntil: "networkidle" });
     const home = await line(".grid4 .stat", 4);
     check("[좁은 창] 숫자 카드는 두 줄, REQ·유형·우선순위는 한 줄에 놓인다", three === 1 && four === 2 && home === 2, `${three} / ${four} / ${home}줄`);
+    const name = page.locator(`a[href="/projects/${p.id}"]`);
+    const lines = async (l) => l.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
+    const named = await lines(name);
+    await open(3);
+    const kind = await lines(page.locator(`#row-${of(1)[0].id} td`).nth(2));
+    check("[좁은 창] 표의 과제 이름과 분류가 한두 글자씩 끊기지 않는다", named === 1 && kind <= 3, `${named}줄 / ${kind}줄`);
     // (할 일 화면 끝)
   } finally {
     await browser.close();
