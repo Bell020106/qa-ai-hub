@@ -1105,6 +1105,7 @@ async function museum() {
   check("[박물관] '20명부터 10% 할인'을 10%에서 20%까지로 읽지 않는다", !/9%|19%|21%/.test(data("20명부터")) && by("20명부터").length > 0, data("20명부터"));
   check("[박물관] '20명부터 10% 할인'을 19명, 20명, 21명의 금액과 할인 뒤 취소로 확인한다", want("20명부터", "원, 19명").includes("19,000원") && want("20명부터", "원, 20명").includes("18,000원") && want("20명부터", "취소").includes("PM에게"), data("20명부터"));
   check("[박물관] '65세 이상과 6세 이하 무료'에서 64세를 막지 않고 요금을 내게 한다", want("65세 이상", "65번째 생일 하루 전").includes("요금을 낸다") && want("65세 이상", "65번째 생일 당일").startsWith("무료이다") && want("65세 이상", "7번째 생일 당일").includes("요금을 낸다") && !by("65세 이상").some((x) => x.expected.includes("허용되지")), data("65세 이상"));
+  check("[박물관] '입장은 마감 1시간 전까지'를 17:00과 17:01로 확인하고 18:00 입장을 허용하지 않는다", want("입장은 마감", "17:00에").includes("할 수 있고") && want("입장은 마감", "17:01에").includes("할 수 없다") && !data("입장은 마감").includes("18:00에 입장"), data("입장은 마감"));
   // (박물관 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {

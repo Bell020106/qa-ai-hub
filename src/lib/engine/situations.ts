@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3172,6 +3172,24 @@ function freeAges(text: string): Situations | undefined {
     { label: `${young}세`, value: `${young + 1}번째 생일 하루 전`, applies: true, expected: "무료이다" },
     { label: `${young + 1}세`, value: `${young + 1}번째 생일 당일`, applies: false, expected: "무료가 아니라 정해진 요금을 낸다" },
     { label: "나이를 확인할 수 없음", value: "신분증이나 증명서를 보이지 않음", applies: false, open: true, expected: "무료로 들여보내는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "관람은 오전 9시부터 오후 6시까지, 입장은 마감 1시간 전까지" */
+function lastEntry(text: string): Situations | undefined {
+  const m = text.match(/(오전|오후)?\s*(\d{1,2})시부터\s*(오전|오후)?\s*(\d{1,2})시까지[^.]*?(입장|주문|접수|입실|발권)[은는]?\s*(?:마감|종료|폐장|폐관)\s*(\d+)(분|시간) 전까지/);
+  if (!m) return undefined;
+  const hour = (half: string | undefined, h: string) => (half === "오후" && Number(h) < 12 ? Number(h) + 12 : Number(h)) * 60;
+  const at = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  const [open, close, act] = [hour(m[1], m[2]), hour(m[3], m[4]), m[5]];
+  const last = close - Number(m[6]) * (m[7] === "시간" ? 60 : 1);
+  if (last <= open) return undefined;
+  return { axis: "경계값", note: `${act} ${at(open)}~${at(last)}, 마감 ${at(close)}`, ask: `마감 시각에 아직 안에 있는 사람은 어떻게 되는지에 따라`, points: [
+    { label: "열기 전", value: `${at(open - 1)}에 ${act}`, applies: false, expected: `${act}할 수 없고 여는 시각을 알려 준다` },
+    { label: "여는 시각", value: `${at(open)}에 ${act}`, applies: true, expected: `${act}할 수 있다` },
+    { label: `마지막 ${act}`, value: `${at(last)}에 ${act}`, applies: true, expected: `${act}할 수 있고, 마감이 ${at(close)}임을 알려 준다` },
+    { label: `${act} 마감 뒤`, value: `${at(last + 1)}에 ${act}`, applies: false, expected: `아직 닫지 않았어도 ${act}할 수 없다` },
+    { label: "안에 있는데 닫음", value: `${at(last)}에 ${act}해서 ${at(close)}까지 있음`, applies: true, open: true, expected: "마감 안내가 나오는지, 쓰던 기능이 끊기는지 기록해 PM에게 확인한다" },
   ] };
 }
 
