@@ -4026,11 +4026,11 @@ function needConsent(text: string): Situations | undefined {
   ] };
 }
 
-/** "부품이 없으면 도착 예정일을 알려 준다" */
+/** "부품이 없으면 도착 예정일을 알려 준다", "부품이 없으면 들어오는 날을 알려 준다" */
 function arrivalDay(text: string): Situations | undefined {
-  const m = text.match(/^([가-힣]+)[이가] (?:없|떨어지|모자라)으?면 (도착|입고) 예정일을 (?:알려 준다|보여 준다|안내한다)/);
+  const m = text.match(/^([가-힣]+)[이가] (?:없|떨어지|모자라)으?면 (?:(도착|입고) 예정일|(?:들어오|도착하)는 날)을 (?:알려 준다|보여 준다|안내한다)/);
   if (!m) return undefined;
-  const [, what, act] = m;
+  const [, what, act = "도착"] = m;
   return { axis: "정상", note: `${josa(what, "이", "가")} 없으면 ${act} 예정일`, ask: `${act} 예정일이 늦어지면`, points: [
     { label: `${what} 없음`, value: `${josa(what, "이", "가")} 하나도 없음`, applies: true, expected: `${act} 예정일이 날짜로 보인다` },
     { label: `${what} 있음`, value: `${josa(what, "이", "가")} 있음`, applies: false, expected: `${act} 예정일이 보이지 않는다` },

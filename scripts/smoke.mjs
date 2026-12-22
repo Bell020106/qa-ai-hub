@@ -1778,6 +1778,7 @@ async function repairVisit() {
   check("[출장수리] 고객 잘못 고장을 그냥 고장, 보증이 끝난 때와 견줘 확인한다", want("고객 잘못", "떨어뜨림").includes("요금을 받는다") && want("고객 잘못", "보증 기간, 평소대로").includes("받지 않는다") && asked("고객 잘못").includes("누가"), `${data("고객 잘못")} | ${asked("고객 잘못")}`);
   check("[출장수리] 견적이 제품값의 절반인 때를 299,000원, 300,000원, 301,000원으로 확인한다", want("절반을 넘으면", "299,000원").includes("않는다") && want("절반을 넘으면", "300,000원").includes("않는다") && want("절반을 넘으면", "301,000원").includes("권한다") && asked("절반을 넘으면").includes("산 값"), `${data("절반을 넘으면")} | ${asked("절반을 넘으면")}`);
   check("[출장수리] 출장비를 수리받은 때, 받지 않은 때, 고장이 아닌 때로 확인한다", want("출장비", "수리를 받음").includes("한 번만") && want("출장비", "받지 않음").includes("18,000원만 낸다") && want("출장비", "고장이 아님").includes("18,000원만") && asked("출장비").includes("방문하기 전에"), `${data("출장비")} | ${asked("출장비")}`);
+  check("[출장수리] 부품이 들어오는 날을 하나만 있는 때와 날짜를 모르는 때로 확인한다", want("들어오는 날", "하나도 없음").includes("도착 예정일이 날짜로") && want("들어오는 날", "아직 모르는").includes("PM에게") && asked("들어오는 날").includes("늦어지면"), `${data("들어오는 날")} | ${asked("들어오는 날")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
