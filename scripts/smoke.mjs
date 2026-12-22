@@ -1662,6 +1662,7 @@ async function plants() {
   check("[식물] 겨울 간격을 7일에서 14일로 계산하고, 겨울이 언제인지 묻는다", want("두 배가", "7일, 겨울").includes("14일") && want("두 배가", "아닌 때").includes("7일이다") && asked("두 배가").includes("몇 월 며칠부터"), `${data("두 배가")} | ${asked("두 배가")}`);
   check("[식물] 0.1cm 단위를 12.3, 12.34, 글자, 음수로 확인한다", want("0.1cm", "12.3cm").includes("적은 그대로 저장") && want("0.1cm", "12.34cm").includes("반올림") && want("0.1cm", "-1cm").includes("저장되지 않는다") && asked("0.1cm").includes("가장 작은 값"), `${want("0.1cm", "12.3cm")} | ${data("0.1cm")} | ${asked("0.1cm")}`);
   check("[식물] 추억함으로 옮긴 뒤 알림과 다른 식물의 알림을 확인한다", want("추억함", "원래 알림이").includes("오지 않는다") && want("추억함", "옮기지 않은").includes("그대로 온다") && asked("추억함").includes("되돌릴"), `${data("추억함")} | ${asked("추억함")}`);
+  check("[식물] 물 준 사람을 나, 가족, 거의 동시에 준 때로 확인한다", want("이름이 남는다", "내가 물 준 때").includes("내 이름") && want("이름이 남는다", "가족이 물 준").includes("가족의 이름") && asked("이름이 남는다").includes("나가면"), `${data("이름이 남는다")} | ${asked("이름이 남는다")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
