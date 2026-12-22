@@ -1006,6 +1006,19 @@ async function salon() {
   check("[미용실] 1시간 전의 바로 뒤는 0시간 전이 아니라 59분 전", want(2, "59분 전").includes("허용되지 않") && !`${data(2)}${asked(2)}`.includes("0시간 전"), data(2));
   check("[미용실] 같은 시간에 두 사람이 동시에 예약", want(3, "동시에 예약").includes("한 명만") && want(3, "먼저 예약한").includes("막힌다") && want(3, "취소한").includes("다시"), data(3));
   check("[미용실] 첫 방문 할인을 두 번째 방문과 취소 뒤에도 확인", want(4, "한 번 방문한").includes("혜택 없이") && asked(4).includes("첫 방문을 취소한 뒤"), `${data(4)} | ${asked(4)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    const box = page.getByLabel("TC 검색");
+    const count = () => page.locator("tr.clickable").count();
+    await box.fill("REQ-003 동시에");
+    check("[TC 검수] 떨어진 낱말로도 찾는다", (await count()) === 1, String(await count()));
+    // (미용실 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (미용실 점검 끝)
 }
 

@@ -37,12 +37,13 @@ export function TcStage({ view, act, busy, go }: StageProps) {
       </Empty>
     );
 
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = p.tcs.filter(
     (t) =>
       (showDeleted || t.status !== "deleted") &&
       (!onlyChanged || (t.changed && t.status === "draft")) &&
       (!type || t.type === type) &&
-      (!q || [t.id, t.reqId, t.depth1, t.depth2, t.depth3, t.testData, t.precondition, t.steps, t.expected, t.note].join(" ").toLowerCase().includes(q.toLowerCase())),
+      words.every((w) => [t.id, t.reqId, t.type, t.depth1, t.depth2, t.depth3, t.testData, t.precondition, t.steps, t.expected, t.note].join(" ").toLowerCase().includes(w)),
   );
   const selected = p.tcs.find((t) => t.id === sel) ?? null;
   // 일괄 검수는 지금 목록에 보이는 초안에만 적용한다
