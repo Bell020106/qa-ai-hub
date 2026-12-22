@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -871,6 +871,20 @@ function sharedCard(text: string): Situations | undefined {
     { label: "처음 공유", value: `${via}으로 공유`.replace("자으로", "자로").replace("저으로", "저로"), applies: true, expected: `${josa(what.trim(), "이", "가")} 미리보기에 나온다` },
     { label: "바꾼 뒤 다시 공유", value: `${josa(what.trim(), "을", "를")} 바꾸고 다시 공유`, applies: true, expected: "옛 내용이 아니라 바꾼 내용이 나온다" },
     { label: "받은 사람이 엶", value: "앱이 없거나 로그인하지 않은 사람이 미리보기를 누름", applies: true, expected: "공유한 화면이 바로 열린다" },
+  ] };
+}
+
+/** "배경 음악은 처음에 꺼져 있고 버튼을 눌러야 나온다" */
+function offAtFirst(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[은는]\s+(?:처음에는?|기본으로|기본적으로)\s*(꺼져|켜져)\s*있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, how] = m;
+  const [now, other] = how === "꺼져" ? ["꺼져", "켜"] : ["켜져", "꺼"];
+  return { axis: "경계값", note: `${what}의 처음 상태`, ask: `${josa(what, "을", "를")} ${other === "켜" ? "켠" : "끈"} 뒤 나갔다가 다시 들어오면`, points: [
+    { label: "처음 들어옴", value: "처음 들어온 화면에서 아무것도 누르지 않음", applies: true, expected: `${josa(what, "이", "가")} ${now} 있다` },
+    { label: "한 번 누름", value: `버튼을 눌러 ${other === "켜" ? "켬" : "끔"}`, applies: false, expected: `${josa(what, "이", "가")} ${other === "켜" ? "켜지고" : "꺼지고"}, 버튼 모양도 바뀐다` },
+    { label: "다시 누름", value: "버튼을 두 번 누름", applies: true, expected: `${josa(what, "이", "가")} 다시 ${now} 있다` },
+    { label: "다시 들어옴", value: `${other === "켜" ? "켠" : "끈"} 뒤 나갔다가 다시 들어옴`, applies: true, open: true, expected: "바꾼 상태가 이어지는지 기록해 PM에게 확인한다" },
   ] };
 }
 
