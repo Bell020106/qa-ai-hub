@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2679,6 +2679,20 @@ function splitBill(text: string): Situations | undefined {
     { label: "한 사람", value: `혼자 쓴 ${what}`, applies: false, expected: "나누지 않고 전액이다" },
     { label: "빠진 사람", value: "3명 중 1명은 쓰지 않은 것을 나눔", applies: true, open: true, expected: "그 사람을 뺄 수 있는지 기록해 PM에게 확인한다" },
     { label: "나중에 바뀜", value: `정산을 마친 뒤 ${josa(what, "을", "를")} 고침`, applies: true, expected: "낼 돈이 다시 계산되고, 이미 보낸 돈과의 차이를 알 수 있다" },
+  ] };
+}
+
+/** "여러 통화로 적은 경비를 원화로 합쳐 보여 준다" */
+function manyCurrencies(text: string): Situations | undefined {
+  const m = text.match(/(?:여러|다른|각기 다른|외국)\s*(?:나라\s*)?(?:통화|화폐|돈)[^."]*?(원화|달러|기준 통화|한 통화)(?:로|으로)\s*(?:바꿔|합쳐|환산|합산|계산|모아)/);
+  if (!m || /"/.test(text)) return undefined;
+  const to = m[1];
+  return { axis: "경계값", note: `${to}로 합치기`, ask: `환율은 어느 날의 것을 쓰는지에 따라`, points: [
+    { label: "섞임", value: `${to}, 엔, 유로로 하나씩 적음`, applies: true, expected: "저마다 바꾼 값을 더한 합계와 같다" },
+    { label: "같은 돈", value: `${to}로만 적음`, applies: false, expected: "환율을 곱하지 않고 그대로 더한다" },
+    { label: "소수가 없는 돈", value: "1,000엔과 10.55유로", applies: true, expected: "엔에 소수점이 붙지 않고, 유로의 소수점 아래가 잘리지 않는다" },
+    { label: "환율이 바뀜", value: "적은 다음 날 환율이 바뀜", applies: true, open: true, expected: "어제 적은 것의 합계가 달라지는지 기록해 PM에게 확인한다" },
+    { label: "환율을 못 받음", value: "인터넷이 끊긴 채 합계를 봄", applies: true, expected: "언제 환율로 계산했는지 알 수 있다. 0원으로 나오지 않는다" },
   ] };
 }
 
