@@ -226,7 +226,9 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   const [rest, setRest] = useState(false);
   const shown = order.filter((id) => !only || tcOf(id)?.platform === only);
   const nextOf = (done: string[], ids = shown) => ids.find((id) => !done.includes(id)) ?? ids[0];
-  const [cur, setCur] = useState(() => nextOf(run.results.map((r) => r.tcId)));
+  // 새로고침해도 적던 TC로 돌아온다
+  const [cur, setCur] = useState(() => { const id = window.location.hash.split("/")[1]; return run.tcIds.includes(id) ? id : nextOf(run.results.map((r) => r.tcId)); });
+  useEffect(() => { window.history.replaceState(null, "", `#run/${cur}`); }, [cur]);
   // 이 창에서 기록한 것. 아닌 것을 바꿀 때는 한 번 묻는다
   const mine = useRef(new Set<string>());
   // 실제 결과를 비운 채 FAIL·BLOCKED를 누른 TC

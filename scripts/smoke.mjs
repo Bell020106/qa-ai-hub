@@ -1882,6 +1882,17 @@ async function careHome() {
     await tab.reload();
     await on("기획서");
     check("[요양원] 고치던 글이 있으면 새로고침하기 전에 묻는다", kind === "beforeunload" && safe === "# 고치던 글", `${kind} ${safe}`);
+    await p.act("startManualRun");
+    await tab.reload();
+    await step(4);
+    await tab.locator("tbody tr").nth(9).click();
+    const held9 = await tab.locator("#record h3").innerText();
+    await tab.locator("#record textarea").fill("적다 만 글");
+    await tab.reload();
+    await tab.locator("#record").waitFor();
+    const same9 = await tab.locator("#record h3").innerText();
+    const memo9 = await tab.locator("#record textarea").inputValue();
+    check("[요양원] 수동 실행을 새로고침해도 적던 TC와 글로 돌아온다", same9 === held9 && memo9 === "적다 만 글" && at().startsWith("#run/TC-"), `${same9} / ${memo9} / ${at()}`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
