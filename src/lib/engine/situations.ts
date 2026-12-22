@@ -1174,11 +1174,11 @@ function exactDigits(text: string): Situations | undefined {
   ] };
 }
 
-/** "상태는 접수, 이동 중, 배송 완료 순서로 바뀐다" */
+/** "상태는 접수, 이동 중, 배송 완료 순서로 바뀐다". 화살표로 적은 순서는 rules.ts가 다룬다 */
 function inOrder(text: string): Situations | undefined {
-  const m = text.match(/(?:([가-힣]+(?: [가-힣]+)?)[은는]\s+)?((?:[가-힣]+(?: [가-힣]+)?\s*(?:,|→|->)\s*){2,}[가-힣]+(?: [가-힣]+)?)\s*순(?:서)?(?:대)?로\s*(?:바뀐|바뀌|진행|넘어|변경|변한)/);
+  const m = text.match(/(?:([가-힣]+(?: [가-힣]+)?)[은는]\s+)?((?:[가-힣]+(?: [가-힣]+)?\s*,\s*){2,}[가-힣]+(?: [가-힣]+)?)\s*순(?:서)?(?:대)?로\s*(?:바뀐|바뀌|진행|넘어|변경|변한)/);
   if (!m || /"/.test(text)) return undefined;
-  const list = m[2].split(/\s*(?:,|→|->)\s*/);
+  const list = m[2].split(/\s*,\s*/);
   const last = list[list.length - 1];
   return { axis: "경계값", note: list.join(" → "), ask: `${josa(list[1], "을", "를")} 거치지 않고 ${josa(list[2], "이", "가")} 되거나, 앞 단계로 되돌려야 하면`, points: [
     ...list.slice(1).map((x, i) => ({ label: x, value: `${list[i]} 상태에서 다음 단계로 바뀜`, applies: true, expected: `"${x}"${josa(x, "으로", "로").slice(x.length)} 바뀌고, 열어 둔 화면에도 나온다` })),
