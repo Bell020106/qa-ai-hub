@@ -1381,6 +1381,20 @@ async function lostFound() {
   // (유실물 점검 끝)
   const browser = await chromium.launch();
   try {
+    const run = (await p.act("startManualRun")).project.runs[0];
+    const said = { 0: ["FAIL", "앱이 꺼짐"], 1: ["FAIL", "안내가 없음"], 2: ["BLOCKED", "경찰서 연동이 아직 없음"], 3: ["BLOCKED", "경찰서 연동이 아직 없음"], 4: ["BLOCKED", "시험용 신분증이 없음"] };
+    for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: said[i]?.[0] ?? "PASS", message: said[i]?.[1] ?? "" });
+    await p.act("finishManualRun", { runId: run.id });
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+    const paper = await browser.newPage({ viewport: { width: 800, height: 1000 } });
+    await paper.setContent(html);
+    const text = await paper.locator("body").innerText();
+    await paper.emulateMedia({ media: "print" });
+    const look = await paper.evaluate(() => ({ color: getComputedStyle(document.querySelector(".bar i")).getPropertyValue("print-color-adjust"), keep: getComputedStyle([...document.querySelectorAll("h2")].at(-1)).breakAfter, head: getComputedStyle(document.querySelector("thead")).display }));
+    check("[유실물] 리포트를 인쇄하면 막대 색이 남고, 제목과 표가 떨어지지 않으며, 누르라는 안내가 없다", look.color === "exact" && look.keep === "avoid" && look.head === "table-header-group" && text.includes("펼쳐집니다") && !(await paper.locator("body").innerText()).includes("펼쳐집니다"), JSON.stringify(look));
+    await paper.emulateMedia({ media: "screen" });
+    await paper.setViewportSize({ width: 390, height: 800 });
+    check("[유실물] 휴대폰에서 연 리포트에는 표의 첫 TC가 빠지지 않는다", (await paper.locator("table.t").last().locator("tbody tr").first().isVisible()) && !(await paper.locator("thead").isVisible()), "보임");
     // (유실물 화면 끝)
   } finally { await browser.close(); }
 }
