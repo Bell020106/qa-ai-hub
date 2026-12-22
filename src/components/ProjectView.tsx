@@ -106,6 +106,13 @@ export default function ProjectView({ id }: { id: string }) {
     }
   }, [id, load, show]);
 
+  // 창을 여러 개 띄워 두었을 때 어느 과제인지 구별되게 한다
+  const heading = view?.project.name;
+  useEffect(() => {
+    if (heading) document.title = `${heading} · QA AI Hub`;
+    return () => { document.title = "QA AI Hub"; };
+  }, [heading]);
+
   if (err) return (<><TopBar /><div className="container"><div className="callout err">{err}</div></div></>);
   if (!view) return (<><TopBar /><div className="container empty"><span className="spin" /></div></>);
 

@@ -92,6 +92,8 @@ export default function NewProject() {
     }
   }
 
+  useEffect(() => { document.title = "새 기획서 등록 · QA AI Hub"; return () => { document.title = "QA AI Hub"; }; }, []);
+
   return (
     <>
       <TopBar />

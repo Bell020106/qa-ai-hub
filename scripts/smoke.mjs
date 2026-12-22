@@ -1530,6 +1530,13 @@ async function store() {
     await tab.setContent(html);
     const paper = (await look()).faint;
     check("[편의점] 결과 리포트의 글자도 바탕색에 묻히지 않는다", !paper.length, paper.slice(0, 5).join(" | ") || "모두 4.5 이상");
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await tab.locator("h1").waitFor();
+    const [t1] = [await tab.waitForFunction(() => document.title.startsWith("편의점 시험")).then(() => tab.title())];
+    await tab.locator("a.brand").click();
+    await tab.waitForURL(HUB + "/");
+    await tab.waitForFunction(() => document.title === "QA AI Hub");
+    check("[편의점] 창 제목에 과제 이름이 나오고, 첫 화면으로 가면 돌아온다", t1 === "편의점 시험 · QA AI Hub", t1);
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
