@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3205,6 +3205,22 @@ function closedShift(text: string): Situations | undefined {
     { label: "그다음 날", value: `공휴일인 ${day}요일의 다음 날(${next}요일)`, applies: true, expected: "대신 문을 닫고, 예약과 입장권 구매도 할 수 없다" },
     { label: `평소 ${next}요일`, value: `평소 ${next}요일`, applies: false, expected: "문을 연다" },
     { label: "이틀 연휴", value: `${day}요일과 ${next}요일이 모두 공휴일`, applies: true, open: true, expected: "언제 쉬는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "전시물 번호 세 자리를 입력해도 들을 수 있다" */
+function codeDigits(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+ ?번호|코드)[는은이가]?\s*(한|두|세|네|다섯|여섯) 자리[^.]*입력/);
+  if (!m) return undefined;
+  const name = m[1];
+  const n = ["한", "두", "세", "네", "다섯", "여섯"].indexOf(m[2]) + 1;
+  const low = "12".padStart(n, "0").slice(-n);
+  return { axis: "경계값", note: `${name} ${n}자리`, ask: `없는 ${josa(name, "을", "를")} 넣으면`, points: [
+    { label: "있는 번호", value: `실제로 있는 ${name} ${n}자리`, applies: true, expected: "그 번호의 내용이 나온다" },
+    { label: "0으로 시작", value: `${low}처럼 0으로 시작하는 번호`, applies: true, expected: "앞의 0을 지우지 않고 그 번호를 찾는다" },
+    { label: "모자람", value: `${n - 1}자리만 입력`, applies: false, expected: "엉뚱한 번호의 내용이 나오지 않는다" },
+    { label: "넘침", value: `${n + 1}자리 입력`, applies: false, expected: `${n}자리까지만 들어가거나 잘못되었다고 알려 준다` },
+    { label: "없는 번호", value: `없는 ${name} ${n}자리`, applies: false, open: true, expected: "빈 화면이나 이전 내용이 나오지 않는다. 안내 문구는 PM에게 확인한다" },
   ] };
 }
 
