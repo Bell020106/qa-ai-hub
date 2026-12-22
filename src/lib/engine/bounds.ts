@@ -349,7 +349,9 @@ export function extractBounds(text: string): Bound[] {
       const otherwise = conditional ? after.match(/(?:[,，]|고|며)\s*((?:이후에는|이후엔|그 ?이후|아니면|그렇지 않으면|그 외에는|나머지는)[^.]*)/)?.[1] : undefined;
       // "1천원 단위로 입력": 단위에 맞지 않는 값은 한 번만 확인한다
       const unitOnly = grain && step > 1 && !conditional && !cap && /단위(?:로|만)/.test(text) && !out.some((b) => b.grain) ? { grain: grain[0].trim() } : part && !conditional && !cap ? { grain: `${part[1]}분 단위` } : undefined;
-      const promise = kind === "max" && !conditional && /^(분|시간|일|영업일|주)$/.test(unit) && /(이내|안에|내에)$/.test(whole) && /^에?\s+(?:[가-힣]+(?:을|를|이|가|으로|로)\s+)?(?:배송|답변|처리|환불|지급|입금|발송|회신|답장|환급)(?:한다|된다|합니다|됩니다|해야|돼야|되어야)/.test(after);
+      const promise = kind === "max" && !conditional && /^(분|시간|일|영업일|주)$/.test(unit) && /(이내|안에|내에)$/.test(whole) && /^에?\s+(?:[가-힣]+(?:을|를|이|가|으로|로)\s+)?(?:배송|답변|처리|환불|지급|입금|발송|회신|답장|환급)(?:한다|된다|합니다|됩니다|해야|돼야|되어야)/.test(after)
+        // "보호자에게 5분 이내에 알림을 보낸다"
+        || kind === "max" && !conditional && /^(초|분|시간|일|영업일)$/.test(unit) && /(이내|안|내)에?$/.test(whole) && /^에?\s+(?:[가-힣]+(?:에게|께)\s+)?(?:(?:알림|문자|안내|메일|이메일|푸시|알림톡)[을를]?\s*(?:보낸다|보냅니다|보내야|발송한다|발송합니다)|(?:알린다|알립니다|연락한다|연락합니다|통보한다))/.test(after);
       out.push({ ...unitOnly, ...(promise && { perf: true, promise }), ...((negated || fires) && { event: true }), ...(cap && { cap }), ...((beyond ?? otherwise) && { beyond: beyond ?? otherwise }), value, unit, kind, inclusive, step: step || 1, text: subject + name, conditional, duration: duration && !conditional, ...(reach && { reach, event: true }), ...(guarantee && { guarantee }), at });
     }
   }
