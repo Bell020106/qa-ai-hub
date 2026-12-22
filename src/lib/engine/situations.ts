@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2851,6 +2851,22 @@ function zeroAtNight(text: string): Situations | undefined {
     { label: "지난날 것", value: "자정이 지난 뒤 어제 기록을 엶", applies: false, expected: "어제 것은 지워지지 않고 남아 있다" },
     { label: "자정에 하는 중", value: "자정을 걸쳐 계속 움직임", applies: true, expected: "자정 앞의 것은 어제로, 뒤의 것은 오늘로 나뉜다" },
     { label: "꺼져 있었음", value: "꺼진 채 자정을 넘기고 아침에 켬", applies: true, expected: "어제 값에 이어지지 않고 0부터 센다" },
+  ] };
+}
+
+/** "넘어지면 60초 뒤 보호자에게 연락한다" */
+function callAfterFall(text: string): Situations | undefined {
+  const m = text.match(/(넘어지|쓰러지|추락하|충돌하|부딪히)면\s+(\d+)\s*(초|분)\s*(?:뒤|후)에?\s+([가-힣 ]{1,10}?)(?:에게|한테|에)\s*(?:자동으로\s*)?(?:연락|전화|신고|알림|알린|문자)/);
+  if (!m || /"/.test(text) || Number(m[2]) < 2) return undefined;
+  const [, how, n, unit, who] = m;
+  const did = { 넘어지: "넘어짐", 쓰러지: "쓰러짐", 추락하: "추락함", 충돌하: "충돌함", 부딪히: "부딪힘" }[how];
+  const to = `${who}에게`;
+  return { axis: "경계값", note: `${did} ${n}${unit} 뒤 연락`, ask: `${josa(who, "이", "가")} 받지 않으면`, points: [
+    { label: "움직이지 않음", value: `${did}. ${n}${unit} 동안 아무것도 누르지 않음`, applies: true, expected: `${to} 연락이 간다. 어디인지 함께 알 수 있다` },
+    { label: "괜찮다고 누름", value: `${did}. ${n}${unit}이 되기 전에 괜찮다고 누름`.replace("초이", "초가"), applies: false, expected: `연락이 가지 않는다` },
+    { label: "그 직전", value: `${did}. ${Number(n) - 1}${unit}`, applies: false, expected: "아직 연락하지 않는다. 얼마 남았는지 알 수 있고 소리나 진동이 난다" },
+    { label: "잘못 앎", value: "손뼉을 치거나 기기를 떨어뜨림", applies: false, expected: "연락이 가지 않는다. 가더라도 바로 취소할 수 있다" },
+    { label: "연락할 길이 없음", value: `${did}. 휴대폰 연결과 인터넷이 없음`, applies: true, open: true, expected: "이어지는 대로 연락하는지, 다른 방법을 쓰는지 기록해 PM에게 확인한다" },
   ] };
 }
 
