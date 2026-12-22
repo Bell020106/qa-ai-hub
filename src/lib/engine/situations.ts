@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3445,6 +3445,20 @@ function pickOne(text: string): Situations | undefined {
     { label: "바꿔 고름", value: `${items[0]} 다음에 ${last} 선택`, applies: true, expected: `${last}만 골라져 있고 ${josa(items[0], "은", "는")} 풀린다` },
     { label: "목록에 없는 값", value: "목록에 없는 값을 주소나 개발자 도구로 보냄", applies: false, expected: "저장되지 않는다" },
     { label: "다른 것에 섞임", value: `${each ? `두 ${each}에서 ${josa(items[0], "과", "와")} ${josa(last, "을", "를")} 각각 고름` : `${items[0]} 저장한 뒤 다시 엶`}`, applies: true, expected: `${each ? `${each}마다 고른 것이 따로 저장된다` : `${josa(items[0], "이", "가")} 골라져 있다`}` },
+  ] };
+}
+
+/** "투표를 마치면 바꿀 수 없다" */
+function lockedAfter(text: string): Situations | undefined {
+  const m = text.match(/^([가-힣 ]{1,12}?)[을를] (마치|끝내|확정하|제출하)면 (?:다시 )?(바꿀|고칠|수정할|취소할) 수 없다\.?$/);
+  if (!m) return undefined;
+  const [, what, end, can] = m;
+  const done = { 마치: "마친", 끝내: "끝낸", 확정하: "확정한", 제출하: "제출한" }[end]!;
+  return { axis: "정상", note: `${josa(what, "을", "를")} ${done} 뒤 ${can} 수 없음`, ask: `${josa(what, "을", "를")} ${done} 뒤 잘못 고른 것을 알게 되면`, points: [
+    { label: "마치기 전", value: `${josa(what, "을", "를")} ${end}기 직전`, applies: true, expected: `${can} 수 있다` },
+    { label: "마친 뒤", value: `${josa(what, "을", "를")} ${done} 뒤 다시 들어옴`, applies: false, expected: `내용은 볼 수 있어도 ${can} 수 없다` },
+    { label: "뒤로 가기", value: `${josa(what, "을", "를")} ${done} 뒤 뒤로 가기를 눌러 다시 보냄`, applies: false, expected: "처음에 보낸 내용이 그대로 남는다" },
+    { label: "두 기기", value: `두 기기에서 열어 두고 한쪽에서 ${josa(what, "을", "를")} ${done} 뒤 다른 쪽에서 보냄`, applies: false, expected: "처음에 보낸 내용이 그대로 남고, 두 번 세지 않는다" },
   ] };
 }
 
