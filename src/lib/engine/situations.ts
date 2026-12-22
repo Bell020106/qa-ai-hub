@@ -1290,13 +1290,14 @@ function dailyFill(text: string): Situations | undefined {
 function mutual(text: string): Situations | undefined {
   const m = text.match(/(?:서로|둘 다|양쪽이|양쪽 모두)\s+([가-힣]+(?: [가-힣]+)?)[을를]?\s*(누르|보내|하|신청하|추가하|동의하|수락하)면\s+([^."]+)/);
   if (!m || /"/.test(text)) return undefined;
-  const what = m[1];
+  const what = m[1].replace(/[을를]$/, "");
+  const did = `${josa(what, "을", "를")} ${m[2] === "누르" ? "누름" : m[2] === "보내" ? "보냄" : m[2].replace(/하$/, "함")}`;
   const act = m[3].trim();
   return { axis: "경계값", note: `서로 ${what}`, ask: `서로 ${josa(what, "이", "가")} 된 뒤 한쪽이 취소하면`, points: [
-    { label: "한쪽만", value: `나만 ${what}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
-    { label: "서로", value: `상대가 먼저 ${what}, 그다음 나도 ${what}`, applies: true, expected: `두 사람 화면에서 모두 일어난다: ${act}` },
-    { label: "거의 동시에", value: `두 사람이 거의 동시에 ${what}`, applies: true, expected: "한 번만 일어난다. 둘로 나뉘어 생기지 않는다" },
-    { label: "하나가 먼저 취소", value: `내가 ${what} 뒤 취소하고, 그다음 상대가 ${what}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: "한쪽만", value: `나만 ${did}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: "서로", value: `상대가 먼저 ${did}, 그다음 나도 ${did}`, applies: true, expected: `두 사람 화면에서 모두 일어난다: ${act}` },
+    { label: "거의 동시에", value: `두 사람이 거의 동시에 ${did}`, applies: true, expected: "한 번만 일어난다. 둘로 나뉘어 생기지 않는다" },
+    { label: "하나가 먼저 취소", value: `내가 ${did}, 취소함, 그다음 상대가 ${did}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
   ] };
 }
 
