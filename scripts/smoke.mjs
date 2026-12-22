@@ -1250,6 +1250,7 @@ async function moving() {
   check("[이사] '계약한 뒤에만 보인다'를 네트워크 응답과 다른 업체로 확인한다", want("전화번호", "네트워크 응답").includes("아예") && want("전화번호", "다른 곳과").includes("한 곳의 것만") && asked("전화번호").includes("취소한 뒤에도"), `${data("전화번호")} | ${asked("전화번호")}`);
   check("[이사] '이사를 마친 고객만 후기'를 예약만 한 사람, 취소한 사람, 남의 번호로 확인한다", want("후기", "아직 오지 않은").includes("수 없다") && want("후기", "취소한 고객").includes("수 없다") && want("후기", "다른 사람의").includes("수 없다") && want("후기", "이사를 마친").includes("쓸 수 있다"), `${data("후기")} | ${asked("후기")}`);
   check("[이사] 기획서에 없는 안내 문구를 기대 결과로 지어내지 않는다", !project.tcs.some((x) => /까닭이 보인다|횟수가 보인다|마감됐다는/.test(x.expected)), want("이사 날짜", "첫 번째로"));
+  check("[이사] 날짜를 바꿀 때의 차액을 자연스러운 문장으로 묻는다", asked("손 없는").includes("바꾸면 오른 만큼 더 내는지 정해 주세요"), asked("손 없는"));
   // (이사 점검 끝)
   const browser = await chromium.launch();
   try {

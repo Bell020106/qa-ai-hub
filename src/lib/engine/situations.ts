@@ -3612,7 +3612,7 @@ function dayRaise(text: string): Situations | undefined {
   if (!m) return undefined;
   const [, day, what, pct] = m;
   const won = `${(1000000 + 10000 * Number(pct)).toLocaleString("ko-KR")}원`;
-  return { axis: "정상", note: `${day} ${what} ${pct}% 오름`, ask: `계약한 뒤 날짜를 ${josa(day, "으로", "로")} 바꾸면 차액을`, points: [
+  return { axis: "정상", note: `${day} ${what} ${pct}% 오름`, ask: `계약한 뒤 날짜를 ${josa(day, "으로", "로")} 바꾸면 오른 만큼 더 내는지에 따라`, points: [
     { label: "해당하는 날", value: `${what} 1,000,000원, ${day}`, applies: true, expected: `${won}이다` },
     { label: "보통 날", value: `${what} 1,000,000원, ${day}이 아닌 날`, applies: false, expected: "1,000,000원이다" },
     { label: "날짜를 바꿈", value: `보통 날로 견적을 받은 뒤 ${josa(day, "으로", "로")} 바꿈`, applies: true, expected: `바뀐 금액 ${josa(won, "이", "가")} 보이고, 고객이 확인하기 전에 확정되지 않는다` },
@@ -3697,7 +3697,7 @@ function claimWith(text: string): Situations | undefined {
     { label: `${n}일째`, value: `${from} 후 ${n}일째 23:59, ${proof} 있음`, applies: true, expected: "접수된다" },
     { label: `${Number(n) + 1}일째`, value: `${from} 후 ${Number(n) + 1}일째 00:00, ${proof} 있음`, applies: false, expected: "접수되지 않는다" },
     { label: `${proof} 없음`, value: `${from} 후 1일째, ${proof} 없음`, applies: false, expected: `접수되지 않고, ${josa(proof, "이", "가")} 필요하다는 것을 알 수 있다` },
-    { label: "올리다가 끊김", value: `${josa(proof, "을", "를")} 올리는 도중에 인터넷이 끊김`, applies: false, expected: `${proof} 없이 접수되지 않는다. 적은 글은 남아 있다` },
+    { label: "올리다가 끊김", value: `${josa(proof, "을", "를")} 올리는 도중에 인터넷이 끊김`, applies: false, expected: `${proof} 없이 접수되지 않는다` },
   ] };
 }
 
