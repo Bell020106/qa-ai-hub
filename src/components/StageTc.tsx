@@ -373,7 +373,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
             ))}
           </div>
         )}
-        <div className="row">
+        <div className="row drawer-foot">
           {tc.status !== "deleted" ? (
             <button className="btn danger" onClick={() => act({ type: "setTcStatus", tcId: tc.id, patch: { status: "deleted" } }, "삭제했습니다")}>삭제</button>
           ) : (

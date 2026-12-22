@@ -104,6 +104,8 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: #fbfaff; }
 tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .drawer:focus { outline: none; }
+/* 긴 TC에서도 저장·검수 버튼이 늘 보이게 한다 */
+.drawer-foot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px; background: #fff; border-top: 1px solid var(--line); z-index: 1; }
 tr.selected td { background: var(--accent-soft); }
 tr.deleted td { opacity: 0.45; text-decoration: line-through; }
 td.pre { white-space: pre-wrap; }

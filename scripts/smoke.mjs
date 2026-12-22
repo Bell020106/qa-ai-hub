@@ -1012,6 +1012,25 @@ async function todo() {
   check("[할 일] 끌어서 순서 바꾸기를 화면 밖, 목록 밖, 다시 켠 뒤로 확인", want(6, "50개일 때").includes("따라 내려가") && want(6, "목록 밖에").includes("사라지지 않는다") && want(6, "껐다 켬").includes("그대로"), data(6));
   check("[할 일] 빈 제목을 빈칸만 넣을 때, 한 글자, 있던 제목을 지울 때로 확인", want(7, "빈칸 세 개").includes("똑같이") && want(7, "한 글자").startsWith("저장된다") && want(7, "지우고 다시").includes("원래 제목이"), data(7));
   check("[할 일] 맡겼을 때 알림을 나에게, 바로 바꿀 때, 내용만 고칠 때로 확인", want(8, "나에게").includes("오지 않는다") && want(8, "바로 다른 사람").includes("PM에게") && want(8, "내용만 고침").includes("다시 가지"), data(8));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 800 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async (n) => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(n).click(); };
+    const seen = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+    await open(3);
+    await page.locator("[id^=row-]").first().click();
+    const done = page.getByRole("button", { name: "검수하고 다음 →" });
+    const top = await seen(done);
+    const note = page.getByRole("dialog").getByLabel("비고");
+    await note.focus();
+    const clear = await note.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector(".drawer-foot").getBoundingClientRect().top + 1);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    check("[좁은 창] TC를 열면 내리지 않아도 검수 버튼이 보이고, 마지막 칸을 가리지 않는다", top && clear);
+    // (할 일 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (할 일 점검 끝)
 }
 
