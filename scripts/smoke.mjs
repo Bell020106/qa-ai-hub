@@ -1009,6 +1009,7 @@ async function vacuum() {
   check("[청소기] 예약 시작을 이미 하는 중, 휴대폰 꺼짐, 예약을 바꿈으로 확인", want(3, "끝나지 않았는데").includes("처음부터") && want(3, "휴대폰을 꺼").includes("상관없이") && want(3, "9시로").includes("8시에는"), data(3));
   check("[청소기] 가득 찼을 때를 절반, 비움, 비우지 않음, 빠져 있음으로 확인", want(4, "절반쯤").includes("오지 않는다") && want(4, "비우지 않은").includes("되풀이되지") && want(4, "빼 둔 채").includes("빠져 있다"), data(4));
   check("[청소기] 바퀴가 걸렸을 때를 앱을 안 봄, 풀어 줌, 잠깐, 오래 둠으로 확인", want(5, "화면이 꺼진").includes("휴대폰 알림") && want(5, "1초쯤 걸렸다가").includes("계속한다") && want(5, "30분").includes("모터"), data(5));
+  check("[청소기] 방마다 다른 값을 하나만 바꿈, 정하지 않음, 이름을 바꿈으로 확인", want(6, "하나의 흡입력만").includes("그대로다") && want(6, "정하지 않은 방").includes("PM에게") && want(6, "이름을 바꿈").includes("남아 있다"), data(6));
   // (청소기 점검 끝)
 }
 

@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2434,6 +2434,20 @@ function stuckHelp(text: string): Situations | undefined {
     { label: "풀어 줌", value: `풀어 준 뒤 다시 시작`, applies: true, expected: "멈춘 자리부터 이어진다. 멈췄다는 표시가 사라진다" },
     { label: "잠깐", value: `${josa(what, "이", "가")} 1초쯤 ${did.replace(/임$|낌$|림$|킴$|힘$/, (x) => ({ 임: "였", 낌: "꼈", 림: "렸", 킴: "켰", 힘: "혔" })[x]!)}다가 스스로 빠짐`, applies: false, expected: "멈추지 않고 계속한다" },
     { label: "오래 둠", value: "멈춘 채로 30분", applies: true, expected: "모터가 계속 돌지 않고, 도와 달라는 표시가 남아 있다" },
+  ] };
+}
+
+/** "방마다 흡입력을 다르게 정할 수 있다" */
+function eachOwn(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)마다\s+([가-힣]+(?: [가-힣]+)?)[을를]\s*(?:다르게|따로)\s*(?:정할|설정할|고를|지정할)\s*수 있/);
+  if (!m || /"/.test(text) || extractBounds(text).length) return undefined;
+  const [, where, what] = m;
+  return { axis: "경계값", note: `${where}마다 다른 ${what}`, ask: `${josa(what, "을", "를")} 정하지 않은 ${josa(where, "은", "는")}`, points: [
+    { label: "둘을 다르게", value: `서로 다른 ${where} 둘의 ${josa(what, "을", "를")} 다르게 정함`, applies: true, expected: `각각 정한 ${josa(what, "으로", "로")} 된다` },
+    { label: "하나만 바꿈", value: `${where} 하나의 ${what}만 바꿈`, applies: true, expected: `다른 ${where}의 ${josa(what, "은", "는")} 그대로다` },
+    { label: "정하지 않음", value: `${josa(what, "을", "를")} 정하지 않은 ${where}`, applies: false, open: true, expected: `어떤 ${josa(what, "으로", "로")} 되는지 기록해 PM에게 확인한다` },
+    { label: "이름을 바꿈", value: `${where}의 이름을 바꿈`, applies: true, expected: `정해 둔 ${josa(what, "이", "가")} 남아 있다` },
+    { label: "다시 켬", value: "앱을 껐다가 다시 켬", applies: true, expected: `정해 둔 ${josa(what, "이", "가")} 그대로 보인다` },
   ] };
 }
 
