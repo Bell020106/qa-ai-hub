@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function dating() {
+  // ── 소개팅과 TC 검수 ──
+  const p = await create({ name: "소개팅 시험", domain: "custom", domainName: "소개팅", platforms: ["Android"], targetUrl: "", spec: "# 소개팅\n1. 하루에 추천 상대를 5명까지 보여 주고, 다음 날 낮 12시에 새로 채운다.\n2. 서로 좋아요를 누르면 대화방이 열린다.\n3. 마지막 접속이 1시간 이내면 접속 중으로 표시한다.\n4. 차단한 상대에게는 내 프로필이 보이지 않는다.\n5. 프로필 사진은 심사를 통과해야 공개된다.\n6. 누가 좋아요를 보냈는지는 유료 회원만 볼 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[소개팅] 하루 몫을 다 본 뒤와 새로 채우는 시각 앞뒤로 확인", want(1, "더 넘김").includes("언제 새로") && want(1, "11:59").includes("아직") && want(1, "다음 날 12:00").includes("새 5명이") && !asked(1).includes("벗어나면"), `${data(1)} | ${asked(1)}`);
+  // (소개팅 점검 끝)
+}
+
 async function parcel() {
   // ── 택배와 결함 정리 ──
   const p = await create({ name: "택배 시험", domain: "custom", domainName: "택배", platforms: ["Android"], targetUrl: "", spec: "# 택배\n1. 운송장 번호는 숫자 12자리다.\n2. 배송 상태는 접수, 이동 중, 배송 중, 배송 완료 순서로 바뀐다.\n3. 오후 2시 전에 접수하면 그날 출발한다.\n4. 가로, 세로, 높이의 합이 160cm를 넘으면 추가 요금 3,000원을 받는다.\n5. 제주와 도서 산간은 배송비 3,000원이 더 붙는다.\n6. 기사 전화번호는 배송 당일에만 보인다.\n7. 주소를 바꾸는 것은 출발 전까지만 할 수 있다.\n8. 일요일과 공휴일에는 배송하지 않는다." });
@@ -2398,7 +2410,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

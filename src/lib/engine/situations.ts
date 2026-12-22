@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1266,6 +1266,23 @@ function notOnDays(text: string): Situations | undefined {
     ...[...off].map((d) => ({ label: d, value: d === "공휴일" || d === "휴일" ? "평일인 공휴일(예: 5월 5일)" : d === "명절" ? "설날 당일" : d, applies: true, expected: `${act}. 언제 되는지 알 수 있다` })),
     { label: "하는 날", value: open, applies: false, expected: "평소처럼 된다" },
     ...(holiday ? [{ label: "대체공휴일", value: "공휴일이 일요일과 겹쳐 월요일에 쉬는 날", applies: true, open: true, expected: "공휴일로 치는지 기록해 PM에게 확인한다" }] : []),
+  ] };
+}
+
+/** "하루에 5명까지 보여 주고, 다음 날 낮 12시에 새로 채운다": 넘으면 막는 것이 아니라 그날은 더 없는 것이다 */
+function dailyFill(text: string): Situations | undefined {
+  const m = text.match(/(?:하루에?|매일)\s+(?:([가-힣]+(?: [가-힣]+)?)[을를은는]\s+)?(\d+)\s*(명|개|장|건|곡|편)(?:까지|씩)?\s*(?:만\s*)?(?:보여|추천|제공|채워)[^."]*?(?:(?:다음 ?날|매일)\s*)?(?:(낮|밤|오전|오후|새벽|아침)\s*)?(\d{1,2})시에?\s+(?:새로|다시)\s*(?:채운|채워|바뀐|바뀌|보여|나온|추천|준)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what = "항목", num, unit, part, hh] = m;
+  const h = (Number(hh) % 12) + ((part === "오후" || (part === "낮" && Number(hh) < 12) || (part === "밤" && Number(hh) >= 6 && Number(hh) < 12) || (part === "낮" && Number(hh) === 12)) ? 12 : 0) + (!part && Number(hh) >= 12 ? 12 : 0);
+  const clock = (x: number) => `${String(Math.floor(((x + 1440) % 1440) / 60)).padStart(2, "0")}:${String((x + 1440) % 60).padStart(2, "0")}`;
+  const at = h * 60;
+  return { axis: "경계값", note: `하루 ${num}${unit}, ${clock(at)}`, ask: `보여 줄 ${josa(what, "이", "가")} ${num}${unit}보다 적으면`, points: [
+    { label: "마지막 하나", value: `${num}번째까지 봄`, applies: true, expected: `${num}${josa(unit, "이", "가")} 모두 다르고 빠짐없이 나온다` },
+    { label: "다 본 뒤", value: `${num}${josa(unit, "을", "를")} 다 본 뒤 더 넘김`, applies: false, expected: "더 나오지 않고, 언제 새로 채워지는지 알 수 있다" },
+    { label: "채우기 직전", value: `다음 날 ${clock(at - 1)}`, applies: false, expected: "아직 새로 나오지 않는다" },
+    { label: "채우는 때", value: `다음 날 ${clock(at)}`, applies: true, expected: `새 ${num}${josa(unit, "이", "가")} 나온다. 어제 본 것이 다시 나오는지도 기록한다` },
+    { label: "남긴 채 넘김", value: `2${unit}만 보고 다음 날 ${clock(at)}`, applies: true, open: true, expected: `남은 것에 더해지는지, ${num}${josa(unit, "으로", "로")} 새로 바뀌는지 기록해 PM에게 확인한다` },
   ] };
 }
 
