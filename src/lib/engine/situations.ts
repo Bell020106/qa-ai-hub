@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1661,6 +1661,23 @@ function streak(text: string): Situations | undefined {
     { label: "하루에 두 번", value: `${n - 1}일째에 두 번 함`, applies: false, expected: "하루로 센다" },
     { label: "자정을 넘김", value: "23:50에 시작해 다음 날 00:10에 끝남", applies: true, open: true, expected: "어느 날로 세는지, 이틀로 세는지 기록해 PM에게 확인한다" },
     { label: "시간대가 바뀜", value: "외국에 나가 날짜가 하루 달라짐", applies: true, open: true, expected: "연속이 끊기는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "1km를 달릴 때마다 음성으로 알려 준다" */
+function everyDistance(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(km|m|걸음|층|쪽|페이지|장)[을를]?\s*(달릴|걸을|갈|이동할|움직일|오를|읽을|넘길|찍을)\s*때마다\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, num, unit, , rest] = m;
+  const n = Number(num);
+  const just = unit === "km" ? `${(n * 1000 - 1).toLocaleString("en-US")}m` : `${n - 1}${unit}`;
+  const act = rest.trim();
+  return { axis: "경계값", note: `${n}${unit}마다`, points: [
+    ...(unit !== "km" && n < 2 ? [] : [{ label: "바로 전", value: just, applies: false, expected: `아직 일어나지 않는다: ${act}` }]),
+    { label: "첫 번째", value: `${n}${unit}`, applies: true, expected: `한 번 일어난다: ${act}` },
+    { label: "두 번째", value: `${n * 2}${unit}`, applies: true, expected: `한 번 더 일어나 모두 두 번이다: ${act}` },
+    { label: "멈췄다가 이어서", value: `절반에서 멈췄다가 이어서 ${n}${unit}`, applies: true, expected: "멈춘 동안의 것은 더하지 않고, 앞의 절반은 버리지 않는다" },
+    { label: "한꺼번에 건너뜀", value: `신호가 끊겼다가 한꺼번에 ${n * 3}${josa(unit, "으로", "로")} 늘어남`.replace("km으로", "km로").replace("m으로", "m로"), applies: true, open: true, expected: "밀린 만큼 여러 번 일어나는지, 마지막 한 번만 일어나는지 기록해 PM에게 확인한다" },
   ] };
 }
 
