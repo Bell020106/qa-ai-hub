@@ -65,6 +65,8 @@ npm run setup     # Playwright Chromium 설치 (최초 1회)
 npm run dev       # 허브 서버(:3000) + 실행 워커 동시 실행
 ```
 
+`npm install` 때 나오는 보안 경고는 설치 파일을 만드는 도구(electron-builder)에서 나옵니다. 실행에 쓰는 패키지만 보려면 `npm audit --omit=dev`를 실행하세요.
+
 1. http://localhost:3000 → 샘플 카드 중 하나를 선택
 2. ① 분석 → PM 문의표와 정책 갭 확인, 답변 기록
 3. ② 설계 → 요구사항 인벤토리, 매트릭스, 수량 예산, **설계 게이트 100점**
