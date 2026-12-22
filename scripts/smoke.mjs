@@ -1496,6 +1496,7 @@ async function store() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[편의점] 기획서의 '한 번 더 확인한다'를 추상 표현으로 보고 막지 않는다", project.tcGate.score === 100, project.tcGate.checks.filter((c) => !c.passed).map((c) => c.detail).join() || "100점");
+  check("[편의점] '100개 넘게 발주하면 한 번 더 확인'을 100개, 101개, 취소로 확인한다", want("한 상품을", "100개 발주").startsWith("묻지 않고") && want("한 상품을", "101개 발주").includes("다시 묻는다") && want("한 상품을", "취소를 누름").includes("발주되지 않고") && !asked("한 상품을").includes("벗어나면"), `${data("한 상품을")} | ${asked("한 상품을")}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });
