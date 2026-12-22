@@ -1012,6 +1012,23 @@ async function runner() {
   check("[달리기] 7일 연속을 하루 빠진 때, 하루에 두 번, 자정을 넘긴 때로 확인", want(6, "6일 연속").startsWith("아직") && want(6, "하루 쉰 뒤").includes("연속이 아니므로") && want(6, "두 번 함").startsWith("하루로") && want(6, "23:50에").includes("이틀로"), data(6));
   check("[달리기] 1km마다를 999m, 2km, 멈췄다 이은 때로 확인", want(7, "999m").startsWith("아직") && want(7, "2km").includes("모두 두 번") && want(7, "이어서 1km").includes("버리지 않는다"), data(7));
   check("[달리기] 두 기기에 겹친 운동을 어긋난 때, 늦게 온 때, 지운 때로 확인", want(8, "시작과 끝이").includes("한 번만") && want(8, "30초").includes("PM에게") && want(8, "하루 뒤").includes("하나만") && want(8, "다시 연결").includes("되살아나지"), data(8));
+  const mine = [...of(1), ...of(2)].map((t) => t.id);
+  const begun = (await p.act("startManualRun", { tcIds: mine })).project.runs[0];
+  for (const id of mine) await p.act("recordManual", { runId: begun.id, tcId: id, ...(id === of(1)[1].id ? { status: "FAIL", message: "2초 눌러도 끝나지 않음" } : { status: "PASS" }) });
+  await p.act("finishManualRun", { runId: begun.id });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(2).click();
+    const line = (id) => page.locator("tr").filter({ has: page.getByLabel(`${id} 범위`) });
+    const [bad, good, idle] = await Promise.all(["REQ-001", "REQ-002", "REQ-003"].map((id) => line(id).innerText()));
+    check("[추적] 요구사항마다 TC 수와 결과, 결함이 보인다", bad.includes("5건 실패 있음") && bad.includes("결함 1건") && good.includes("3건 모두 통과") && idle.includes("미실행"), [bad, good, idle].map((x) => x.match(/\d건 [가-힣 ]+/)?.[0]).join(" / "));
+    // (달리기 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (달리기 점검 끝)
 }
 

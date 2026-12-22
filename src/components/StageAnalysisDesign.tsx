@@ -8,6 +8,7 @@ import DomainFields from "./DomainFields";
 import { ActionEditor, targetsOf } from "./StageTc";
 import { useDraft } from "./useDraft";
 import { diffLines } from "@/lib/diff";
+import { traceOf, traceText } from "@/lib/trace";
 import { answerGap } from "@/lib/answers";
 import { sameButNumbers } from "@/lib/carry";
 import { Badge, Empty, Gate, RunBtn, unsaved, WorkerWait, type StageProps } from "./ui";
@@ -345,6 +346,7 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
       </Empty>
     );
   const late = p.analysis.questions.filter((q) => q.answeredAt && q.answeredAt > d.createdAt);
+  const trace = new Map(traceOf(p).map((t) => [t.reqId, t]));
   const planned = d.matrix.reduce((s, m) => s + m.planned, 0);
   return (
     <div className="col">
@@ -361,7 +363,7 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
         <div className="panel-head"><h3>요구사항 인벤토리</h3><span className="muted small">{d.requirements.length}개 REQ · 범위와 리스크는 직접 바꿀 수 있고, 다시 설계해도 이어집니다</span></div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>REQ-ID</th><th>제목</th><th>범위</th><th>리스크</th><th>조건</th><th>기대 결과</th></tr></thead>
+            <thead><tr><th>REQ-ID</th><th>제목</th><th>범위</th><th>리스크</th>{p.tcs.length > 0 && <th>TC와 결과</th>}<th>조건</th><th>기대 결과</th></tr></thead>
             <tbody>
               {d.requirements.map((r) => (
                 <tr key={r.id} style={r.scope === "보류" || r.scope === "제외" ? { opacity: 0.6 } : undefined}>
@@ -369,6 +371,10 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
                   <td><b>{r.title}</b><div className="small muted">{r.description}</div></td>
                   <td><select style={{ width: 88 }} aria-label={`${r.id} 범위`} disabled={!!busy} value={r.scope} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { scope: e.target.value } }, `${r.id}의 범위를 바꿨습니다`)}>{["진행", "회귀", "보류", "제외"].map((x) => <option key={x}>{x}</option>)}</select></td>
                   <td><select style={{ width: 72 }} aria-label={`${r.id} 리스크`} disabled={!!busy} value={r.risk} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { risk: e.target.value } }, `${r.id}의 리스크를 바꿨습니다`)}>{["R1", "R2", "R3", "R4"].map((x) => <option key={x}>{x}</option>)}</select>{p.decisions?.[r.description.trim()] && <div className="small muted nowrap">QA가 정함</div>}</td>
+                  {p.tcs.length > 0 && (() => {
+                    const t = trace.get(r.id)!;
+                    return <td className="small nowrap">{t.tcs.length}건 <Badge k={t.fail ? "FAIL" : t.blocked ? "P1" : t.tcs.length && !t.waiting ? "PASS" : ""}>{traceText(t)}</Badge>{t.defects.length > 0 && <div className="muted">결함 {t.defects.length}건</div>}</td>;
+                  })()}
                   <td className="small">{r.conditions.join(" · ")}</td>
                   <td className="small">{r.expected}</td>
                 </tr>
