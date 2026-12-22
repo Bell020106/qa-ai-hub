@@ -1472,6 +1472,7 @@ async function escapeRoom() {
   check("[방탈출] 번호를 매긴 순서 목록은 제목으로 보지 않는다", steps.keyRequirements.some((k) => k.includes("8자 이상")) && !steps.keyRequirements.some((k) => k === "비밀번호 입력"), steps.keyRequirements.join(" / "));
   check("[방탈출] 들여쓴 '2명 이상 6명 이하'를 윗줄의 조건으로 읽는다", by("테마마다").some((x) => x.testData === "7명" && !x.expected.startsWith("허용된다")) && by("테마마다").some((x) => x.testData === "2명") && !reqs.some((r) => r.description.startsWith("2명 이상 6명")), `${reqs.find((r) => r.description.includes("테마마다"))?.description} → ${data("테마마다")}`);
   check("[방탈출] 자고 가는 곳이 아닌 요금표에 '2박'을 넣지 않는다", !project.tcs.some((x) => x.testData.includes("2박")) && want("2명: 평일", "금요일 밤").includes("PM에게"), data("2명: 평일"));
+  check("[방탈출] 표의 '4명 이상 1인당 19,000원'을 인원을 곱한 금액으로 확인한다", want("4명 이상:", "평일, 4명").includes("76,000원") && want("4명 이상:", "주말, 4명").includes("88,000원") && want("4명 이상:", "평일, 5명").includes("95,000원"), data("4명 이상:"));
   // (방탈출 점검 끝)
 }
 
