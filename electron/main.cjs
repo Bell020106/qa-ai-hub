@@ -41,8 +41,8 @@ async function start() {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
-    minWidth: 960,
-    minHeight: 640,
+    minWidth: 480,
+    minHeight: 480,
     title: "QA AI Hub",
     icon: path.join(APP_DIR, "build", "icon.png"),
     backgroundColor: "#f6f6fa",
