@@ -1466,6 +1466,7 @@ async function escapeRoom() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   const read = async (text) => (await (await create({ name: "방탈출 읽기", domain: "custom", domainName: "방탈출 카페", platforms: ["Android"], targetUrl: "", spec: text })).act("analyze")).project.analysis;
   check("[방탈출] '본 문서는 …', '목표: 비중을 줄인다'를 요구사항으로 만들지 않는다", !reqOf("본 문서는") && !reqOf("비중을") && !!reqOf("힌트는"), reqs.length);
+  check("[방탈출] '문서 상태: 검토 중'을 PM에게 묻지 않는다", !project.analysis.questions.some((q) => q.question.includes("문서 상태")), project.analysis.questions.filter((q) => !q.reqRef).map((q) => q.question.slice(0, 30)).join(" / "));
   // (방탈출 점검 끝)
 }
 
