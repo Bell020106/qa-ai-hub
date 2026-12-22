@@ -25,7 +25,8 @@ export interface Situations {
 }
 
 /** 받침에 맞는 조사 */
-export const josa = (word: string, withFinal: string, without: string) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return word + (c >= 0 && c % 28 ? withFinal : without); };
+/** ㄹ 받침 뒤에는 "으로"가 아니라 "로"가 온다 (거절로, 다른 날로) */
+export const josa = (word: string, withFinal: string, without: string) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return word + (c >= 0 && c % 28 && !(c % 28 === 8 && withFinal === "으로") ? withFinal : without); };
 
 const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
@@ -1061,7 +1062,7 @@ function replyOneOf(text: string): Situations | undefined {
   if (!m || /"/.test(text)) return undefined;
   const list = m[1].split(/\s*[,·/]\s*/);
   return { axis: "경계값", note: list.join("/"), ask: "답한 뒤에 약속의 시각이나 장소가 바뀌면", points: [
-    ...list.map((x) => ({ label: x, value: `${josa(x, "으로", "로").replace(/ㄹ으로$/, "로")} 답함`, applies: true, expected: `"${x}"${josa(x, "이라고", "라고").slice(x.length)} 저장되고, 물어본 사람에게도 그렇게 보인다` })),
+    ...list.map((x) => ({ label: x, value: `${josa(x, "으로", "로")} 답함`, applies: true, expected: `"${x}"${josa(x, "이라고", "라고").slice(x.length)} 저장되고, 물어본 사람에게도 그렇게 보인다` })),
     { label: "아직 답하지 않음", value: "답하지 않은 상태", applies: false, expected: `${list.join(", ")} 어느 것으로도 세지 않고 아직 답하지 않은 것으로 구분된다` },
     { label: "답을 바꿈", value: `${josa(list[0], "으로", "로")} 답했다가 ${josa(list[1], "으로", "로")} 바꿈`, applies: true, expected: "마지막 답 하나만 남고 양쪽 화면이 같다" },
   ] };
