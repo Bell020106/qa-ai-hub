@@ -1496,7 +1496,7 @@ async function store() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[편의점] 기획서의 '한 번 더 확인한다'를 추상 표현으로 보고 막지 않는다", project.tcGate.score === 100, project.tcGate.checks.filter((c) => !c.passed).map((c) => c.detail).join() || "100점");
-  check("[편의점] '100개 넘게 발주하면 한 번 더 확인'을 100개, 101개, 취소로 확인한다", want("한 상품을", "100개 발주").startsWith("묻지 않고") && want("한 상품을", "101개 발주").includes("다시 묻는다") && want("한 상품을", "취소를 누름").includes("발주되지 않고") && !asked("한 상품을").includes("벗어나면"), `${data("한 상품을")} | ${asked("한 상품을")}`);
+  check("[편의점] '100개 넘게 발주하면 한 번 더 확인'을 100개, 101개, 취소로 확인한다", want("한 상품을", "100개 발주").startsWith("묻지 않고") && want("한 상품을", "101개 발주").includes("다시 묻는다") && want("한 상품을", "취소를 누름").includes("발주되지 않는다") && !asked("한 상품을").includes("벗어나면"), `${data("한 상품을")} | ${asked("한 상품을")}`);
   check("[편의점] '상자 단위로만'을 낱개와 1.5상자로 확인한다", want("상자 단위로만", "상품 1상자").includes("12개로 센다") && want("상자 단위로만", "상품 5개").includes("입력되지 않는다") && want("상자 단위로만", "1.5상자").includes("입력되지 않는다"), `${data("상자 단위로만")} | ${asked("상자 단위로만")}`);
   check("[편의점] 추천 수량을 안 팔린 상품과 환불된 상품으로 확인한다", want("추천 수량", "환불된").includes("10개로 세는지") && asked("추천 수량").includes("어떻게 계산"), `${data("추천 수량")} | ${asked("추천 수량")}`);
   check("[편의점] 바코드를 판 직후와 빠르게 두 번 찍어 확인한다", want("바코드를 찍으면", "판 직후").includes("하나 줄어") && want("바코드를 찍으면", "두 번 찍음").includes("한 번만") && asked("바코드를 찍으면").includes("읽히지 않으면"), `${data("바코드를 찍으면")} | ${asked("바코드를 찍으면")}`);
@@ -1507,6 +1507,7 @@ async function store() {
   check("[편의점] 폐기 이유를 비운 때와 저장한 뒤 지운 때로 확인한다", want("폐기한", "비워 둠").includes("저장되지 않는다") && want("폐기한", "지움").includes("지운 채로") && asked("폐기한").includes("고를 수 있는 것"), `${data("폐기한")} | ${asked("폐기한")}`);
   check("[편의점] 재고를 0에서 뺄 때와 두 기기에서 동시에 뺄 때로 확인한다", want("0보다 작아질", "0일 때").includes("0 그대로") && want("0보다 작아질", "동시에").includes("한 번만") && want("0보다 작아질", "-1을").includes("저장되지 않는다"), `${data("0보다 작아질")} | ${asked("0보다 작아질")}`);
   check("[편의점] 고친 기록을 두 사람이 잇달아 고친 때로 확인한다", want("누가 언제", "두 사람이").includes("순서대로") && want("누가 언제", "10에서 7로").includes("시각이 남는다") && asked("누가 언제").includes("고치기 전 값"), `${data("누가 언제")} | ${asked("누가 언제")}`);
+  check("[편의점] 만든 문장에 '상품으가'처럼 깨진 조사가 없다", !project.tcs.some((x) => /으[가를이은는] /.test(x.expected + x.testData)) && want("등록되지 않은", "동시에").startsWith("상품이 하나만") && asked("등록되지 않은").includes("새 상품을 등록할"), `${want("등록되지 않은", "동시에")} | ${asked("등록되지 않은").slice(0, 40)}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });

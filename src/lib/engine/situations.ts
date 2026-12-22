@@ -4191,7 +4191,7 @@ function askTwice(text: string): Situations | undefined {
   return { axis: "경계값", note: `${first}${unit}부터 한 번 더 물음`, ask: `여러 번 나누어 합계가 ${num}${josa(unit, "을", "를")} 넘으면`, points: [
     { label: `${first - 1}${unit}`, value: `${first - 1}${unit} ${act}`, applies: false, expected: `묻지 않고 ${act}된다` },
     { label: `${first}${unit}`, value: `${first}${unit} ${act}`, applies: true, expected: `${act}되기 전에 다시 묻는다` },
-    { label: "그만둠", value: `${first}${unit} ${act}에서 물었을 때 취소를 누름`, applies: true, expected: `${act}되지 않고, 적어 둔 수량이 남는다` },
+    { label: "그만둠", value: `${first}${unit} ${act}에서 물었을 때 취소를 누름`, applies: true, expected: `${act}되지 않는다` },
     { label: "나누어 함", value: `${n}${unit} ${act}한 뒤 같은 것을 1${unit} 더 ${act}`, applies: true, open: true, expected: "다시 묻는지 기록해 PM에게 확인한다" },
   ] };
 }
@@ -4251,7 +4251,7 @@ function diffRed(text: string): Situations | undefined {
 
 /** "등록되지 않은 바코드는 새 상품으로 등록할 수 있다" */
 function newCode(text: string): Situations | undefined {
-  const m = text.match(/^등록되지 않은 ([가-힣A-Za-z ]+?)[은는] 새 ([가-힣]+)(?:으로|로) 등록할 수 있다/);
+  const m = text.match(/^등록되지 않은 ([가-힣A-Za-z ]+?)[은는] 새 ([가-힣]+?)(?:으로|로) 등록할 수 있다/);
   if (!m) return undefined;
   const [, code, what] = m;
   return { axis: "정상", note: `등록되지 않은 ${code} 등록`, ask: `새 ${josa(what, "을", "를")} 등록할 수 있는 사람이 누구인지에 따라`, points: [
