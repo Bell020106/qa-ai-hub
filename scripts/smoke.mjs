@@ -1015,6 +1015,25 @@ async function remit() {
   const doubled = seen.filter((t) => t.testData.includes("두 번")).map((t) => t.reqId).join();
   check("[송금] 내역을 보기만 하는 문장에는 중복 요청 TC를 만들지 않는다", doubled === "REQ-002", doubled);
   check("[송금] 맨 위 고정을 둘 고정, 풀었을 때, 새것이 생긴 때로 확인", want(6, "더 고정함").includes("둘 다") && want(6, "고정을 풂").includes("원래 순서") && want(6, "새로 생김").includes("새것보다 위"), data(6));
+  await p.act("reviseSpec", { spec: spec.replace("200만 원", "300만 원"), policy: "" });
+  await p.act("reviseSpec", { spec: spec.replace("200만 원", "300만 원").replace("3개월", "6개월"), policy: "" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    page.on("dialog", (d) => d.accept());
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(0).click(); };
+    await open();
+    const box = page.locator("details").filter({ hasText: "이전 내용과 비교" });
+    await box.locator("summary").click();
+    const one = await box.innerText();
+    await box.getByLabel("견줄 이전 내용").selectOption("1");
+    const two = await box.innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    check("[이력] 두 번 전 기획서와도 견준다", !one.includes("− 1. 하루에 최대 200만") && one.includes("− 5.") && two.includes("− 1. 하루에 최대 200만") && two.includes("− 5."), `${one.split("−").length - 1}줄 → ${two.split("−").length - 1}줄`);
+    // (송금 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (송금 점검 끝)
 }
 

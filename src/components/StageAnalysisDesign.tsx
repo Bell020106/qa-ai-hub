@@ -20,12 +20,16 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
   const [fileErr, setFileErr] = useState("");
   const dirty = !!draft && (draft.spec.trim() !== p.spec.trim() || draft.policy.trim() !== p.policy.trim());
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
-  const last = p.specHistory?.[0];
+  // 몇 번 전 내용과 견줄지 고른다. 0이 바로 전이다
+  const [back, setBack] = useState(0);
+  const history = p.specHistory ?? [];
+  const last = history[back] ?? history[0];
   const pre = { whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" } as const;
   const save = async () => {
     if (!draft || !(await act({ type: "reviseSpec", ...draft }, "기획서를 바꾸고 다시 분석했습니다"))) return;
     unsaved.current = false;
     setDraft(null);
+    setBack(0);
     go(1);
   };
   return (
@@ -53,7 +57,15 @@ function SpecPanel({ view, act, busy, go }: StageProps) {
       </div>
       {last && !draft && (
         <details className="panel">
-          <summary><b>바로 전 내용과 비교</b> <span className="muted small">{new Date(last.replacedAt).toLocaleString("ko-KR")}에 바뀜</span></summary>
+          <summary><b>이전 내용과 비교</b> <span className="muted small">지금까지 {history.length}번 고침 · 마지막 {new Date(history[0].replacedAt).toLocaleString("ko-KR")}</span></summary>
+          {history.length > 1 && (
+            <label className="row small" style={{ marginTop: 10 }}>견줄 내용
+              <select aria-label="견줄 이전 내용" style={{ width: 320 }} value={history.indexOf(last)} onChange={(e) => setBack(Number(e.target.value))}>
+                {history.map((h, i) => <option key={h.replacedAt + i} value={i}>{i ? `${i + 1}번 전` : "바로 전"} ({new Date(h.replacedAt).toLocaleString("ko-KR")}까지 쓴 내용)</option>)}
+              </select>
+            </label>
+          )}
+          {last.spec === p.spec && last.policy === p.policy && <p className="muted small">지금 내용과 같습니다.</p>}
           {([["기획서", last.spec, p.spec], ["정책", last.policy, p.policy]] as const).filter(([, a, b]) => a !== b).map(([t, a, b]) => (
             <pre key={t} style={{ ...pre, marginTop: 10 }}>{diffLines(a, b).map((l, i) => (
               <div key={i} style={l.kind === "same" ? undefined : { background: l.kind === "add" ? "var(--pass-soft)" : "var(--fail-soft)" }}>{l.kind === "add" ? "+ " : l.kind === "del" ? "− " : "  "}{l.text}</div>
