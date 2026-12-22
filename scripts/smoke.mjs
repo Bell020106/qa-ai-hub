@@ -1011,6 +1011,7 @@ async function locker() {
   check("[사물함] 모두 찼을 때를 하나 남음, 두 사람이 동시에, 고장 난 칸으로 확인", want(5, "하나 남음").startsWith("고를 수 있다") && want(5, "동시에").includes("한 사람만") && want(5, "고장").includes("고를 수 없다"), data(5));
   check("[사물함] 영수증 문자를 잘못된 번호, 서비스 장애, 개인정보로 확인", want(6, "직후").includes("금액과 날짜") && want(6, "없는 번호").includes("다시 받을") && want(6, "옆 사람").includes("카드 번호"), data(6));
   check("[사물함] 잊은 비밀번호 찾기를 다른 사람, 지난 인증 번호, 옛 비밀번호로 확인", want(7, "등록하지 않은").includes("알려 주지") && want(7, "먼저 온 것").includes("새로 온") && want(7, "옛 비밀번호").includes("통하지"), data(7));
+  check("[사물함] '정전이 되어도'를 읽고 다시 돌아올 때까지 확인", of(8).length > 1 && of(8).some((t) => t.testData.includes("정전")), data(8));
   // (사물함 점검 끝)
 }
 

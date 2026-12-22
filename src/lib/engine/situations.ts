@@ -2427,7 +2427,7 @@ function killed(text: string, platform?: string): Situations | undefined {
 
 /** "와이파이가 끊겨도 비밀번호로 문을 열 수 있다": 그 상황에서 실제로 해 보고, 되돌아온 뒤도 본다 */
 function despite(text: string): Situations | undefined {
-  const m = text.match(/^([^".,]{1,30}?[이가] (?:끊겨|끊어져|꺼져|없어|방전되어|방전돼|정전되어|종료되어|죽어))도\s([^".]*(?:수 있|된다|유지|동작|작동|계속)[^".]*)/);
+  const m = text.match(/^([^".,]{1,30}?[이가] (?:끊겨|끊어져|꺼져|없어|방전되어|방전돼|정전되어|종료되어|죽어|되어|돼))도\s([^".]*(?:수 있|된다|유지|동작|작동|계속)[^".]*)/);
   if (!m || /(저장|전송|동기화|이어)/.test(m[2])) return undefined;
   const state = m[1].replace(/겨$/, "긴").replace(/져$/, "진").replace(/어$/, "은").replace(/(되은|돼)$/, "된").replace(/없은$/, "없는").replace(/죽은$/, "죽은");
   return { axis: "정상", note: `${state} 상태와 되돌아온 뒤`, points: [
