@@ -637,9 +637,9 @@ function vanishAfter(text: string): Situations | undefined {
   ] };
 }
 
-/** "신고가 5건 쌓이면 글을 자동으로 숨긴다" */
+/** "신고가 5건 쌓이면 글을 자동으로 숨긴다": 여러 사람이 하는 것만. "노쇼가 3번 쌓이면"은 한 사람의 횟수다 */
 function pileUp(text: string): Situations | undefined {
-  const m = text.match(/([가-힣]+)[이가]\s*(\d+)\s*(건|번|회|개|명)(?:\s*이상)?\s*(?:이 |가 )?(쌓이|누적되|모이)면\s+([^."]+)/);
+  const m = text.match(/(신고|추천|비추천|반대|요청|투표|동의|좋아요)[이가]\s*(\d+)\s*(건|번|회|개|명)(?:\s*이상)?\s*(?:이 |가 )?(쌓이|누적되|모이)면\s+([^."]+)/);
   if (!m || Number(m[2]) < 2) return undefined;
   const [, what, num, unit, , act] = m;
   const n = Number(num);
