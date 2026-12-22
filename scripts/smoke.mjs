@@ -1011,6 +1011,7 @@ async function reading() {
   check("[읽기] '초과하는 결제는 승인한다'에서 작은 금액을 막지 않는다", data(2) === "9,999원x 10,000원x 10,001원o" && of(2)[0].expected.includes("해당하지 않아") && !project.analysis.questions.some((q) => q.reqRef === "REQ-002"), data(2));
   check("[읽기] '초과하는 파일은 올릴 수 없다'에서 큰 파일이 막힌다", data(3) === "9MBx 10MBx 11MBo" && of(3)[2].expected.includes("올릴 수 없다") && !of(3)[2].expected.startsWith("허용"), data(3));
   check("[읽기] '만 7세부터 만 18세까지'의 아래쪽도 확인한다", data(4) === "6세x 7세o 8세o 17세o 18세o 19세x", data(4));
+  check("[읽기] '5천원보다 적으면'과 '10MB보다 작아야'의 숫자를 읽는다", data(5) === "4,999원o 5,000원x 5,001원x" && data(6) === "9MBo 10MBx 11MBx", data(5));
   // (읽기 점검 끝)
 }
 
