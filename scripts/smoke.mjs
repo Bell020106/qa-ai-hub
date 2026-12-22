@@ -1003,6 +1003,7 @@ async function photos() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[SNS] 24시간 뒤에 사라지는 글을 직전과 정각, 공유 주소로 확인", want(1, "되기 1분 전").includes("아직 보인다") && want(1, "꼭 24시간이").includes("보이지 않는다") && want(1, "공유 주소").includes("보이지 않는다"), data(1));
+  check("[SNS] 신고 5건을 4건과 5건, 한 사람이 여러 번으로 확인", want(2, "사람의 신고 4건").includes("아직") && want(2, "다른 사람의 신고 5건").includes("숨긴다") && asked(2).includes("한 사람이"), `${data(2)} | ${asked(2)}`);
   // (SNS 점검 끝)
 }
 

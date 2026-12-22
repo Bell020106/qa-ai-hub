@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? pileUp(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -634,6 +634,19 @@ function vanishAfter(text: string): Situations | undefined {
     { label: "사라질 때", value: `꼭 ${josa(span, "이", "가")} 된 때`, applies: true, expected: `목록과 상세 화면 어디에도 ${josa(what, "이", "가")} 보이지 않는다` },
     { label: "보고 있던 화면", value: `${josa(what, "을", "를")} 열어 둔 채 ${josa(span, "이", "가")} 지남`, applies: true, expected: "오류 화면 없이 사라졌다고 알 수 있다" },
     { label: "주소로 열기", value: `사라진 ${what}의 공유 주소로 접속`, applies: true, expected: "내용이 보이지 않는다" },
+  ] };
+}
+
+/** "신고가 5건 쌓이면 글을 자동으로 숨긴다" */
+function pileUp(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[이가]\s*(\d+)\s*(건|번|회|개|명)(?:\s*이상)?\s*(?:이 |가 )?(쌓이|누적되|모이)면\s+([^."]+)/);
+  if (!m || Number(m[2]) < 2) return undefined;
+  const [, what, num, unit, , act] = m;
+  const n = Number(num);
+  return { axis: "경계값", note: `${what} ${n}${unit}`, ask: `한 사람이 여러 번 해서 ${josa(what, "이", "가")} ${n}${unit} 쌓이면`, points: [
+    { label: "하나 모자람", value: `서로 다른 사람의 ${what} ${n - 1}${unit}`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act.trim()}` },
+    { label: "꼭 채움", value: `서로 다른 사람의 ${what} ${n}${unit}`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
+    { label: "한 사람이 여러 번", value: `한 사람의 ${what} ${n}${unit}`, applies: false, open: true, expected: "한 번으로 세는지, 모두 세는지 기록해 PM에게 확인한다" },
   ] };
 }
 
