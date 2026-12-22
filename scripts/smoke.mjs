@@ -999,6 +999,28 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function swim() {
+  // ── 수영장 강습 ──
+  const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[수영] 받은 달의 말일까지를 말일 밤, 다음 달 첫날, 2월로 확인한다", want(1, "1월 31일 23:59").includes("쓸 수 있다") && want(1, "2월 1일 00:00").includes("쓸 수 없고") && want(1, "2월 10일").includes("윤년") && want(1, "23:50").includes("PM에게"), data(1));
+  // (수영 점검 끝)
+  const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /③/ }).first().click();
+    const row = page.getByRole("group", { name: "고른 TC" });
+    // (수영 화면 끝)
+  } finally {
+    await browser.close();
+  }
+}
+
 async function reading() {
   // ── 어린이 용돈 카드: 조건 문장을 거꾸로 읽지 않는지 ──
   const p = await create({ name: "용돈 시험", domain: "custom", domainName: "용돈 카드", platforms: ["Android"], targetUrl: "", spec: "# 용돈\n1. 밤 10시부터 다음 날 오전 7시까지는 결제할 수 없다.\n2. 한 번에 1만원을 초과하는 결제는 부모가 승인한다.\n3. 10MB를 초과하는 파일은 올릴 수 없다.\n4. 만 7세부터 만 18세까지 만들 수 있다.\n5. 잔액이 5천원보다 적으면 부모에게 알린다.\n6. 파일은 10MB보다 작아야 한다.\n7. 점수가 60점이 안 되면 다시 본다.\n8. 한 달에 두 번까지만 환불할 수 있다.\n9. 하루 사용 한도는 3만원이다.\n10. 영하 10도 아래로 내려가면 경고한다.\n11. 저금 목표를 100% 채우면 배지를 준다.\n12. 1분 넘게 응답이 없으면 연결을 끊는다." });
@@ -3280,7 +3302,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
