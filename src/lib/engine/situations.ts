@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1612,6 +1612,24 @@ function plainOver(text: string): Situations | undefined {
     { label: "꼭 같음", value: `${what} ${n}`, applies: at, expected: at ? yes : no },
     { label: "바로 위", value: `${what} ${n + 1}`, applies: up, expected: up ? yes : no },
     { label: "오르내림", value: `${josa(what, "이", "가")} ${n - 1}과 ${n + 1} 사이를 1분에 10번 오르내림`.replace(/(\d+)과/, (_, d) => `${d}${/[136780]$/.test(d) ? "과" : "와"}`), applies: true, open: true, expected: "그때마다 일어나는지, 한동안 한 번만 일어나는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "배터리가 5% 남으면 기록을 저장하고 끝낸다": 정확히 5%를 지나지 않고 건너뛸 수 있다 */
+function batteryLeft(text: string): Situations | undefined {
+  const m = text.match(/(배터리|저장 ?공간|용량|잔량)[이가]\s+(\d+)\s*%\s*(?:가\s*)?(?:만\s*)?(?:남으면|이하면|이하이면|아래면|아래로 떨어지면|밑으로 떨어지면|미만이면)\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, num, rest] = m;
+  const n = Number(num);
+  const under = /(미만|아래|밑)/.test(m[0]);
+  const act = rest.trim();
+  const from = under ? n : n + 1;
+  return { axis: "경계값", note: `${what} ${n}%`, points: [
+    { label: "아직", value: `${what} ${from}%`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: "다다름", value: `${what} ${from - 1}%`, applies: true, expected: `다음이 한 번 일어난다: ${act}` },
+    { label: "건너뜀", value: `${josa(what, "이", "가")} ${from + 1}%에서 ${Math.max(1, from - 3)}%로 한 번에 떨어짐`, applies: true, expected: `${n}%를 지나지 않아도 다음이 일어난다: ${act}` },
+    { label: "이미 낮을 때 시작", value: `${josa(what, "이", "가")} ${Math.max(1, from - 2)}%일 때 시작`, applies: true, open: true, expected: "시작을 막는지, 시작하자마자 끝나는지 기록해 PM에게 확인한다" },
+    ...(what === "배터리" ? [{ label: "충전 중", value: `충전기를 꽂은 채 ${from - 1}%`, applies: true, open: true, expected: "충전 중에도 똑같이 일어나는지 기록해 PM에게 확인한다" }] : []),
   ] };
 }
 
