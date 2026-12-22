@@ -420,7 +420,7 @@ async function files() {
     }
     check("[문의] 답을 채운 파일을 한 번에 반영", after.find((x) => x.id === q.id).answer === "3회까지, 이후 잠금" && after.filter((x) => x.answer).length === 1);
     const tcCsv = await (await fetch(`${HUB}/api/projects/${fromTable.id}/export?type=tc-csv`)).text();
-    check("[내보내기] TC 파일에 최근 결과 열", tcCsv.split("\r\n")[0].endsWith("최근 결과,실행 메모") && tcCsv.includes("미실행"));
+    check("[내보내기] TC 파일에 최근 결과 열", tcCsv.split("\r\n")[0].endsWith("최근 결과,실행 메모,생성 차수") && tcCsv.includes("미실행"));
     await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
     // ── 파워포인트: 순서·숨김·취소선·합친 칸·화면에 적힌 글 ──
     const A = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
