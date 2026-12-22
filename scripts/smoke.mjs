@@ -1653,6 +1653,7 @@ async function plants() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[식물] 사진으로 추천을 흐린 사진과 엉뚱한 사진으로 확인한다", want("세 가지 추천", "알아볼 수 있는").includes("3가지") && want("세 가지 추천", "고르지 않고").includes("저절로") && asked("세 가지 추천").includes("맞는 것이 없으면"), `${data("세 가지 추천")} | ${asked("세 가지 추천")}`);
   // (식물 점검 끝)
   const browser = await chromium.launch();
   try {
