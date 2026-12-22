@@ -129,7 +129,11 @@ td.nowrap { white-space: nowrap; }
   .table-wrap.fit table { min-width: 0; }
   .topbar-in { padding: 10px 16px; flex-wrap: wrap; gap: 4px 12px; }
   .brand { white-space: nowrap; }
-  .stepper { grid-template-columns: repeat(2, 1fr); }
+  /* 좁은 창에서 단계 카드가 본문을 밀어내지 않게 이름만 남긴다 */
+  .stepper { gap: 6px; margin: 12px 0; }
+  .step { padding: 6px 8px; }
+  .step .t { font-size: 13px; }
+  .step .s { display: none; }
   .grid4, .stats, .thirds { gap: 8px !important; }
   .grid4, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .thirds { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
