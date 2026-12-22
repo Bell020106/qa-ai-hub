@@ -1,22 +1,24 @@
 // ─────────────────────────────────────────────────────────────
 // 기획서 파일 읽기 (브라우저에서만 동작, 파일은 서버로 올리지 않고 글자만 꺼낸다)
-// .docx → 제목·목록·표를 마크다운으로, .xlsx·.csv → 표로, .pptx → 슬라이드마다 제목·설명·표로, .txt/.md → UTF-8 또는 한글 윈도우(CP949)
+// .docx·.hwpx → 제목·목록·표를 마크다운으로, .xlsx·.csv → 표로, .pptx → 슬라이드마다 제목·설명·표로, .txt/.md → UTF-8 또는 한글 윈도우(CP949)
 // ─────────────────────────────────────────────────────────────
 
-export const SPEC_FILES = ".docx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv";
+export const SPEC_FILES = ".docx,.hwpx,.pptx,.xlsx,.txt,.md,.markdown,.csv,.tsv";
 const MAX = 20 * 1024 * 1024;
 
 export async function readSpecFile(file: File): Promise<string> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (file.size > MAX) throw new Error("20MB보다 큰 파일은 읽을 수 없습니다.");
-  if (["hwp", "hwpx", "pdf", "doc", "ppt", "xls"].includes(ext))
+  if (ext === "hwp") throw new Error(".hwp 파일은 바로 읽을 수 없습니다. 한글에서 [다른 이름으로 저장하기]를 눌러 파일 형식을 한글 표준 문서(.hwpx)로 저장해서 불러오거나 내용을 복사해 붙여 넣어 주세요.");
+  if (["pdf", "doc", "ppt", "xls"].includes(ext))
     throw new Error(`.${ext} 파일은 바로 읽을 수 없습니다. ${ext === "xls" ? "엑셀(.xlsx)" : ext === "ppt" ? "파워포인트(.pptx)" : "워드(.docx)"}로 저장해서 불러오거나 내용을 복사해 붙여 넣어 주세요.`);
   const buf = await file.arrayBuffer();
   const text = ext === "docx" ? await readDocx(buf)
+    : ext === "hwpx" ? await readHwpx(buf)
     : ext === "pptx" ? await readPptx(buf)
     : ext === "xlsx" ? (await readXlsx(buf)).map((s, _, all) => (all.length > 1 ? `## ${s.name}\n` : "") + rowsToText(s.rows)).join("\n\n")
     : ext === "csv" || ext === "tsv" ? rowsToText(parseCsv(decode(buf))) : decode(buf);
-  if (/\u0000/.test(text)) throw new Error("글자로 된 파일이 아닙니다. .docx, .pptx, .xlsx, .txt, .md 파일을 골라 주세요.");
+  if (/\u0000/.test(text)) throw new Error("글자로 된 파일이 아닙니다. .docx, .hwpx, .pptx, .xlsx, .txt, .md 파일을 골라 주세요.");
   if (!text.trim()) throw new Error("파일에서 글자를 찾지 못했습니다. 그림으로 된 문서라면 내용을 직접 입력해 주세요.");
   return text.trim();
 }
@@ -181,6 +183,90 @@ async function readDocx(buf: ArrayBuffer) {
     } else if (["sdt", "sdtContent", "ins", "customXml"].includes(e.localName)) [...e.children].forEach(block);
   };
   [...body.children].forEach(block);
+  return lines.join("\n");
+}
+
+// ── .hwpx (한글 표준 문서 OWPML: ZIP 안의 Contents/section*.xml) ──
+
+/** 한글은 취소선이 없을 때도 shape="3D"로 저장하는 일이 많아, 실제 선 모양만 취소선으로 본다 */
+const STRUCK = /^(SOLID|DOT|DASH|DASH_DOT|DASH_DOT_DOT|LONG_DASH|CIRCLE|DOUBLE_SLIM|SLIM_THICK|THICK_SLIM|SLIM_THICK_SLIM|WAVE|DOUBLEWAVE)$/;
+
+async function readHwpx(buf: ArrayBuffer) {
+  const files = await unzip(buf, /^Contents\/(header|section\d+)\.xml$|^META-INF\/manifest\.xml$/);
+  if (/encryption-data/.test(files["META-INF/manifest.xml"] ?? "")) throw new Error("암호가 걸린 한글 문서입니다. 한글에서 암호를 풀고 저장해서 불러와 주세요.");
+  const sections = Object.keys(files).filter((n) => /section/.test(n)).sort((a, b) => Number(a.replace(/\D/g, "")) - Number(b.replace(/\D/g, "")));
+  if (!sections.length) throw new Error("한글(.hwpx) 문서가 아닙니다.");
+  const all = (e: Element | Document | null, tag: string) => (e ? [...e.getElementsByTagName("*")].filter((x) => x.localName === tag) : []);
+  const head = xml(files["Contents/header.xml"]);
+  const struck = new Set(all(head, "charPr").filter((c) => STRUCK.test(kids(c, "strikeout")[0]?.getAttribute("shape") ?? "")).map((c) => c.getAttribute("id")));
+  const shapes = Object.fromEntries(all(head, "paraPr").map((x) => {
+    const h = all(x, "heading")[0];
+    return [x.getAttribute("id"), { type: h?.getAttribute("type") ?? "NONE", level: Number(h?.getAttribute("level") ?? 0) }];
+  }));
+
+  const lines: string[] = [];
+  let deleted = false; // 변경 추적으로 지운 구간은 문단을 넘어 이어질 수 있다
+  const textOf = (t: Element) => {
+    let out = "";
+    for (const n of t.childNodes) {
+      const tag = (n as Element).localName;
+      if (tag === "deleteBegin") deleted = true;
+      else if (tag === "deleteEnd") deleted = false;
+      else if (deleted) continue;
+      else if (n.nodeType === 3) out += n.textContent ?? "";
+      else if (tag === "lineBreak") out += "\n";
+      else if (tag === "tab" || tag === "nbSpace" || tag === "fwSpace") out += " ";
+      else if (tag === "hypen") out += "-";
+    }
+    return out;
+  };
+  /** 문단 하나. 글자 사이에 놓인 표와 글상자는 그 문단 다음에 적는다 */
+  const para = (p: Element, into: string[]) => {
+    let text = "";
+    const after: string[] = [];
+    for (const run of kids(p, "run")) {
+      const cut = struck.has(run.getAttribute("charPrIDRef"));
+      for (const c of run.children) {
+        if (c.localName === "t") { const s = textOf(c); if (!cut) text += s; }
+        else if (c.localName === "tbl") table(c, after);
+        // 머리말·꼬리말·각주·숨은 설명은 ctrl 안에 있어 읽지 않는다
+        else if (c.localName !== "ctrl") all(c, "drawText").forEach((d) => kids(d, "subList").forEach((s) => kids(s, "p").forEach((x) => para(x, after))));
+      }
+    }
+    text = text.replace(/[\u00a0\u3000]/g, " ").trim();
+    if (text) {
+      const { type, level } = shapes[p.getAttribute("paraPrIDRef") ?? ""] ?? { type: "NONE", level: 0 };
+      const rows = text.split("\n").map((x) => x.trim()).filter(Boolean);
+      // 개요 번호는 제목에도 문장에도 쓴다. 짧고 문장이 아니면 제목이다
+      if (type === "OUTLINE" && rows.length === 1 && text.length <= 40 && !RULE_END.test(text)) into.push(`${"#".repeat(Math.min(level + 2, 6))} ${text}`);
+      else into.push(...rows.map((t, i) => (type === "NONE" ? "" : "  ".repeat(type === "OUTLINE" ? 0 : level) + (i ? "  " : "- ")) + t));
+    }
+    into.push(...after);
+  };
+  /** 합친 칸은 왼쪽 위 칸만 적혀 있다. 가로로 합친 자리는 비우고, 세로로 합친 자리는 위의 값을 잇는다 */
+  const table = (t: Element, into: string[]) => {
+    const cells = kids(t, "tr").flatMap((r) => kids(r, "tc"));
+    const paras = (c: Element) => kids(c, "subList").flatMap((s) => kids(s, "p"));
+    // 한 칸짜리 표는 제목 상자나 글상자로 쓴 것이다
+    if (cells.length < 2) return void cells.forEach((c) => paras(c).forEach((p) => para(p, into)));
+    const grid: string[][] = [];
+    for (const c of cells) {
+      const n = (tag: string, name: string, or: number) => Number(kids(c, tag)[0]?.getAttribute(name) ?? or);
+      const [row, col] = [n("cellAddr", "rowAddr", 0), n("cellAddr", "colAddr", 0)];
+      const inside: string[] = [];
+      paras(c).forEach((p) => para(p, inside));
+      const text = inside.map((x) => x.replace(/^\s*(?:#+|-)\s+/, "")).join(" ").replace(/\|/g, "/");
+      for (let i = 0; i < n("cellSpan", "rowSpan", 1); i++) (grid[row + i] ??= [])[col] = text;
+    }
+    const width = Math.max(...grid.map((r) => r?.length ?? 0), Number(t.getAttribute("colCnt") ?? 0));
+    const rows = Array.from(grid, (r) => Array.from({ length: width }, (_, i) => r?.[i] ?? "")).filter((r) => r.some(Boolean));
+    rows.forEach((r, i) => {
+      into.push(`| ${r.join(" | ")} |`);
+      if (!i) into.push(`|${r.map(() => "---|").join("")}`);
+    });
+    into.push("");
+  };
+  for (const n of sections) for (const p of kids(xml(files[n])!.documentElement, "p")) para(p, lines);
   return lines.join("\n");
 }
 

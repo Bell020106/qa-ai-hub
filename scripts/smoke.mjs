@@ -446,7 +446,7 @@ async function files() {
     await load("옛날.ppt", Buffer.from("x"));
     check("[파워포인트] 옛 형식은 저장할 형식을 알려 준다", (await page.locator(".callout.err").allInnerTexts()).join().includes("파워포인트(.pptx)로 저장"));
     await load("기획.hwp", Buffer.from("x"));
-    check("[파일] 읽을 수 없는 형식은 방법을 안내", (await page.locator(".callout.err").allInnerTexts()).join() .includes(".docx)로 저장"));
+    check("[파일] 읽을 수 없는 형식은 방법을 안내", (await page.locator(".callout.err").allInnerTexts()).join() .includes("(.hwpx)로 저장"));
   } finally {
     await browser.close();
   }
@@ -997,6 +997,56 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   } finally {
     server.close();
   }
+}
+
+async function camping() {
+  // ── 캠핑장 예약: 한글 문서로 등록하고, 손으로 쳐 넣은 기호를 읽는다 ──
+  const X = 'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head"';
+  const run = (inner, char = 0) => `<hp:run charPrIDRef="${char}">${inner}</hp:run>`;
+  const t = (s, char) => run(`<hp:t>${s}</hp:t>`, char);
+  const para = (inner, shape = 0) => `<hp:p id="0" paraPrIDRef="${shape}" styleIDRef="0">${inner}<hp:linesegarray><hp:lineseg textpos="0"/></hp:linesegarray></hp:p>`;
+  const cell = (row, col, s, [rows, cols] = [1, 1]) => `<hp:tc name=""><hp:subList>${para(t(s))}</hp:subList><hp:cellAddr colAddr="${col}" rowAddr="${row}"/><hp:cellSpan colSpan="${cols}" rowSpan="${rows}"/><hp:cellSz width="1" height="1"/></hp:tc>`;
+  const table = (cols, ...rows) => run(`<hp:tbl rowCnt="${rows.length}" colCnt="${cols}">${rows.map((r) => `<hp:tr>${r.join("")}</hp:tr>`).join("")}</hp:tbl><hp:t/>`);
+  const hwpx = (body, extra = {}) => zip({
+    mimetype: "application/hwp+zip",
+    "Contents/header.xml": `<hh:head ${X}><hh:refList><hh:charProperties><hh:charPr id="0"><hh:strikeout shape="3D" color="#000000"/></hh:charPr><hh:charPr id="1"><hh:strikeout shape="SOLID" color="#000000"/></hh:charPr></hh:charProperties><hh:paraProperties><hh:paraPr id="0"><hh:heading type="NONE" idRef="0" level="0"/></hh:paraPr><hh:paraPr id="1"><hh:heading type="OUTLINE" idRef="0" level="0"/></hh:paraPr><hh:paraPr id="2"><hh:heading type="BULLET" idRef="1" level="0"/></hh:paraPr></hh:paraProperties></hh:refList></hh:head>`,
+    "Contents/section0.xml": `<?xml version="1.0" encoding="UTF-8"?><hs:sec ${X}>${body}</hs:sec>`, ...extra });
+  const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    const load = async (name, buffer) => {
+      await page.getByLabel("기획서 파일").setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+      await page.waitForTimeout(700);
+      return page.locator("textarea").first().inputValue();
+    };
+    const doc = hwpx([
+      para(run('<hp:ctrl><hp:header><hp:subList><hp:p><hp:run><hp:t>대외비</hp:t></hp:run></hp:p></hp:subList></hp:header></hp:ctrl>') + table(1, [cell(0, 0, "캠핑장 예약 기획안")])),
+      para(t("예약"), 1),
+      para(t("한 사이트에 최대 ") + t("8명", 1) + t("6명까지 이용할 수 있다."), 2),
+      para(run("<hp:t>반려견은 <hp:deleteBegin Id=\"1\" TcId=\"1\"/>어디나<hp:deleteEnd Id=\"1\" TcId=\"1\"/>지정 구역에만<hp:nbSpace/>들어간다.<hp:lineBreak/>목줄을 한다.</hp:t>")),
+      para(run('<hp:rect><hp:drawText><hp:subList>' + para(t("입실은 오후 2시부터 할 수 있다.")) + "</hp:subList></hp:drawText></hp:rect>")),
+      para(table(3, [cell(0, 0, "자리"), cell(0, 1, "요일"), cell(0, 2, "요금")], [cell(1, 0, "데크", [2, 1]), cell(1, 1, "주중"), cell(1, 2, "30,000원")], [cell(2, 1, "주말"), cell(2, 2, "45,000원")])),
+    ].join(""));
+    const got = await load("캠핑 기획.hwpx", doc);
+    check("[캠핑] 한글(.hwpx) 문서의 제목 상자·개요·목록·글상자·합친 칸을 읽고, 머리말·취소선·지운 글은 뺀다", got === "캠핑장 예약 기획안\n\n## 예약\n- 한 사이트에 최대 6명까지 이용할 수 있다.\n반려견은 지정 구역에만 들어간다.\n목줄을 한다.\n입실은 오후 2시부터 할 수 있다.\n| 자리 | 요일 | 요금 |\n|---|---|---|\n| 데크 | 주중 | 30,000원 |\n| 데크 | 주말 | 45,000원 |".replace("\n\n##", "\n##"), JSON.stringify(got));
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await load("암호.hwpx", hwpx(para(t("가")), { "META-INF/manifest.xml": "<manifest><encryption-data/></manifest>" }));
+    const locked = (await page.locator(".callout.err").allInnerTexts()).join();
+    await load("옛 문서.hwp", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0, 0]));
+    const old = (await page.locator(".callout.err").allInnerTexts()).join();
+    check("[캠핑] 암호가 걸린 한글 문서와 옛 .hwp는 어떻게 하면 되는지 알려 준다", locked.includes("암호를 풀고") && old.includes("(.hwpx)로 저장"), `${locked} / ${old}`);
+  } finally {
+    await browser.close();
+  }
+  const p = await create({ name: "캠핑 시험", domain: "custom", domainName: "캠핑장", platforms: ["Web"], targetUrl: "", spec: "캠핑장 예약 서비스 기획안\n2026. 12. 23.(수) / 서비스기획팀\nⅠ. 추진 배경\n□ 전화 예약이 몰려 중복 예약이 자주 생김\nⅡ. 예약\n□ 예약 신청\n ○ 한 사이트에 최대 6명까지 이용할 수 있다.\n  - 차량은 한 대까지 무료이며 추가 차량은 1만원을 받는다.\n□ 취소 및 환불\n ㅇ 이용일 7일 전까지 취소하면 전액 환불한다.\n ㅇ 이용 당일에는 환불하지 않는다.\nⅢ. 이용 안내\n 가. 비가 와도 예약은 취소되지 않는다. 단, 호우 경보가 내리면 전액 환불한다.\n| 구분 | 주중 | 주말 |\n|---|---|---|\n| 데크 | 30,000원 | 45,000원 |" });
+  const { project } = await pipeline(p);
+  const reqs = project.design.requirements.map((r) => r.description);
+  const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  // (캠핑 점검 끝)
 }
 
 async function swim() {
@@ -3326,7 +3376,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
