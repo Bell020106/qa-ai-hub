@@ -174,7 +174,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
               )}
               {rows.map((t) => (
                 <tr key={t.id} id={`row-${t.id}`} tabIndex={0} aria-label={`${t.id} 열기`} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leave(t.id); } }} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => leave(t.id)}>
-                  <td className="nowrap"><input type="checkbox" aria-label={`${t.id} 고르기`} checked={picked.includes(t.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} /> <b>{t.id}</b></td>
+                  <td className="nowrap"><input type="checkbox" aria-label={`${t.id} 고르기`} checked={picked.includes(t.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} style={{ marginRight: 6 }} /><b>{t.id}</b></td>
                   <td className="nowrap small">{t.reqId}</td>
                   <td className="small">{t.depth1} › {t.depth2} › <b>{t.depth3}</b></td>
                   <td><Badge k={t.type === "경계값" || t.type === "예외" ? "P1" : ""}>{t.type}</Badge></td>
