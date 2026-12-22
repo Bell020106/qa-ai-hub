@@ -1123,6 +1123,15 @@ async function museum() {
     await wait(p, (x) => x.design.requirements[2].scope === "제외");
     check("[박물관] 요구사항을 제외하면 예산 설명의 개수도 줄어든다", (await now()).design.budget[0].rationale.startsWith("진행 REQ 8개"), (await now()).design.budget[0].rationale);
     check("[박물관] 활동 기록에 '(으)로'를 남기지 않는다", (await page.locator("body").innerText()).includes("REQ-003 범위를 제외로 바꿈"), (await page.locator("body").innerText()).slice(-200));
+    const reason = page.getByLabel("REQ-003 제외한 이유");
+    await reason.fill("위치 기능은 2차에 연다");
+    await reason.press("Enter");
+    await wait(p, (x) => x.design.requirements[2].why);
+    await p.act("design");
+    const kept = (await now()).design.requirements[2];
+    await p.act("generateTcs", { force: true });
+    if (process.env.SHOT) { await page.reload({ waitUntil: "networkidle" }); await page.getByRole("button", { name: /②/ }).first().click(); await page.getByLabel("REQ-003 제외한 이유").scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.SHOT }); }
+    check("[박물관] 제외한 이유를 적으면 다시 설계해도 남는다", kept.scope === "제외" && kept.why === "위치 기능은 2차에 연다", JSON.stringify([kept.scope, kept.why]));
     // (박물관 화면 끝)
   } finally {
     await browser.close();

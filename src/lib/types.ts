@@ -54,6 +54,8 @@ export interface Requirement {
   conditions: string[];
   expected: string;
   risk: Risk;
+  /** 보류하거나 제외한 이유 */
+  why?: string;
   /** PM이 답한 동작: 조건을 벗어났을 때 / 실패했을 때 */
   outside?: string;
   failure?: string;
@@ -304,7 +306,7 @@ export interface Project {
   runs: Run[];
   defects: Defect[];
   /** QA가 요구사항마다 정한 범위와 리스크. 다시 설계해도 문장이 같으면 이어진다 */
-  decisions?: Record<string, Partial<Pick<Requirement, "scope" | "risk">>>;
+  decisions?: Record<string, Partial<Pick<Requirement, "scope" | "risk" | "why">>>;
   events: HubEvent[];
 }
 

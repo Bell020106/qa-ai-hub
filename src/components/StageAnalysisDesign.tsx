@@ -423,7 +423,7 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
               {reqs.map((r) => (
                 <tr key={r.id} style={r.scope === "보류" || r.scope === "제외" ? { opacity: 0.6 } : undefined}>
                   <td className="nowrap">{r.id}</td>
-                  <td><b>{r.title}</b><div className="small muted">{r.description}</div></td>
+                  <td><b>{r.title}</b><div className="small muted">{r.description}</div>{(r.scope === "보류" || r.scope === "제외") && <input key={r.why ?? ""} aria-label={`${r.id} ${r.scope}한 이유`} style={{ marginTop: 6 }} maxLength={200} placeholder={`${r.scope}한 이유 (리포트와 추적표에 실립니다)`} defaultValue={r.why ?? ""} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={(e) => { const why = e.target.value.trim(); if (why !== (r.why ?? "")) act({ type: "decideReq", reqId: r.id, patch: { why } }, `${r.id}를 ${r.scope}한 이유를 적었습니다`); }} />}</td>
                   <td><select style={{ width: 88 }} aria-label={`${r.id} 범위`} disabled={!!busy} value={r.scope} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { scope: e.target.value } }, `${r.id}의 범위를 바꿨습니다`)}>{["진행", "회귀", "보류", "제외"].map((x) => <option key={x}>{x}</option>)}</select></td>
                   <td><select style={{ width: 72 }} aria-label={`${r.id} 리스크`} disabled={!!busy} value={r.risk} onChange={(e) => act({ type: "decideReq", reqId: r.id, patch: { risk: e.target.value } }, `${r.id}의 리스크를 바꿨습니다`)}>{["R1", "R2", "R3", "R4"].map((x) => <option key={x}>{x}</option>)}</select>{p.decisions?.[r.description.trim()] && <div className="small muted nowrap">QA가 정함</div>}</td>
                   {p.tcs.length > 0 && (() => {

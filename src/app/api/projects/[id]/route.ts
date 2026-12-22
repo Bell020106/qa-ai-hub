@@ -255,14 +255,16 @@ export async function POST(req: Request, { params }: Ctx) {
           const r = p.design?.requirements.find((x) => x.id === b.reqId);
           if (!p.design || !r) throw new HttpError(404, "요구사항을 찾을 수 없습니다.");
           const { scope, risk } = b.patch ?? {};
+          // 다시 진행하기로 하면 뺐던 이유는 지운다
+          const why = scope === "진행" || scope === "회귀" ? "" : typeof b.patch?.why === "string" ? b.patch.why.trim().slice(0, 200) : undefined;
           if ((scope !== undefined && !["진행", "회귀", "보류", "제외"].includes(String(scope))) || (risk !== undefined && !["R1", "R2", "R3", "R4"].includes(String(risk)))) throw new HttpError(400, "쓸 수 없는 범위나 리스크입니다.");
           const key = r.description.trim();
-          p.decisions = { ...p.decisions, [key]: { ...p.decisions?.[key], ...(scope !== undefined && { scope: scope as typeof r.scope }), ...(risk !== undefined && { risk: risk as typeof r.risk }) } };
+          p.decisions = { ...p.decisions, [key]: { ...p.decisions?.[key], ...(scope !== undefined && { scope: scope as typeof r.scope }), ...(risk !== undefined && { risk: risk as typeof r.risk }), ...(why !== undefined && { why: why || undefined }) } };
           applyDecisions(p.design, p.platforms, { [key]: p.decisions[key] });
           p.design.gate = checkDesign(p.design.requirements, p.design.matrix, p.design.budget);
           if (p.tcs.length) p.design.tcsBehind = true;
           regate(p);
-        }, `② ${b.reqId} ${[b.patch?.scope && `범위를 ${b.patch.scope}${b.patch.scope === "진행" ? "으로" : "로"}`, b.patch?.risk && `리스크를 ${b.patch.risk}${b.patch.risk === "R3" ? "으로" : "로"}`].filter(Boolean).join(", ")} 바꿈`));
+        }, `② ${b.reqId} ${[b.patch?.scope && `범위를 ${b.patch.scope}${b.patch.scope === "진행" ? "으로" : "로"}`, b.patch?.risk && `리스크를 ${b.patch.risk}${b.patch.risk === "R3" ? "으로" : "로"}`, b.patch?.why !== undefined && "뺀 이유를"].filter(Boolean).join(", ")} 바꿈`));
       case "updateTc":
         return view(updateProject(id, (p) => {
           const t = p.tcs.find((x) => x.id === b.tcId);
