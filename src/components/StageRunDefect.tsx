@@ -147,7 +147,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
               <b>지난 결과와 비교</b> · 새로 실패 {diff.broken.length ? <b>{diff.broken.join(", ")}</b> : "없음"} · 고쳐짐 {diff.fixed.join(", ") || "없음"} · 계속 실패 {diff.still.join(", ") || "없음"}
             </div>
           )}
-          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} projectId={p.id} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} shotOf={(id) => shots[`${run.id}/${id}`]} setShot={(id, x) => setShot(`${run.id}/${id}`, x)} /> : (
+          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} reqs={p.design?.requirements ?? []} questions={p.analysis?.questions ?? []} run={run} projectId={p.id} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemo(run.id, id, x)} shotOf={(id) => shots[`${run.id}/${id}`]} setShot={(id, x) => setShot(`${run.id}/${id}`, x)} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
             <div className="col" style={{ gap: 8 }}>
             {failed.length > 0 && failed.length < run.tcIds.length && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={bad} onChange={(e) => setBad(e.target.checked)} /> 실패·BLOCKED {failed.length}건만 보기</label>}
@@ -183,7 +183,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
 }
 
 /** 수동 실행: TC를 하나씩 보며 결과를 기록한다 */
-function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }: { run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void; shotOf: (id: string) => string | null | undefined; setShot: (id: string, x?: string | null) => void }) {
+function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, shotOf, setShot }: { reqs: { id: string; description: string }[]; questions: { id: string; reqRef?: string; question: string; answer?: string; status: string }[]; run: Run; projectId: string; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void; shotOf: (id: string) => string | null | undefined; setShot: (id: string, x?: string | null) => void }) {
   const tcOf = (id: string) => tcs.find((t) => t.id === id);
   // 기기를 번갈아 들지 않도록 플랫폼별로 묶고, 하나만 골라 볼 수 있게 한다
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
@@ -200,6 +200,9 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }
   const box = useRef<HTMLTextAreaElement>(null);
   const tc = tcOf(cur);
   const prev = run.results.find((r) => r.tcId === cur);
+  // 기대 결과가 맞는지 헷갈릴 때 기획서를 따로 열지 않게 한다
+  const req = reqs.find((r) => r.id === tc?.reqId);
+  const said = questions.filter((q) => q.reqRef === tc?.reqId && q.answer && q.status !== "dropped");
   const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
   const doneIds = run.results.map((r) => r.tcId);
   const added = shotOf(cur);
@@ -275,6 +278,7 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }
             <div><b className="small">테스트 데이터</b><div>{tc.testData || "-"}</div></div>
             <div><b className="small">절차</b><div style={{ whiteSpace: "pre-wrap" }}>{tc.steps}</div></div>
             <div className="callout"><b className="small">기대 결과</b><div>{tc.expected}</div></div>
+            {req && <div className="small muted" aria-label="근거"><b>기획서 {req.id}</b> {req.description}{said.map((q) => <div key={q.id}>PM 답변 {q.id}: {q.answer}</div>)}</div>}
             <label className="field">확인한 기기·버전 <span className="hint">{tc.platform} TC에 이어서 쓰고, 결함의 “환경”과 리포트에 들어갑니다.</span>
               <input value={device} maxLength={100} placeholder={tc.platform === "Web" ? "예: Windows 11, Chrome 143" : tc.platform === "API" ? "예: 스테이징 서버 2.3.1" : tc.platform === "iOS" ? "예: iPhone 16, iOS 26, 앱 2.3.1" : tc.platform === "Android" ? "예: Galaxy S25, Android 16, 앱 2.3.1" : "예: 모델 이름, 버전 2.3.1"} onChange={(e) => setDevice(e.target.value)} />
             </label>

@@ -1012,6 +1012,25 @@ async function ebook() {
   check("[전자책] 본문 검색을 없을 때, 줄이 바뀌는 곳, 기호로 확인", want(6, "한 번도").includes("없다는 것") && want(6, "바뀌는 곳에 걸친").includes("찾는다") && want(6, "%, *").includes("전부 나오거나"), data(6));
   check("[전자책] 다 읽은 뒤 뜨는 창을 이미 답한 사람, 건너뛰어 끝으로, 끝에서 오갈 때로 확인", want(7, "이미 답한").includes("다시 뜨지") && want(7, "건너뛰고").includes("PM에게") && want(7, "세 번 오감").includes("여러 번 뜨지"), data(7));
   check("[전자책] 어두운 곳에서 바뀌는 것을 다시 밝은 곳, 잠깐 가림, 센서 없음으로 확인", want(8, "다시 밝은").includes("원래대로") && want(8, "1초 가렸다").includes("깜빡") && want(8, "센서가 없는").includes("직접 바꿀"), data(8));
+  const q1 = project.analysis.questions.find((q) => q.reqRef === "REQ-001");
+  await p.act("answerQuestion", { qid: q1.id, answer: "보던 문장을 유지한다" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    let asked = "";
+    page.on("dialog", (d) => { asked = d.message(); d.accept(); });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    await page.getByRole("button", { name: /수동 실행$/ }).click();
+    const results = async () => (await api(`/api/projects/${p.id}`)).project.runs[0].results;
+    const head = page.locator(".panel h3").first();
+    const basis = await page.getByLabel("근거").innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+    check("[수동 실행] 확인하는 TC의 기획서 문장과 PM 답변을 함께 보여 준다", basis.includes("글자 크기를 바꾸면") && basis.includes("보던 문장을 유지한다"), basis);
+    // (전자책 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (전자책 점검 끝)
 }
 
