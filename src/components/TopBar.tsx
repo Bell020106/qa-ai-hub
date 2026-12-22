@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 export default function TopBar({ children }: { children?: ReactNode }) {
   return (
     <div className="topbar">
+      <a className="skip" href="#stage">본문으로 건너뛰기</a>
       <div className="topbar-in">
         <Link href="/" className="brand">
           <span className="brand-mark">QA</span> QA AI Hub

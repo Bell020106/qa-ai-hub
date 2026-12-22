@@ -97,7 +97,7 @@ export default function NewProject() {
   return (
     <>
       <TopBar />
-      <div className="container" style={{ maxWidth: 920 }}>
+      <div className="container" id="stage" tabIndex={-1} style={{ maxWidth: 920 }}>
         <h1 className="mb">새 기획서 등록</h1>
         {restored && <div className="callout small row mb"><span className="grow">적던 내용을 이어서 불러왔습니다.</span><button className="btn sm" onClick={reset}>처음부터 쓰기</button></div>}
         <div className="panel col">

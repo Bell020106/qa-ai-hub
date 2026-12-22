@@ -1537,6 +1537,15 @@ async function store() {
     await tab.waitForURL(HUB + "/");
     await tab.waitForFunction(() => document.title === "QA AI Hub");
     check("[편의점] 창 제목에 과제 이름이 나오고, 첫 화면으로 가면 돌아온다", t1 === "편의점 시험 · QA AI Hub", t1);
+    await tab.goto(`${HUB}/projects/${p.id}`);
+    await tab.getByRole("button", { name: /③ TC 생성/ }).click();
+    await tab.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+    await tab.locator("body").press("Tab");
+    for (let i = 0; i < 20 && !(await tab.evaluate(() => document.activeElement.className === "skip")); i++) await tab.keyboard.press("Shift+Tab");
+    await tab.keyboard.press("Enter");
+    await tab.keyboard.press("Tab");
+    const next = await tab.evaluate(() => document.activeElement.innerText);
+    check("[편의점] [본문으로 건너뛰기]를 누르면 다음 Tab이 단계 내용의 첫 단추로 간다", next === "다시 생성", next);
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }

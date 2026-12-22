@@ -187,6 +187,7 @@ export default function ProjectView({ id }: { id: string }) {
           ))}
         </div>
 
+        <div id="stage" tabIndex={-1} />
         <Fragment key={epoch}>
         {current === 0 && <SpecStage {...props} />}
         {current === 1 && <AnalysisStage {...props} />}
