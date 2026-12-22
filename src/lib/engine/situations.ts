@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1171,6 +1171,19 @@ function exactDigits(text: string): Situations | undefined {
     { label: "0으로 시작", value: `0${run(n - 1)}`, applies: true, expected: "맨 앞의 0이 사라지지 않는다" },
     { label: "글자가 섞임", value: `${run(n - 1)}A`, applies: false, expected: no },
     { label: "붙여 넣음", value: ` ${run(n).replace(/(\d{4})(?=\d)/g, "$1-")} `, applies: true, open: true, expected: "하이픈과 앞뒤 빈칸을 빼고 받는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "상태는 접수, 이동 중, 배송 완료 순서로 바뀐다" */
+function inOrder(text: string): Situations | undefined {
+  const m = text.match(/(?:([가-힣]+(?: [가-힣]+)?)[은는]\s+)?((?:[가-힣]+(?: [가-힣]+)?\s*(?:,|→|->)\s*){2,}[가-힣]+(?: [가-힣]+)?)\s*순(?:서)?(?:대)?로\s*(?:바뀐|바뀌|진행|넘어|변경|변한)/);
+  if (!m || /"/.test(text)) return undefined;
+  const list = m[2].split(/\s*(?:,|→|->)\s*/);
+  const last = list[list.length - 1];
+  return { axis: "경계값", note: list.join(" → "), ask: `${josa(list[1], "을", "를")} 거치지 않고 ${josa(list[2], "이", "가")} 되거나, 앞 단계로 되돌려야 하면`, points: [
+    ...list.slice(1).map((x, i) => ({ label: x, value: `${list[i]} 상태에서 다음 단계로 바뀜`, applies: true, expected: `"${x}"${josa(x, "으로", "로").slice(x.length)} 바뀌고, 열어 둔 화면에도 나온다` })),
+    { label: "건너뜀", value: `${list[0]}에서 바로 ${josa(list[2], "으로", "로")} 바꾸려 함`, applies: false, open: true, expected: "막히는지, 건너뛸 수 있는지 기록해 PM에게 확인한다" },
+    { label: "되돌아감", value: `${last} 뒤에 앞 단계의 소식이 늦게 들어옴`, applies: false, expected: `"${last}"에서 되돌아가지 않는다` },
   ] };
 }
 

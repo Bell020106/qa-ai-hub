@@ -1003,6 +1003,7 @@ async function parcel() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[택배] 번호를 실제 숫자로, 0으로 시작하거나 글자가 섞인 것도 확인", of(1).some((t) => t.testData === "123456789012") && want(1, "012345678901").includes("맨 앞의 0") && want(1, "1234-5678-9012").includes("하이픈") && want(1, "A").includes("받아들여지지 않고"), `${data(1)} | ${asked(1)}`);
+  check("[택배] 상태를 한 단계씩, 건너뛸 때와 늦게 온 소식까지 확인", want(2, "접수 상태에서").includes('"이동 중"으로') && want(2, "배송 중 상태에서").includes('"배송 완료"로') && want(2, "늦게 들어옴").includes("되돌아가지") && asked(2).includes("거치지 않고"), `${data(2)} | ${asked(2)}`);
   // (택배 점검 끝)
 }
 
