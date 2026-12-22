@@ -30,7 +30,7 @@ export const withoutYes = (answer: string) => answer.trim().replace(/\.$/, "").r
 
 /**
  * 메신저로 온 답을 문의별로 나눈다. "Q-01 할인 후 금액이요", "3번: 막아 주세요"처럼 번호로 시작하는 줄을 찾고,
- * 번호 없는 줄은 앞 답에 잇는다. 물음을 그대로 인용한 줄은 답이 아니므로 뺀다.
+ * 번호 없는 줄은 앞 답에 잇는다. "3번까지 됩니다", "3번 이상이면"은 횟수이지 문의 번호가 아니다. 물음을 그대로 인용한 줄은 답이 아니므로 뺀다.
  */
 export function readReply(text: string, questions: { id: string; question: string; basis?: string }[]) {
   const norm = (x: string) => x.replace(/\s+/g, " ").trim();
@@ -40,7 +40,7 @@ export function readReply(text: string, questions: { id: string; question: strin
   let quoted: string | undefined;
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim().replace(/^[>*•]\s*/, "");
-    const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번\s*[.):\-–→]*|[.):](?!\d)))\s*/i);
+    const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번(?:\s*[.):\-–→]+|은|\s+(?!이상|이하|초과|미만|넘|틀|연속|까지|안에|만))|[.):](?!\d)))\s*/i);
     if (m) {
       const id = questions.find((q) => Number(q.id.replace(/\D/g, "")) === Number(m[1] ?? m[2]))?.id;
       if (!id) { unknown.push(norm(line)); cur = undefined; continue; }
