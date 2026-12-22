@@ -3336,7 +3336,7 @@ function everyGap(text: string): Situations | undefined {
   if (!m || Number(m[2]) > 59) return undefined;
   const [what, gap] = [m[1], Number(m[2])];
   const at = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-  const last = 480 - gap + (60 % gap ? Math.ceil(gap / 2) : 0);
+  const last = 420 + Math.floor(59 / gap) * gap; // 07:00부터 세어 7시대의 마지막 시간
   return { axis: "경계값", note: `${what} ${gap}분 간격`, points: [
     { label: "바로 다음", value: `07:00 다음 시간`, applies: true, expected: `${at(420 + gap)}이다` },
     { label: "시가 바뀔 때", value: `${at(last)} 다음 시간`, applies: true, expected: `${at(last + gap)}이다. 새 시의 0분부터 다시 세지 않는다` },
