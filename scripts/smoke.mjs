@@ -1187,6 +1187,7 @@ async function voting() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === project.design.requirements.find((r) => r.description.includes(s))?.id).map((q) => q.question).join(" | ");
   check("[전자투표] '5분의 1 이하'를 숫자 1로 시험하지 않는다", by("5분의 1").every((x) => !/^[012]$/.test(x.testData)) && !asked("5분의 1").includes("분의 1 이하\""), data("5분의 1"));
   check("[전자투표] '3분의 2 이상'을 300 가운데 199, 200과 301 가운데 200으로 확인한다", want("3분의 2", "300 가운데 199").startsWith("가결되지 않는다") && want("3분의 2", "300 가운데 200").startsWith("가결된다") && want("3분의 2", "301 가운데 200").includes("반올림"), `${data("3분의 2")} | ${asked("3분의 2")}`);
+  check("[전자투표] '과반'을 꼭 절반과 하나 많은 수, 기권으로 확인한다", want("과반", "가운데 50 찬성").includes("과반이 아니다") && want("과반", "100 가운데 51").startsWith("가결된다") && want("과반", "15 기권").includes("PM에게"), `${data("과반")} | ${asked("과반")}`);
   // (전자투표 점검 끝)
   const browser = await chromium.launch();
   try {
