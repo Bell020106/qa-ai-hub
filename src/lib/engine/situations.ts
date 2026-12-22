@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1473,6 +1473,22 @@ function everyHoursFree(text: string): Situations | undefined {
     { label: "곧바로 한 번 더", value: "방금 쓴 뒤 곧바로 한 번 더", applies: false, expected: `되지 않고, 다시 ${n}${unit}을 센다` },
     { label: "오래 쓰지 않음", value: `${n * 2}${unit} 동안 쓰지 않음`, applies: true, open: true, expected: "한 번치만 되는지, 쌓여서 두 번치가 되는지 기록해 PM에게 확인한다" },
     { label: "기기 시계를 앞으로 돌림", value: `쓰자마자 기기 시계를 ${n}${unit} 앞으로 돌림`, applies: false, expected: "되지 않는다. 서버 시각으로 센다" },
+  ] };
+}
+
+/** "대여한 회차는 3일 동안 볼 수 있다": 2일·3일·4일이 아니라 끝나는 순간 앞뒤와 보고 있던 때 */
+function rental(text: string): Situations | undefined {
+  const m = text.match(/(대여|구매|결제|충전|구독)한\s+([가-힣]+)[은는]\s+(\d+)\s*(일|시간)\s*(?:동안|간)(?:만)?\s+([가-힣]+)\s*수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, how, what, num, unit, verb] = m;
+  const n = Number(num);
+  const just = unit === "일" ? `${n - 1 ? `${n - 1}일 ` : ""}23시간 59분` : `${n - 1 ? `${n - 1}시간 ` : ""}59분`;
+  return { axis: "경계값", note: `${how} 뒤 ${n}${unit}`, ask: `${n}${unit}을 ${how}한 때부터 세는지 처음 연 때부터 세는지에 따라`, points: [
+    { label: "끝나기 직전", value: `${how}한 지 ${just}`, applies: true, expected: `${verb} 수 있고, 남은 시간이 보인다` },
+    { label: "끝난 직후", value: `${how}한 지 ${n}${unit} 1분`, applies: false, expected: `${verb} 수 없고, 기간이 끝났다는 것과 다시 ${how}하는 방법을 알 수 있다` },
+    { label: "쓰고 있을 때 끝남", value: `끝나기 1분 전에 ${josa(what, "을", "를")} 열고 2분 기다림`, applies: false, open: true, expected: "보던 것까지는 되는지, 곧바로 막히는지 기록해 PM에게 확인한다" },
+    { label: `기간 안에 다시 ${how}`, value: `기간이 남은 ${josa(what, "을", "를")} 다시 ${how}하려 함`, applies: true, expected: "돈이 두 번 빠지지 않거나, 기간이 늘어난다는 것을 먼저 알 수 있다" },
+    { label: "내려받아 둠", value: `내려받은 뒤 인터넷을 끊고 ${n}${unit}이 지남`, applies: false, expected: `인터넷이 없어도 더는 ${verb} 수 없다` },
   ] };
 }
 
