@@ -1248,6 +1248,7 @@ async function moving() {
   check("[이사] '한 번만 바꿀 수 있다'를 두 번째와 바꾸다가 그만둔 때로 확인한다", want("이사 날짜", "두 번째로").includes("앞의 것이 남는다") && want("이사 날짜", "나감").includes("세지 않는다") && asked("이사 날짜").includes("두 번째로"), `${data("이사 날짜")} | ${asked("이사 날짜")}`);
   check("[이사] '14일 안에 사진과 함께'를 기한과 사진 둘 다로 확인한다", want("파손 신고", "14일째").includes("접수된다") && want("파손 신고", "15일째").includes("되지 않는다") && want("파손 신고", "사진 없음").includes("필요하다"), `${data("파손 신고")} | ${asked("파손 신고")}`);
   check("[이사] '계약한 뒤에만 보인다'를 네트워크 응답과 다른 업체로 확인한다", want("전화번호", "네트워크 응답").includes("아예") && want("전화번호", "다른 곳과").includes("한 곳의 것만") && asked("전화번호").includes("취소한 뒤에도"), `${data("전화번호")} | ${asked("전화번호")}`);
+  check("[이사] '이사를 마친 고객만 후기'를 예약만 한 사람, 취소한 사람, 남의 번호로 확인한다", want("후기", "아직 오지 않은").includes("수 없다") && want("후기", "취소한 고객").includes("수 없다") && want("후기", "다른 사람의").includes("수 없다") && want("후기", "이사를 마친").includes("쓸 수 있다"), `${data("후기")} | ${asked("후기")}`);
   // (이사 점검 끝)
   const browser = await chromium.launch();
   try {
