@@ -2099,6 +2099,7 @@ async function karaoke() {
   check("[노래방] '0점부터 100점까지 나온다'를 입력 제한처럼 다루지 않는다", !by("0점부터").some((x) => /허용|실패 안내/.test(x.expected)) && want("0점부터", "가장 높게").includes("100점을 넘지 않는다") && asked("0점부터").includes("어떤 때"), `${data("0점부터")} | ${asked("0점부터")}`);
   check("[노래방] 100점 덤을 99점, 100점, 마지막 곡으로 확인한다", want("100점이 나오면", "99점").includes("주지 않는다") && by("100점이 나오면").some((x) => x.expected.startsWith("남은 곡 수가 1 늘어난다")) && data("100점이 나오면").includes("마지막 곡") && asked("100점이 나오면").includes("또 100점"), `${data("100점이 나오면")} | ${asked("100점이 나오면")}`);
   check("[노래방] 1,000원에 세 곡을 500원, 2,000원, 부르다 더 넣은 때로 확인한다", want("세 곡을", "2,000원").includes("6곡") && want("세 곡을", "500원").includes("아직") && want("세 곡을", "1곡 남았을").includes("4곡") && asked("세 곡을").includes("모아 두는지"), `${data("세 곡을")} | ${asked("세 곡을")}`);
+  check("[노래방] 남은 곡을 다음 날, 다른 지점, 다음 사람으로 확인한다", want("남은 곡은", "다음 날").includes("그대로") && want("남은 곡은", "다른 사람이").includes("쓸 수 없다") && asked("남은 곡은").includes("언제까지"), `${data("남은 곡은")} | ${asked("남은 곡은")}`);
   // (노래방 점검 끝)
   const first = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
