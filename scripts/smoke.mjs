@@ -1498,6 +1498,7 @@ async function store() {
   check("[편의점] 기획서의 '한 번 더 확인한다'를 추상 표현으로 보고 막지 않는다", project.tcGate.score === 100, project.tcGate.checks.filter((c) => !c.passed).map((c) => c.detail).join() || "100점");
   check("[편의점] '100개 넘게 발주하면 한 번 더 확인'을 100개, 101개, 취소로 확인한다", want("한 상품을", "100개 발주").startsWith("묻지 않고") && want("한 상품을", "101개 발주").includes("다시 묻는다") && want("한 상품을", "취소를 누름").includes("발주되지 않고") && !asked("한 상품을").includes("벗어나면"), `${data("한 상품을")} | ${asked("한 상품을")}`);
   check("[편의점] '상자 단위로만'을 낱개와 1.5상자로 확인한다", want("상자 단위로만", "상품 1상자").includes("12개로 센다") && want("상자 단위로만", "상품 5개").includes("입력되지 않는다") && want("상자 단위로만", "1.5상자").includes("입력되지 않는다"), `${data("상자 단위로만")} | ${asked("상자 단위로만")}`);
+  check("[편의점] 추천 수량을 안 팔린 상품과 환불된 상품으로 확인한다", want("추천 수량", "환불된").includes("10개로 세는지") && asked("추천 수량").includes("어떻게 계산"), `${data("추천 수량")} | ${asked("추천 수량")}`);
   // (편의점 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "마감 뒤에도 발주됨" });
