@@ -1016,6 +1016,7 @@ async function trip() {
   const report = async () => (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${runId}`)).text();
   const html = await report();
   // (여행 리포트)
+  check("[리포트] 위험이 높은 요구사항의 실패를 맨 위에서 알리고, 리스크를 말로 적는다", html.includes("위험이 높은 요구사항 1건이 실패했습니다: REQ-002") && html.includes("<td>높음</td>") && !html.includes("<td>R1</td>"));
   const table = html.slice(html.indexOf("전체 TC</h2>"));
   const order = [...table.matchAll(/<tr><td>(?:<a[^>]*>)?(TC-\d+)/g)].map((m) => m[1]);
   check("[리포트] 실패한 TC를 맨 위에, 통과한 TC를 맨 아래에 둔다", order.slice(0, 2).sort().join() === [risky, last].sort().join() && order.at(-1) === project.tcs[0].id && order.length === project.tcs.length, order.join());
