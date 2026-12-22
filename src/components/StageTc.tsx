@@ -200,7 +200,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
                   <td className="small nowrap">{t.platform !== "Web" ? <span className="muted">수동 ({t.platform})</span> : t.actions.length ? `액션 ${t.actions.length}` : <span className="muted">자연어</span>}</td>
                   <td className="nowrap">
                     {t.status === "reviewed" ? <Badge k="ok">검수 완료</Badge> : t.status === "deleted" ? <Badge>삭제</Badge> : <Badge>초안</Badge>}
-                    {t.changed && t.status === "draft" && <Badge k="P1">바뀜</Badge>}
+                    {t.changed && t.status === "draft" && <Badge k="P1">{t.before === "" ? "새 규칙" : "바뀜"}</Badge>}
                     {t.edited && <Badge k="accent">수정됨</Badge>}
                     {t.origin === "manual" && <Badge k="accent">QA 작성</Badge>}
                   </td>
@@ -352,6 +352,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
           <div className="callout small" aria-label="근거">
             <b>기획서 {req.id}</b> · {req.risk}{req.scope !== "진행" && ` · ${req.scope}`}
             <div>{req.description}</div>
+            {tc.changed && tc.before !== undefined && <div className="muted">{tc.before ? <>고치기 전: {tc.before}</> : "이번 기획서에 새로 생긴 규칙입니다."}</div>}
             {answers.map((q) => <div key={q.id} style={{ marginTop: 4 }}><span className="muted">{q.id} {q.question}</span><br />{q.answer ? <>→ {q.answer}</> : <Badge k={q.priority === "P0" ? "P0" : ""}>답변 전</Badge>}</div>)}
           </div>
         )}

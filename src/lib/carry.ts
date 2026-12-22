@@ -1,4 +1,5 @@
 import { answerStatus } from "./answers";
+import { specChange } from "./specChange";
 import type { Project, Question, Requirement, TestCase } from "./types";
 
 // ─────────────────────────────────────────────────────────────
@@ -62,12 +63,18 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
   const rest = [...source.tcs];
   /** 이전 TC 번호 → 새 번호. 결함이 같은 TC를 계속 가리키게 한다 */
   const moved: Record<string, string> = {};
+  // 문장이 그대로면 TC만 달라진 것이고(예: PM 답변 반영), 아니면 고치기 전 문장이나 새 규칙이다
+  const { edited } = specChange(source.reqs.map((r) => r.description), reqs.map((r) => r.description));
+  const beforeOf = (id: string) => {
+    const text = textOf(reqs, id);
+    return source.reqs.some((r) => plain(r.description) === plain(text)) ? undefined : edited.find((e) => e.to === text)?.from ?? "";
+  };
   let reviewed = 0;
   let kept = 0;
 
   const tcs: TestCase[] = next.map((n) => {
     const i = rest.findIndex((o) => o.origin === "ai" && key(o, source.reqs) === key(n, reqs));
-    if (i < 0) return { ...n, changed: true };
+    if (i < 0) return { ...n, changed: true, before: beforeOf(n.reqId) };
     const [o] = rest.splice(i, 1);
     kept++;
     moved[o.id] = n.id;

@@ -172,6 +172,8 @@ export interface TestCase {
   aiNote?: string;
   /** 기획서·설계가 바뀌어 새로 만들어진 TC (다시 검수할 대상) */
   changed?: boolean;
+  /** 바뀐 TC의 근거가 된 문장이 고치기 전에는 무엇이었는지. 새로 생긴 규칙이면 빈 글 */
+  before?: string;
 }
 
 export type RunStatus = "PASS" | "FAIL" | "BLOCKED";
