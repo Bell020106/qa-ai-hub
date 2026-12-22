@@ -396,6 +396,17 @@ export async function POST(req: Request, { params }: Ctx) {
           dropShot(run.results.find((r) => r.tcId === b.tcId)?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== b.tcId);
         }));
+      // 서버가 내려가는 등 같은 이유로 더 할 수 없을 때, 아직 기록하지 않은 것만 한 번에 BLOCKED로 둔다
+      case "holdRest":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 기록하지 못했습니다.", "conflict");
+          const message = b.message?.trim() ?? "";
+          if (!message) throw new HttpError(400, "진행하지 못한 이유를 적어 주세요.");
+          const rest = run.tcIds.filter((t) => (!b.tcIds || b.tcIds.includes(t)) && !run.results.some((r) => r.tcId === t));
+          run.results.push(...rest.map((tcId): RunResult => ({ tcId, status: "BLOCKED", message, logs: [], durationMs: 0, mode: "manual" })));
+        }));
       case "finishManualRun":
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");

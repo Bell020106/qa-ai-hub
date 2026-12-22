@@ -1051,6 +1051,15 @@ async function ebook() {
     const few = await rows.count();
     check("[수동 실행] 남은 TC만 볼 수 있다", few === all - 18, `${all} → ${few}`);
     await page.getByLabel("남은 TC만 보기").uncheck();
+    const box = page.locator(".panel.col textarea");
+    await page.getByRole("button", { name: /모두 BLOCKED/ }).click();
+    const why = await page.getByText("무엇이 달랐는지").isVisible();
+    await box.fill("테스트 서버가 내려감");
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    await page.getByRole("button", { name: /모두 BLOCKED/ }).click();
+    await page.waitForFunction(() => document.body.innerText.includes("남은 TC 0건"));
+    const end = await results();
+    check("[수동 실행] 남은 TC를 이유 하나로 모두 BLOCKED로 둔다. 이미 적은 결과는 그대로다", why && asked.includes("테스트 서버가 내려감") && end.length === all && end.filter((r) => r.status === "BLOCKED").length === all - 18 && end.find((r) => r.tcId === "TC-001").status === "FAIL", `${end.length}건`);
     // (전자책 화면 끝)
   } finally {
     await browser.close();

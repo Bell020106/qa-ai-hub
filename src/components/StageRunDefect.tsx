@@ -245,6 +245,18 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
   }
 
+  const waiting = shown.filter((id) => !doneIds.includes(id));
+  async function holdRest() {
+    if (!note.trim()) { setNeed(cur); box.current?.focus(); return; }
+    // 다른 TC에 적던 내용은 지우지 않고 알린다
+    const typed = waiting.filter((id) => id !== cur && (notes[id]?.trim() || shotOf(id)));
+    const ids = waiting.filter((id) => !typed.includes(id));
+    if (!ids.length || !confirm(`남은 ${only ? `${only} ` : ""}TC ${ids.length}건을 모두 BLOCKED로 기록할까요?\n이유: ${note.trim().slice(0, 100)}${typed.length ? `\n적던 내용이 있는 ${typed.join(", ")}은(는) 그대로 둡니다.` : ""}`)) return;
+    if (!(await act({ type: "holdRest", runId: run.id, tcIds: ids, message: note }, `${ids.length}건을 BLOCKED로 기록했습니다`))) return;
+    ids.forEach((id) => mine.current.add(id));
+    if (ids.includes(cur) && !shotOf(cur)) setNote(cur, undefined);
+    setNeed(null);
+  }
   // TC가 많아도 지금 보는 줄이 목록 밖으로 나가지 않게 한다. 화면 전체는 움직이지 않는다
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -329,7 +341,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
             </div>
           </>
         ) : <div className="empty small">삭제된 TC입니다.</div>}
-        <div className="row"><span className="grow small muted">남은 TC {left}건{only && left > 0 && ` · ${only} ${shown.filter((id) => !doneIds.includes(id)).length}건`}</span><button className={`btn ${left ? "" : "primary"}`} onClick={() => (!(left || loose.length) || confirm([left && `${left}건이 남았습니다. 기록하지 않고 마무리할까요?`, loose.length && `${loose.join(", ")}에 붙이거나 뺀 화면은 결과를 누르지 않아 저장되지 않습니다.`].filter(Boolean).join("\n"))) && act({ type: "finishManualRun", runId: run.id }, "수동 실행을 마무리했습니다")}>수동 실행 마무리</button></div>
+        <div className="row"><span className="grow small muted">남은 TC {left}건{only && left > 0 && ` · ${only} ${shown.filter((id) => !doneIds.includes(id)).length}건`}</span>{!prev && waiting.length > 1 && <button className="btn" title="서버가 내려가는 등 같은 이유로 더 할 수 없을 때, 실제 결과에 적은 이유로 한 번에 기록합니다" onClick={holdRest}>남은 {waiting.length}건 모두 BLOCKED</button>}<button className={`btn ${left ? "" : "primary"}`} onClick={() => (!(left || loose.length) || confirm([left && `${left}건이 남았습니다. 기록하지 않고 마무리할까요?`, loose.length && `${loose.join(", ")}에 붙이거나 뺀 화면은 결과를 누르지 않아 저장되지 않습니다.`].filter(Boolean).join("\n"))) && act({ type: "finishManualRun", runId: run.id }, "수동 실행을 마무리했습니다")}>수동 실행 마무리</button></div>
       </div>
     </div>
   );
