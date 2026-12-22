@@ -2994,7 +2994,7 @@ function notOnDay(text: string): Situations | undefined {
     { label: "전날 밤", value: `${what} 전날 23:59`, applies: false, expected: `이 제한을 받지 않는다: ${act}` },
     { label: "당일이 됨", value: `${what} 당일 00:00`, applies: true, expected: `다음과 같이 동작하고, 그 전에 알 수 있다: ${act}` },
     { label: "화면을 연 채 자정을 넘김", value: `${what} 전날 23:59에 화면을 열고 당일 00:01에 누름`, applies: true, expected: `누른 시각을 기준으로 한다: ${act}` },
-    { label: "이미 지난 뒤", value: `${what} 다음 날`, applies: true, expected: "당일보다 느슨해지지 않는다" },
+    { label: "이미 지난 뒤", value: `${what} 다음 날`, applies: true, expected: `당일과 똑같이 동작한다: ${act}` },
   ] };
 }
 
