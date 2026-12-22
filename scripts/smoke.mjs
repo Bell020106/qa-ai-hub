@@ -1079,6 +1079,21 @@ async function music() {
     await pickFile("tc.csv", [lines[0], lines[1].replace(/,(High|Medium|Low),/, ",상,")].join("\r\n"));
     await page.waitForTimeout(500);
     check("[엑셀] 쓸 수 없는 값이 있으면 어디인지 알리고 아무것도 바꾸지 않는다", said.includes(one.id) && said.includes('"상"') && (await p.get()).project.tcs[0].priority === one.priority, said.split("\n")[2]);
+    // 엑셀 파일(.xlsx): 글은 공유 문자열로, 숫자만 있는 칸은 숫자로 저장된다
+    const X = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const strings = ["TC-ID", "테스트 데이터", "기대 결과", "비고", two.id, "첫 줄\n둘째 줄 & <기호>", "다시 확인"];
+    const s = (r, i) => `<c r="${r}" t="s"><v>${i}</v></c>`;
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const book = zip({
+      "xl/workbook.xml": `<workbook ${X}><sheets><sheet name="TC" sheetId="1" r:id="r1"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+      "xl/sharedStrings.xml": `<sst ${X}>${strings.map((t) => `<si><t xml:space="preserve">${esc(t)}</t></si>`).join("")}</sst>`,
+      "xl/worksheets/sheet1.xml": `<worksheet ${X}><sheetData><row r="1">${s("A1", 0)}${s("B1", 1)}${s("C1", 2)}${s("D1", 3)}</row><row r="2">${s("A2", 4)}<c r="B2"><v>30</v></c>${s("C2", 5)}${s("D2", 6)}</row></sheetData></worksheet>`,
+    });
+    await page.getByLabel("엑셀에서 고친 파일").setInputFiles({ name: "tc.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: book });
+    await page.getByText("1건을 고치고 0건을 추가했습니다").first().waitFor();
+    const sheet = (await p.get()).project.tcs[1];
+    check("[엑셀] .xlsx 파일의 줄바꿈과 숫자 칸도 그대로 가져온다", sheet.testData === "30" && sheet.expected === "첫 줄\n둘째 줄 & <기호>" && sheet.note === "다시 확인" && sheet.steps === two.steps, JSON.stringify([sheet.testData, sheet.expected]));
     await p.act("generateTcs", { force: true });
     await page.reload({ waitUntil: "networkidle" });
     await page.locator(".step").nth(3).click();
