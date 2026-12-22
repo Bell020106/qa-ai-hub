@@ -994,6 +994,16 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function approval() {
+  // ── 전자결재 ──
+  const p = await create({ domain: "saas", targetUrl: "", spec: "# 전자결재\n1. 첨부 파일은 개당 20MB, 최대 5개까지 올릴 수 있다.\n2. 상신한 문서는 첫 결재 전까지만 회수할 수 있다.\n3. 승인이 끝난 문서는 PDF로만 내려받을 수 있다.\n4. 본인이 올린 문서는 본인이 승인할 수 없다." });
+  const { project } = await pipeline(p);
+  const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.startsWith(v))?.expected ?? "없음";
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  check("[결재] 개당 20MB와 최대 5개를 모두 확인", at(1, "20MB").startsWith("허용된다") && at(1, "21MB").includes("허용되지 않고") && at(1, "6개").includes("허용되지 않고"), data(1));
+  // (전자결재 점검 끝)
+}
+
 async function medicine() {
   // ── 복약 알림: 반복 알림, 3일치, 자정, 시간대, 볼 수만 있는 권한 ──
   const p = await create({ domain: "health", platforms: ["Android"], targetUrl: "", spec: "# 복약\n1. 30분 안에 확인하지 않으면 10분 간격으로 3번 더 알린다.\n2. 남은 약이 3일치 이하이면 재구매 알림을 보낸다.\n3. 복용 기록은 당일 자정까지만 고칠 수 있다.\n4. 해외에서는 현지 시각을 기준으로 알림을 보낸다.\n5. 보호자는 가족의 복용 기록을 볼 수 있지만 고칠 수는 없다.\n6. 휴대폰이 무음이어도 알림 소리가 난다.\n7. 14세 미만은 보호자 동의가 있어야 가입할 수 있다." });
@@ -1525,7 +1535,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
