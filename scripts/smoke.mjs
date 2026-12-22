@@ -1137,6 +1137,9 @@ async function museum() {
     check("[박물관] 제외한 줄에서도 범위와 이유 칸은 흐려지지 않는다", await page.getByLabel("REQ-003 범위").evaluate((e) => getComputedStyle(e.closest("tr")).opacity) === "1", "opacity");
     const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=trace-csv`)).text();
     check("[박물관] 추적표에 제외한 이유가 실린다", csv.split("\r\n")[3].endsWith("위치 기능은 2차에 연다") && csv.split("\r\n")[0].endsWith("보류·제외 이유"), csv.split("\r\n")[3]);
+    await p.act("startManualRun", {});
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+    check("[박물관] 결과 리포트에 확인하지 않은 요구사항과 이유가 나온다", html.includes("이번에 확인하지 않은 요구사항") && html.includes("위치 기능은 2차에 연다"), html.slice(0, 80));
     // (박물관 화면 끝)
   } finally {
     await browser.close();
