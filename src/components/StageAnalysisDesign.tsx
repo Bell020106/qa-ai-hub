@@ -191,7 +191,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
 
       <div className="panel">
         <div className="panel-head">
-          <h2>PM 문의표</h2>
+          <h2>PM 문의표 <span className="small muted">답변 {a.questions.filter((q) => q.status === "answered").length}/{a.questions.filter((q) => q.status !== "dropped").length}</span></h2>
           <Badge k="P0">P0 {count("P0")}</Badge><Badge k="P1">P1 {count("P1")}</Badge><Badge k="P2">P2 {count("P2")}</Badge>
           <select style={{ width: 130 }} value={filter} onChange={(e) => setFilter(e.target.value as "all" | "open")}>
             <option value="all">전체</option><option value="open">미답변만</option>

@@ -1039,6 +1039,7 @@ async function meeting() {
     await page.getByRole("button", { name: "답변 3건 반영" }).click();
     await page.getByText("답변 3건을 반영했습니다").waitFor();
     const got = await list();
+    await page.getByText(/^답변 2\/\d+$/).waitFor();
     check("[답변 붙여넣기] 메신저로 온 답을 번호로 나눠 넣고, 모르는 번호와 미정은 가려낸다", got[0].answer === "안내 문구를 띄웁니다\n10.5초 뒤에 닫힙니다" && got[1].answer === "막아 주세요" && got[2].status === "open" && shown.includes("Q-99"), JSON.stringify([got[0].answer, got[1].answer, got[2].status]));
   } finally {
     await browser.close();
