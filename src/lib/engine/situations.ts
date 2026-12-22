@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -607,6 +607,19 @@ function allAgree(text: string): Situations | undefined {
     { label: `모두 ${act}`, value: `${josa(who.trim(), "이", "가")} 모두 ${act}`, applies: true, expected: `한 번만 다음이 된다: ${done.trim()}` },
     { label: "한쪽이 거절", value: `한쪽은 ${act}, 다른 쪽은 거절`, applies: false, open: true, expected: "어떻게 되는지 기록해 PM에게 확인한다" },
     { label: `${act}한 뒤 내용이 바뀜`, value: `한쪽이 ${act}한 뒤 내용이 바뀐 상태`, applies: false, expected: `바뀐 내용으로 다시 ${act}받는다` },
+  ] };
+}
+
+/** "하위 2팀은 다음 시즌에 강등된다" */
+function rankCut(text: string): Situations | undefined {
+  const m = text.match(/(상위|하위)\s*(\d+)\s*(팀|명|개|곳|건)[은는이가만]*\s+([^."]+)/);
+  if (!m || /"|%/.test(text)) return undefined;
+  const [, side, n, unit, act] = m;
+  const from = side === "상위" ? "위에서" : "아래에서";
+  return { axis: "경계값", note: `${side} ${n}${unit}`, ask: `${from} ${n}번째와 ${Number(n) + 1}번째의 순위가 같으면`, points: [
+    { label: "경계 안", value: `${from} ${n}번째 ${unit === "명" ? "사람" : unit}`, applies: true, expected: `다음이 된다: ${act.trim()}` },
+    { label: "경계 밖", value: `${from} ${Number(n) + 1}번째 ${unit === "명" ? "사람" : unit}`, applies: false, expected: `다음이 되지 않는다: ${act.trim()}` },
+    { label: "경계에서 동점", value: `${from} ${n}번째와 ${Number(n) + 1}번째의 성적이 같음`, applies: true, open: true, expected: "누가 들어가는지 기록해 PM에게 확인한다" },
   ] };
 }
 
