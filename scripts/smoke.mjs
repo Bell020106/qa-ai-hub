@@ -1005,6 +1005,7 @@ async function words() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[단어장] 1일, 3일, 7일 뒤와 그 사이의 날을 나눠 확인", want(1, "7일 뒤").startsWith("외운 단어가 다시") && want(1, "4일 뒤").includes("나오지 않는다") && want(1, "8일 뒤").includes("PM에게"), data(1));
+  check("[단어장] 오답 노트에 모이는 것을 되풀이, 비었을 때, 원래 것을 지울 때로 확인", want(2, "세 번 되풀이").includes("한 건만") && want(2, "하나도 없을 때").includes("비어 있다") && want(2, "지운 뒤").includes("PM에게"), data(2));
   // (단어장 점검 끝)
 }
 
