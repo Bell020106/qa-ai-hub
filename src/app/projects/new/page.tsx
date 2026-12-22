@@ -55,6 +55,7 @@ export default function NewProject() {
     setRestored(false);
   };
 
+  const twin = f.name.trim() && others.find((o) => o.name.trim() === f.name.trim());
   // 등록하기 전에 기획서를 어떻게 나눠 읽는지 보여 준다. 긴 글을 쓰는 동안 입력이 밀리지 않게 한 박자 늦춘다
   const later = useDeferredValue(f.spec);
   const read = useMemo(() => (later.trim() ? parseSpec(later) : null), [later]);
@@ -99,6 +100,7 @@ export default function NewProject() {
         {restored && <div className="callout small row mb"><span className="grow">적던 내용을 이어서 불러왔습니다.</span><button className="btn sm" onClick={reset}>처음부터 쓰기</button></div>}
         <div className="panel col">
           <label className="field">과제 이름<input value={f.name} onChange={set("name")} placeholder="예: 회원가입 약관 개편" /></label>
+          {twin && !busy && <div className="callout warn small row"><span className="grow">같은 이름의 과제가 이미 있습니다. 기획서가 바뀐 것이라면 그 과제에서 [기획서 수정]을 눌러야 PM 답변과 TC를 이어받습니다.</span><button type="button" className="btn sm" onClick={() => router.push(`/projects/${twin.id}`)}>그 과제 열기</button></div>}
           <div className="row"><FileLoad filled={!!f.spec.trim()} onError={setFileErr} onText={(spec, name) => setF({ ...f, spec, name: f.name || name })} /></div>
           {fileErr && <div className="callout err small">{fileErr}</div>}
           <label className="field">

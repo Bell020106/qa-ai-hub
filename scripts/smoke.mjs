@@ -1031,6 +1031,14 @@ async function translate() {
     await page.waitForFunction(() => [...document.querySelectorAll("textarea")].some((t) => t.value.includes("[번역-1]")), undefined, { timeout: 5000 }).catch(() => {});
     const got = await page.getByLabel(/^도메인 정책/).inputValue();
     check("[등록] 다른 과제의 정책을 가져온다", got === "- [번역-1] 원문은 서버에 남기지 않는다" && (await box.inputValue()).includes("화살표를"), got);
+    await page.getByLabel("과제 이름").fill("번역 시험");
+    const warned = await page.getByText("같은 이름의 과제가 이미 있습니다").waitFor({ timeout: 5000 }).then(() => true, () => false);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
+    await page.getByRole("button", { name: "그 과제 열기" }).click();
+    await page.waitForURL(`**/projects/${p.id}`);
+    await page.goBack();
+    const still = await box.inputValue();
+    check("[등록] 같은 이름의 과제가 있으면 알리고 열어 준다. 적던 내용은 남는다", warned && still.includes("화살표를"));
     // (번역 화면 끝)
   } finally {
     await browser.close();
