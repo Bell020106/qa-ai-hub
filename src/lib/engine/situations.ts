@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? needAll(text) ?? perShare(text) ?? lockedAfter(text) ?? pickOne(text) ?? majority(text) ?? fraction(text) ?? bestOfRecent(text) ?? strokeRange(text) ?? paidPart(text) ?? sameDayMax(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3472,6 +3472,21 @@ function perShare(text: string): Situations | undefined {
     { label: "많이 가짐", value: `${(per * 1234567).toLocaleString("ko-KR")}주를 가진 사람`, applies: true, expected: `${(vote * 1234567).toLocaleString("ko-KR")}표이다. 줄이거나 반올림하지 않는다` },
     { label: "0주", value: "주식을 모두 판 사람", applies: false, expected: "표가 없다" },
     { label: "합계", value: `${per * 3}주를 가진 사람과 ${per * 5}주를 가진 사람이 투표`, applies: true, expected: `모두 ${vote * 8}표로 센다. 사람 수로 세지 않는다` },
+  ] };
+}
+
+/** "모든 안건에 답하지 않으면 제출할 수 없다" */
+function needAll(text: string): Situations | undefined {
+  const m = text.match(/^모든 ([가-힣]+)[에을를] (?:모두 )?(답하|고르|선택하|확인하|동의하)지 않으면 ([가-힣]+)할 수 없다/);
+  if (!m) return undefined;
+  const [, item, act, then] = m;
+  const did = { 답하: "답함", 고르: "고름", 선택하: "선택함", 확인하: "확인함", 동의하: "동의함" }[act]!;
+  const with_ = /하$/.test(act) && act !== "답하" ? josa(item, "을", "를") : act === "답하" ? `${item}에` : josa(item, "을", "를");
+  return { axis: "정상", note: `모든 ${with_} ${did}`, ask: `빠뜨린 ${josa(item, "이", "가")} 있으면`, points: [
+    { label: "하나 빠짐", value: `마지막 ${item} 하나만 빼고 ${did}`, applies: false, expected: `${then}되지 않는다` },
+    { label: "가운데가 빠짐", value: `가운데 ${item} 하나만 빼고 ${did}`, applies: false, expected: `${then}되지 않는다` },
+    { label: "하나도 안 함", value: `아무 ${item}에도 손대지 않음`, applies: false, expected: `${then}되지 않는다` },
+    { label: "모두 함", value: `모든 ${with_} ${did}`, applies: true, expected: `${then}된다` },
   ] };
 }
 
