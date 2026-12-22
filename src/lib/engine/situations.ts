@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1575,6 +1575,24 @@ function longPress(text: string): Situations | undefined {
     { label: "더 오래 누름", value: `${t(n + 3)} 누름`, applies: true, expected: "한 번만 일어난다" },
     { label: "나눠 누름", value: `${t(n / 2)}씩 두 번 누름`, applies: false, expected: "일어나지 않는다. 누른 시간을 더하지 않는다" },
     { label: "누르다가 벗어남", value: "누른 채 손가락을 버튼 밖으로 옮김", applies: false, expected: "일어나지 않는다" },
+  ] };
+}
+
+/** "100m보다 짧은 기록은 저장하지 않는다": "이하"가 아니므로 꼭 100m는 해당하지 않는다 */
+function shorterThan(text: string): Situations | undefined {
+  const m = text.match(/(\d[\d,]*)\s*(km|m|cm|kg|g|원|초|분|시간|일|자|명|개|점|MB)\s*보다\s*(짧은|작은|적은|낮은|가벼운|긴|큰|많은|높은|무거운)\s*([가-힣]+)[은는을를이가]\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, num, unit, how, what, rest] = m;
+  const n = Number(num.replaceAll(",", ""));
+  const under = /(짧|작|적|낮|가벼)/.test(how);
+  const v = (x: number) => `${x.toLocaleString("en-US")}${unit}`;
+  const act = rest.trim();
+  const yes = `해당한다: ${act}`;
+  const no = `해당하지 않아 다음이 일어나지 않는다: ${act}`;
+  return { axis: "경계값", note: `${v(n)}보다 ${how}`, points: [
+    { label: "바로 아래", value: `${v(n - 1)} ${what}`, applies: under, expected: under ? yes : no },
+    { label: "꼭 같음", value: `${v(n)} ${what}`, applies: false, expected: no },
+    { label: "바로 위", value: `${v(n + 1)} ${what}`, applies: !under, expected: under ? no : yes },
   ] };
 }
 

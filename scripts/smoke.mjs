@@ -1005,6 +1005,7 @@ async function runner() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[달리기] 2초 길게 누르기를 거꾸로 읽지 않고 1.5초, 2초, 5초로 확인", want(1, "1.5초 누르고").startsWith("일어나지 않고") && want(1, "2초 누름").startsWith("일어난다") && want(1, "5초 누름").startsWith("한 번만"), data(1));
+  check("[달리기] 100m보다 짧은 기록을 99m, 100m, 101m로 확인", want(2, "99m").startsWith("해당한다") && want(2, "100m").startsWith("해당하지") && want(2, "101m").startsWith("해당하지"), data(2));
   // (달리기 점검 끝)
 }
 
