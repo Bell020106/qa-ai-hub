@@ -1024,7 +1024,7 @@ async function navigation() {
     const made = (await api(`/api/projects/${copyId}`)).project;
     await api(`/api/projects/${copyId}`, null, "DELETE");
     check("[과제] 복제하면 TC와 고친 내용은 가져가고 실행과 결함은 비운다", made.name === "내비 시험 (복사본)" && made.tcs[0].note === "손본 메모" && made.tcs.length === project.tcs.length && !made.defects.length && !made.runs.length && (await p.get()).project.defects.length === 1, `${made.name}, TC ${made.tcs.length}건`);
-    await p.act("updateSettings", { fields: { setup: [{ type: "goto", target: "/login" }, { type: "fill", target: "label=비밀번호", value: "plain-secret" }] } });
+    await p.act("updateSettings", { fields: { targetUrl: "https://staging.example.com", setup: [{ type: "goto", target: "/login" }, { type: "fill", target: "label=비밀번호", value: "plain-secret" }] } });
     const run = (await p.act("startManualRun", { tcIds: [one.id] })).project.runs[0];
     await p.act("recordManual", { runId: run.id, tcId: one.id, status: "FAIL", message: "안 지워짐" });
     await p.act("finishManualRun", { runId: run.id });
@@ -1032,12 +1032,15 @@ async function navigation() {
     const link = await page.getByRole("link", { name: "과제 파일로 내보내기" }).getAttribute("href");
     const body = await (await fetch(HUB + link)).text();
     await page.goto(HUB, { waitUntil: "networkidle" });
+    let warned = "";
+    page.on("dialog", (d) => { warned = d.message(); });
     await page.getByLabel("과제 파일").setInputFiles({ name: "내비.qahub.json", mimeType: "application/json", buffer: Buffer.from(body) });
     await page.waitForURL(/projects\/PRJ-/);
     const newId = new URL(page.url()).pathname.split("/").pop();
     const got = (await api(`/api/projects/${newId}`)).project;
     await api(`/api/projects/${newId}`, null, "DELETE");
     check("[과제] 파일로 내보내 가져오면 답변·TC·실행·결함이 그대로이고 비밀번호는 가린다", got.id !== p.id && got.tcs.length === project.tcs.length && got.tcs[0].note === "손본 메모" && got.runs[0].results[0].message === "안 지워짐" && got.runs[0].id !== run.id && got.defects.some((d) => d.runId === got.runs[0].id) && !body.includes("plain-secret") && got.setup[1].value === "{{TEST_PASSWORD}}", `TC ${got.tcs.length}, 실행 ${got.runs.length}, 결함 ${got.defects.length}`);
+    check("[과제] 가져오기 전에 테스트 계정이 입력될 주소를 보여 준다", warned.includes("https://staging.example.com") && warned.includes("테스트 계정"), warned.split("\n")[0] || "묻지 않음");
     let refused = 0;
     const count = (await api("/api/projects")).length;
     const good = JSON.parse(body);

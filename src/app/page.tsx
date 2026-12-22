@@ -55,6 +55,12 @@ export default function Home() {
     try {
       let json: unknown;
       try { json = JSON.parse((await picked.text()).replace(/^\uFEFF/, "")); } catch { throw new Error("QA AI Hub에서 내보낸 과제 파일이 아닙니다."); }
+      // 남이 준 과제를 실행하면 이 PC의 테스트 계정이 파일에 적힌 주소에 입력된다
+      const text = JSON.stringify(json);
+      if (text.includes("{{TEST_")) {
+        const hosts = [...new Set([...text.matchAll(/"(?:targetUrl|target)":"\s*((?:https?:)?\/\/[^"/?#\s]+)/gi)].map((m) => m[1]))];
+        if (hosts.length && !confirm(`이 과제를 실행하면 이 PC에 저장한 테스트 계정(.env의 TEST_ 값)이 아래 주소에 입력될 수 있습니다.\n\n${hosts.join("\n")}\n\n믿을 수 있는 파일이면 가져올까요?`)) return setBusy(null);
+      }
       const { id } = await call<{ id: string }>("/api/projects", { file: json });
       router.push(`/projects/${id}`);
     } catch (e) {
