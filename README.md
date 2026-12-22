@@ -14,6 +14,27 @@
 각 단계의 산출물이 그대로 다음 단계의 입력이 되며, 사람이 파일을 옮기지 않습니다.
 게이트를 100점으로 통과해야 다음 단계로 넘어갑니다.
 
+![실행 결과: 18건 중 심어 둔 결함 2건이 FAIL](docs/images/4-run.png)
+
+<details>
+<summary>단계별 화면 더 보기</summary>
+
+**① PM 문의표** — 기획서와 정책이 어긋나거나 빠진 곳
+![PM 문의표](docs/images/1-questions.png)
+
+**② 테스트 설계** — 설계 게이트와 요구사항 인벤토리
+![테스트 설계](docs/images/2-design.png)
+
+**③ 테스트 케이스** — 최소 금액 19,999 · 20,000 · 20,001원
+![테스트 케이스](docs/images/3-testcases.png)
+
+**⑤ 결함 리포트** — 스크린샷과 재현 절차가 담긴 초안
+![결함 리포트](docs/images/5-defect.png)
+
+</details>
+
+화면은 내장 샘플입니다. 분석·설계·TC는 미리 만들어 둔 결과이고, 실행과 판정은 실제로 브라우저를 돌린 결과입니다. 한 장으로 정리한 소개는 [docs/portfolio.md](docs/portfolio.md)에 있습니다.
+
 ---
 
 ## 설치형 앱 (Windows)
@@ -230,6 +251,7 @@ build/icon.png                앱 아이콘
 
 ## 한계와 다음 단계
 
+- Claude 엔진·에이전트 모드와 Jira 등록은 구현했지만 실제 키와 계정으로는 아직 검증하지 않음
 - 저장소가 단일 JSON 파일 → 팀 단위로 쓰려면 SQLite/Postgres로 교체 (`db.ts`만 바꾸면 됨)
 - 자동 실행은 Web만 지원(나머지는 수동 기록) → 앱은 Appium, API는 HTTP 워커 추가
 - 로그인 상태는 과제당 하나 → 역할(일반·관리자)별 계정 전환, 2단계 인증은 지원하지 않음
@@ -240,4 +262,4 @@ build/icon.png                앱 아이콘
 
 ---
 
-영감: 컬리 기술 블로그의 AI QA 사례 글(https://helloworld.kurly.com/blog/ai-qa-from-spec-to-defect)에 소개된 파이프라인 아이디어를 개인 프로젝트로 재구현했습니다. 코드·샘플 데이터·데모 앱은 모두 직접 작성했습니다.
+영감: 컬리 기술 블로그의 AI QA 사례 글(https://helloworld.kurly.com/blog/ai-qa-from-spec-to-defect)에 소개된 파이프라인 아이디어를 개인 프로젝트로 재구현했습니다. 원 글의 코드나 데이터를 가져오지 않고 새로 만들었으며, 코드는 Claude Code와 함께 작성했습니다.
