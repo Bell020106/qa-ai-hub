@@ -1010,6 +1010,7 @@ async function words() {
   check("[단어장] 섞이는 보기를 채점, 겹침, 푸는 도중, 단어가 모자랄 때로 확인", want(4, "첫 번째일 때").includes("채점") && want(4, "나갔다 옴").includes("다시 섞이지") && want(4, "3개뿐").includes("4개 채우지"), data(4));
   check("[단어장] 도중에 나갔다 이어 풀기를 강제로 꺼짐, 처음부터, 끝낸 뒤로 확인", want(5, "절반쯤").includes("답이 남아") && want(5, "강제로").includes("마지막으로 답한") && want(5, "마친 뒤").includes("나오지 않는다"), data(5));
   check("[단어장] 파일로 올리기를 한 줄만 잘못, 두 번, 제목 줄만, 한글·쉼표로 확인", want(6, "한 줄이 비었").includes("몇 번째 줄") && want(6, "다시 올림").includes("두 벌") && want(6, "제목 줄만").includes("들어가지 않는다"), data(6));
+  check("[단어장] 하루 목표를 0, 아주 큰 수, 이룬 뒤에 바꿀 때로 확인", want(7, "0으로").includes("PM에게") && want(7, "소수").includes("저장되지") && want(7, "작게 바꿈").includes("이룬 것으로"), data(7));
   // (단어장 점검 끝)
 }
 
