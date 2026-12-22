@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -173,6 +173,19 @@ function staged(text: string): Situations | undefined {
     { label: "다음 기준 직전", value: at(b.from - 1), applies: true, expected: `"${second}"은 아직 일어나지 않고, "${first}"이 되풀이되지 않는다` },
     { label: "다음 기준", value: at(b.from), applies: true, expected: `"${second}"이 한 번 일어난다` },
     { label: "한 번에 두 기준을 넘김", value: `${at(a.from - 1)}에서 한 번에 ${at(b.from)}`, applies: true, expected: `"${second}"이 빠지지 않는다. "${first}"도 함께 일어나는지는 기록해 PM에게 확인한다` },
+  ] };
+}
+
+/** "지난달 같은 날짜까지의 지출과 비교": 지난달에 그 날짜가 없을 때 */
+function sameDay(text: string): Situations | undefined {
+  const m = text.match(/(지난달|전월|전달|작년|전년)(?:의)?\s*(?:같은 (?:날짜?|기간|날)|동일(?:한)? (?:날짜?|기간|일자?)|동기간?)/);
+  if (!m || /"|\d/.test(text)) return undefined;
+  const year = /년/.test(m[1]);
+  const [now, then, odd] = year ? ["2025년 3월 15일", "2024년 3월 15일", "2024년 2월 29일"] : ["4월 15일", "3월 15일", "3월 31일"];
+  return { axis: "경계값", note: `${m[1]}과 날짜 맞추기`, ask: `${m[1]}에 같은 날짜가 없으면(예: ${odd})`, points: [
+    { label: "보통 날짜", value: `오늘이 ${now}`, applies: true, expected: `${then}까지의 값과 비교한다` },
+    { label: `${m[1]}에 없는 날짜`, value: `오늘이 ${odd}`, applies: false },
+    { label: `${m[1]} 기록이 없음`, value: `${m[1]}에 기록이 하나도 없는 상태`, applies: true, expected: "0으로 나눈 값이나 빈 화면이 나오지 않고, 비교할 기록이 없다고 알 수 있다" },
   ] };
 }
 
