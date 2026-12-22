@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return retries(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -214,6 +214,18 @@ function firstThen(text: string): Situations | undefined {
     { label: "두 번째", value: "두 번째", applies: true, expected: price(b) },
     { label: "세 번째", value: "세 번째", applies: true, expected: price(b) },
     { label: "그만뒀다가 다시 시작", value: `해지하거나 취소한 뒤 다시 시작한 첫 ${what}`, applies: true, expected: `첫 ${what} 할인을 되풀이해 받을 수 있는지 기록해 PM에게 확인한다` },
+  ] };
+}
+
+/** "배송지를 바꾸면 다음 배송부터 적용된다": 이미 진행 중인 것은 그대로여야 한다 */
+function fromNext(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[을를] (?:바꾸|변경하|수정하)면 다음 ?([가-힣]{1,6}?)부터 (?:적용|반영)/);
+  if (!m || /["\d]/.test(text)) return undefined;
+  const [, what, unit] = m;
+  return { axis: "경계값", note: `다음 ${unit}부터 적용`, points: [
+    { label: `이미 진행 중인 ${unit}`, value: `이번 ${josa(unit, "이", "가")} 시작된 뒤 ${josa(what, "을", "를")} 바꾼 상태`, applies: false, expected: `이번 ${unit}에는 바꾸기 전 값이 쓰인다` },
+    { label: `다음 ${unit}`, value: `${josa(what, "을", "를")} 바꾼 뒤 처음 오는 ${unit}`, applies: true, expected: "바꾼 값이 쓰인다" },
+    { label: "두 번 바꿈", value: `다음 ${unit} 전에 ${josa(what, "을", "를")} 두 번 바꾼 상태`, applies: true, expected: "마지막에 바꾼 값만 쓰인다" },
   ] };
 }
 
