@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2823,6 +2823,20 @@ function notWorn(text: string): Situations | undefined {
     { label: "다시 씀", value: `${josa(gear, "을", "를")} 다시 ${on}`, applies: true, expected: "벗기 전의 값에 이어서 늘어난다" },
     { label: "느슨함", value: `${josa(gear, "을", "를")} 느슨하게 ${on}`, applies: true, open: true, expected: "벗은 것으로 보는지 기록해 PM에게 확인한다" },
     { label: "충전 중", value: `${josa(gear, "을", "를")} 충전기에 올려 둠`, applies: false, expected: `${josa(what, "이", "가")} 늘지 않는다` },
+  ] };
+}
+
+/** "휴대폰과 연결이 끊겨도 기록은 시계에 남는다" */
+function keptApart(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)(?:과|와)(?:의)?\s*연결이\s*(?:끊겨도|끊어져도|없어도)\s+([가-힣]+)[은는이가]\s*([가-힣]+)에\s*(?:남는다|남아|저장된다|쌓인다)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, phone, what, gear] = m;
+  return { axis: "경계값", note: `${phone} 없이 ${what}`, ask: `${gear}의 저장 공간이 가득 차면`, points: [
+    { label: "끊긴 동안", value: `${josa(phone, "과", "와")} 연결이 끊긴 채 한 시간 씀`, applies: true, expected: `${josa(gear, "이", "가")} 혼자 ${josa(what, "을", "를")} 남긴다` },
+    { label: "다시 이어짐", value: `${josa(phone, "과", "와")} 다시 연결됨`, applies: true, expected: `끊긴 동안의 ${josa(what, "이", "가")} ${phone}에도 나온다. 두 번 더해지지 않는다` },
+    { label: "옮기다 또 끊김", value: `${josa(what, "을", "를")} 옮기는 도중 연결이 또 끊김`, applies: true, expected: "다음에 이어질 때 빠진 것 없이 옮겨진다" },
+    { label: "오래 끊김", value: "일주일 동안 연결하지 않음", applies: true, open: true, expected: "며칠까지 남는지 기록해 PM에게 확인한다" },
+    { label: "꺼짐", value: `연결이 끊긴 채 ${josa(gear, "이", "가")} 꺼졌다 켜짐`, applies: true, expected: `그때까지의 ${josa(what, "이", "가")} 남아 있다` },
   ] };
 }
 
