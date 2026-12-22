@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2610,6 +2610,20 @@ function nextBooked(text: string): Situations | undefined {
     { label: "사이가 빔", value: `${josa(what, "이", "가")} 1시간 뒤에 시작함`, applies: true, open: true, expected: "1시간만 되는지, 아예 막히는지 기록해 PM에게 확인한다" },
     { label: "그 사이에 생김", value: `${act} 화면을 연 사이에 다른 사람이 ${josa(what, "을", "를")} 잡음`, applies: true, expected: "막히고, 돈이 빠지지 않는다" },
     { label: "취소됨", value: `뒤의 ${josa(what, "이", "가")} 취소됨`, applies: false, expected: `${act}할 수 있게 바뀐다` },
+  ] };
+}
+
+/** "남은 좌석을 실시간으로 보여 준다" */
+function liveCount(text: string): Situations | undefined {
+  const m = text.match(/((?:남은|빈|비어 있는)\s+[가-힣]+(?: 수)?)[을를이가]\s*(?:실시간|바로바로)(?:으로)?\s*(?:보여|표시|나온|알려|확인)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `${what} 실시간`, ask: `실시간이 몇 초 안을 뜻하는지에 따라`, points: [
+    { label: "줄어듦", value: `화면을 연 채로 다른 사람이 하나를 가져감`, applies: true, expected: `새로 고치지 않아도 ${josa(what, "이", "가")} 줄어든다` },
+    { label: "늘어남", value: `화면을 연 채로 다른 사람이 하나를 내놓음`, applies: true, expected: `새로 고치지 않아도 ${josa(what, "이", "가")} 늘어난다` },
+    { label: "하나 남음", value: "마지막 하나를 두 사람이 거의 동시에 고름", applies: true, expected: "한 사람만 잡히고, 다른 사람은 이미 나갔다는 것을 알 수 있다" },
+    { label: "인터넷 끊김", value: "화면을 연 채로 인터넷이 끊김", applies: false, expected: "오래된 숫자를 지금 것처럼 보여 주지 않는다" },
+    { label: "돌아옴", value: "다른 앱을 10분 쓰고 돌아옴", applies: true, expected: "돌아오자마자 지금 숫자로 바뀐다" },
   ] };
 }
 
