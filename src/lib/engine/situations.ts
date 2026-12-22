@@ -3599,7 +3599,7 @@ function repliesUpTo(text: string): Situations | undefined {
   const top = Number(n);
   return { axis: "경계값", note: `${what} 최대 ${n}${unit}`, ask: `${josa(who, "이", "가")} 한 ${unit}도 ${josa(what, "을", "를")} 보내지 않으면`, points: [
     { label: "꽉 참", value: `${who} ${top}${unit}이 ${josa(what, "을", "를")} 보냄`, applies: true, expected: `${top}개가 모두 보인다` },
-    { label: "하나 더 보냄", value: `${top}${unit}이 보낸 뒤 다른 ${josa(who, "이", "가")} 보냄`, applies: false, expected: `${top}개만 보인다. 늦은 ${who}에게는 마감됐다는 것이 보인다` },
+    { label: "하나 더 보냄", value: `${top}${unit}이 보낸 뒤 다른 ${josa(who, "이", "가")} 보냄`, applies: false, expected: `${top}개만 보인다` },
     { label: "동시에 보냄", value: `${top - 1}개일 때 두 ${unit}이 동시에 보냄`, applies: true, expected: `${top}개를 넘지 않는다` },
     { label: "적게 옴", value: `${who} 1${unit}만 보냄`, applies: true, expected: "1개가 바로 보인다. 다 찰 때까지 기다리지 않는다" },
     { label: "하나도 없음", value: `${act}한 뒤 아무 ${who}도 보내지 않음`, applies: true, open: true, expected: "기다리는 중인지, 끝난 것인지 기록해 PM에게 확인한다" },
@@ -3613,7 +3613,7 @@ function dayRaise(text: string): Situations | undefined {
   const [, day, what, pct] = m;
   const won = `${(1000000 + 10000 * Number(pct)).toLocaleString("ko-KR")}원`;
   return { axis: "정상", note: `${day} ${what} ${pct}% 오름`, ask: `계약한 뒤 날짜를 ${josa(day, "으로", "로")} 바꾸면 차액을`, points: [
-    { label: "해당하는 날", value: `${what} 1,000,000원, ${day}`, applies: true, expected: `${won}이고, ${pct}%가 더해진 까닭이 보인다` },
+    { label: "해당하는 날", value: `${what} 1,000,000원, ${day}`, applies: true, expected: `${won}이다` },
     { label: "보통 날", value: `${what} 1,000,000원, ${day}이 아닌 날`, applies: false, expected: "1,000,000원이다" },
     { label: "날짜를 바꿈", value: `보통 날로 견적을 받은 뒤 ${josa(day, "으로", "로")} 바꿈`, applies: true, expected: `바뀐 금액 ${josa(won, "이", "가")} 보이고, 고객이 확인하기 전에 확정되지 않는다` },
   ] };
@@ -3681,7 +3681,7 @@ function changeOnce(text: string): Situations | undefined {
   const n = ["한", "두", "세"].indexOf(count) + 1;
   const nth = ["첫", "두", "세", "네"];
   return { axis: "경계값", note: `${what} ${count} 번만 ${can} 수 있음`, ask: `${nth[n]} 번째로 바꾸려고 하면`, points: [
-    { label: `${nth[n - 1]} 번째`, value: `${josa(what, "을", "를")} ${nth[n - 1]} 번째로 바꿈`, applies: true, expected: "바뀐다. 더 바꿀 수 있는 횟수가 보인다" },
+    { label: `${nth[n - 1]} 번째`, value: `${josa(what, "을", "를")} ${nth[n - 1]} 번째로 바꿈`, applies: true, expected: "바뀐다" },
     { label: `${nth[n]} 번째`, value: `${josa(what, "을", "를")} ${nth[n]} 번째로 바꿈`, applies: false, expected: "바뀌지 않고 앞의 것이 남는다" },
     { label: "바꾸다가 그만둠", value: `${josa(what, "을", "를")} 고르다가 저장하지 않고 나감`, applies: true, expected: "바꾼 횟수로 세지 않는다" },
     { label: "같은 것으로 저장", value: `${josa(what, "을", "를")} 지금과 같은 것으로 저장`, applies: true, open: true, expected: "바꾼 횟수로 세는지 기록해 PM에게 확인한다" },
