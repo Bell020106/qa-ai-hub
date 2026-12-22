@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -293,6 +293,20 @@ function periodCount(text: string): Situations | undefined {
     { label: `${count(n)}`, value: `${span} 안에 ${count(n)}`, applies: true, expected: `${count(n)}째에 한 번 일어난다: ${act}` },
     { label: "기간을 벗어난 것이 섞임", value: `${span}보다 오래된 ${count(1)}과 ${span} 안의 ${count(n - 1)}`, applies: false, expected: `오래된 ${josa(count(1), "은", "는")} 세지 않아 다음이 일어나지 않는다: ${act}` },
     { label: "채운 뒤 취소", value: `${josa(count(n), "을", "를")} 채운 뒤 ${josa(count(1), "을", "를")} 취소한 상태`, applies: false, expected: "이미 일어난 것을 되돌리는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "스탬프 10개를 모으면 쿠폰을 준다": 모자람, 꼭 맞음, 남음, 두 번 채움 */
+function collect(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]{2,8})[을를]?\s*(\d[\d,]*)\s*(개|장|점|잔|회|번|칸)[을를]?\s*(?:모두 |다 )?(?:모으|모이|채우|적립하)면\s*([^."]+)/);
+  if (!m || /"/.test(text) || toNumber(m[2]) < 2) return undefined;
+  const [what, n, unit, act] = [m[1].replace(/[을를]$/, ""), toNumber(m[2]), m[3], m[4].trim()];
+  const has = (v: number) => `${what} ${v.toLocaleString("ko-KR")}${unit}`;
+  return { axis: "경계값", note: `${has(n)} 모으기`, points: [
+    { label: has(n - 1), value: has(n - 1), applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: has(n), value: has(n), applies: true, expected: `한 번 일어난다: ${act}` },
+    { label: "한 번에 넘김", value: `${has(n - 1)}에서 한 번에 2${unit} 추가`, applies: true, expected: `한 번 일어나고 남은 1${josa(unit, "이", "가")} 사라지지 않는다` },
+    { label: "두 번 채움", value: `한 번에 ${has(n * 2)}`, applies: true, expected: `두 번 일어난다: ${act}` },
   ] };
 }
 
