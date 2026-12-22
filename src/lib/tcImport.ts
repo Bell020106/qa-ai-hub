@@ -32,7 +32,7 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
   const extra = head.filter((h, i) => h.trim() && !mine.has(h.trim()) && body.some((r) => r[i]?.trim()));
   if (extra.length) plan.notes.push(`가져오지 않는 칸: ${extra.join(", ")}. 남길 내용은 [비고] 칸에 옮겨 적으세요.`);
   const seen = new Set<string>();
-  let judged = 0;
+  let [judged, same] = [0, 0];
   body.forEach((row, i) => {
     const id = row[at.get("id")!]?.trim() ?? "";
     const name = id || `${i + 2 + ((rows as { skipped?: number }).skipped ?? 0)}번째 줄`;
@@ -59,8 +59,10 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
     // 요구사항을 비운 새 줄을 아무 데나 붙이면 추적표가 틀어진다
     if (!tc && !patch.reqId && !plan.errors.some((e) => e.startsWith(`${name}의 REQ-ID`))) return plan.errors.push(`${name}의 REQ-ID를 적어 주세요. 어느 요구사항을 확인하는 TC인지 알아야 합니다.`);
     if (tc) plan.changes.push({ id, patch, was });
+    else if (tcs.some((t) => t.status !== "deleted" && Object.entries(patch).every(([k, v]) => k === "note" || String(t[k as TcField] ?? "").trim() === v))) same++;
     else plan.adds.push(patch);
   });
+  if (same) plan.notes.push(`이미 있는 TC와 똑같은 새 줄 ${same}건은 추가하지 않습니다.`);
   if (judged) plan.notes.push(`검수 상태를 바꾼 ${judged}건은 상태를 그대로 둡니다. 내용을 확인한 뒤 ③ 화면에서 [검수 완료]를 눌러 주세요.`);
   return plan;
 }

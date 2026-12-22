@@ -1681,6 +1681,11 @@ async function plants() {
     check("[식물] 팀원이 새로 만든 칸을 버릴 때 어느 칸인지 알려 준다", lone.includes("달라진 내용이 없습니다") && lone.includes("가져오지 않는 칸: 검토 의견.") && both.includes("※ 가져오지 않는 칸: 검토 의견."), both.replaceAll("\n", " ").slice(0, 160));
     const state = await bring(["TC-ID", "검수 상태"], [one.id, "검수 완료"]);
     check("[식물] 엑셀에서 바꾼 검수 상태는 반영하지 않는다고 알려 준다", state.includes("검수 상태를 바꾼 1건") && (await tcs())[0].status === "draft", state.replaceAll("\n", " "));
+    const more = [["TC-ID", "REQ-ID", "소분류", "기대 결과"], ["", reqOf("두 배"), "봄이 됨", "간격이 원래대로 돌아온다"]];
+    await bring(...more);
+    const size = (await tcs()).length;
+    const again = await bring(...more);
+    check("[식물] 같은 엑셀을 두 번 가져와도 새 TC가 두 벌 생기지 않는다", size === project.tcs.length + 1 && (await tcs()).length === size && again.includes("똑같은 새 줄 1건"), `${project.tcs.length} → ${size} → ${(await tcs()).length} | ${again.replaceAll("\n", " ")}`);
     // (식물 화면 끝)
   } finally { await browser.close(); }
 }
