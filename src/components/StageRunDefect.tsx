@@ -269,6 +269,15 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
   }
 
+  // 좁은 화면에서는 목록과 TC가 위아래로 놓인다. TC를 바꾸면 그 TC의 처음부터 보이게 한다
+  const card = useRef<HTMLDivElement>(null);
+  const shownAt = useRef(cur);
+  useEffect(() => {
+    if (shownAt.current === cur) return;
+    shownAt.current = cur;
+    if (window.matchMedia("(max-width: 900px)").matches) card.current?.scrollIntoView({ block: "start" });
+  }, [cur]);
+
   const waiting = shown.filter((id) => !doneIds.includes(id));
   async function holdRest() {
     if (!note.trim()) { setNeed(cur); box.current?.focus(); return; }
@@ -353,7 +362,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
         </table>
       </div>
       </div>
-      <div className="panel col">
+      <div ref={card} id="record" className="panel col">
         {tc ? (
           <>
             <div className="row"><h3 className="grow">{tc.id} · {tc.depth2} › {tc.depth3}</h3><Badge k={tc.risk}>{tc.risk}</Badge><Badge>{tc.platform}</Badge></div>

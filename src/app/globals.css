@@ -228,6 +228,8 @@ body:has(.drawer) .toast { bottom: 84px; }
 .action-row { display: grid; grid-template-columns: 132px 1fr 1fr auto; gap: 6px; margin-bottom: 6px; }
 .action-row input, .action-row select { padding: 5px 8px; font-size: 12.5px; }
 
+#record { scroll-margin-top: 104px; }
+
 /* 휴대폰: 판정 버튼을 늘 손 닿는 곳에 크게 둔다 */
 @media (max-width: 760px) {
   .verdict { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px; padding: 10px 18px; background: #fff; border-top: 1px solid var(--line); }

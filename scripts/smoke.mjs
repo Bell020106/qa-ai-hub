@@ -1330,6 +1330,18 @@ async function kidsCafe() {
     await pg.locator("h3", { hasText: project.tcs[0].id }).evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 110));
     const size = await pass.boundingBox();
     check("[키즈] 휴대폰에서 TC를 읽는 동안에도 판정 버튼이 보이고 누르기 쉽다", (await inside(pass)) && (await inside(pg.getByRole("button", { name: "BLOCKED", exact: true }))) && size.height >= 48 && size.width >= 90, `${Math.round(size.width)}×${Math.round(size.height)}`);
+    const order = (await p.get()).project.runs[0].tcIds;
+    const title = (i) => pg.locator("#record h3", { hasText: order[i] });
+    await pg.getByLabel("실제 결과").scrollIntoViewIfNeeded();
+    await pass.tap();
+    await title(1).waitFor();
+    await pg.waitForTimeout(300);
+    const top = (await title(1).boundingBox()).y;
+    check("[키즈] 휴대폰에서 기록하면 다음 TC의 처음부터 보인다", top > 0 && top < 250, `제목 위치 ${Math.round(top)}`);
+    await pg.getByRole("row", { name: `${order[3]} 열기` }).tap();
+    await title(3).waitFor();
+    await pg.waitForTimeout(300);
+    check("[키즈] 휴대폰에서 목록의 TC를 누르면 그 TC로 옮겨 간다", (await title(3).boundingBox()).y < 250 && (await inside(title(3))), "옮김");
     // (키즈 화면 끝)
   } finally { await browser.close(); }
 }
