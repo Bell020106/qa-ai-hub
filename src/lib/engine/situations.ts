@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -620,6 +620,20 @@ function rankCut(text: string): Situations | undefined {
     { label: "경계 안", value: `${from} ${n}번째 ${unit === "명" ? "사람" : unit}`, applies: true, expected: `다음이 된다: ${act.trim()}` },
     { label: "경계 밖", value: `${from} ${Number(n) + 1}번째 ${unit === "명" ? "사람" : unit}`, applies: false, expected: `다음이 되지 않는다: ${act.trim()}` },
     { label: "경계에서 동점", value: `${from} ${n}번째와 ${Number(n) + 1}번째의 성적이 같음`, applies: true, open: true, expected: "누가 들어가는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "스토리는 24시간 뒤에 사라진다" */
+function vanishAfter(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[은는이가]\s+(?:올린 지 |등록 |게시 |작성 )?(\d+)\s*(분|시간|일|주)\s*(?:뒤|후)에?\s*(?:자동으로 )?(사라|삭제|지워|만료)[가-힣]*\.?$/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, n, unit] = m;
+  const [span, small] = [`${n}${unit}`, /분|시간/.test(unit) ? "1분" : "하루"];
+  return { axis: "경계값", note: `${span} 뒤에 사라짐`, points: [
+    { label: "사라지기 직전", value: `${josa(span, "이", "가")} 되기 ${small} 전`, applies: false, expected: `${josa(what, "이", "가")} 아직 보인다` },
+    { label: "사라질 때", value: `꼭 ${josa(span, "이", "가")} 된 때`, applies: true, expected: `목록과 상세 화면 어디에도 ${josa(what, "이", "가")} 보이지 않는다` },
+    { label: "보고 있던 화면", value: `${josa(what, "을", "를")} 열어 둔 채 ${josa(span, "이", "가")} 지남`, applies: true, expected: "오류 화면 없이 사라졌다고 알 수 있다" },
+    { label: "주소로 열기", value: `사라진 ${what}의 공유 주소로 접속`, applies: true, expected: "내용이 보이지 않는다" },
   ] };
 }
 

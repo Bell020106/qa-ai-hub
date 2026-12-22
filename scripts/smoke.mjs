@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function photos() {
+  // ── 사진 공유 SNS와 결함 리포트 ──
+  const p = await create({ name: "사진 시험", domain: "community", platforms: ["Android"], targetUrl: "", spec: "# 사진\n1. 스토리는 24시간 뒤에 사라진다.\n2. 신고가 5건 쌓이면 글을 자동으로 숨긴다.\n3. 탈퇴하면 30일 동안 보관한 뒤 모두 지운다.\n4. 차단하면 서로의 글과 댓글이 보이지 않는다.\n5. 좋아요를 한 번 더 누르면 취소된다.\n6. 아이디는 영문 소문자와 숫자, 밑줄만 쓸 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[SNS] 24시간 뒤에 사라지는 글을 직전과 정각, 공유 주소로 확인", want(1, "되기 1분 전").includes("아직 보인다") && want(1, "꼭 24시간이").includes("보이지 않는다") && want(1, "공유 주소").includes("보이지 않는다"), data(1));
+  // (SNS 점검 끝)
+}
+
 async function football() {
   // ── 축구 리그와 실행 화면 ──
   const p = await create({ name: "축구 시험", domain: "custom", domainName: "스포츠", platforms: ["Android"], targetUrl: "", spec: "# 축구\n1. 이기면 3점, 비기면 1점, 지면 0점을 준다.\n2. 승점이 같으면 골득실, 다득점 순으로 순위를 정한다.\n3. 경고 2장을 받으면 다음 경기에 나올 수 없다.\n4. 경기 시작 10분 전까지 7명이 모이지 않으면 몰수패로 처리한다.\n5. 경기 결과는 심판이 입력하고 양 팀 주장이 모두 확인해야 확정된다.\n6. 하위 2팀은 다음 시즌에 강등된다.\n7. 등번호는 1번부터 99번까지 쓸 수 있고 같은 팀에서 겹칠 수 없다." });
@@ -1957,7 +1969,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
