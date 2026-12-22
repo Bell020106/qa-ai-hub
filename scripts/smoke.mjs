@@ -997,6 +997,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function todo() {
+  // ── 할 일과 좁은 창 ──
+  const p = await create({ name: "할 일 시험", domain: "custom", domainName: "할 일", platforms: ["Android"], targetUrl: "", spec: "# 할 일\n1. 할 일을 완료하면 목록 맨 아래로 내려간다.\n2. 마감일이 지난 할 일은 빨간색으로 표시한다.\n3. 할 일을 왼쪽으로 밀면 삭제된다.\n4. 삭제한 할 일은 5초 안에 되돌릴 수 있다.\n5. 하위 할 일을 모두 완료하면 상위 할 일도 완료된다.\n6. 할 일을 끌어서 순서를 바꿀 수 있다.\n7. 제목이 비어 있으면 저장하지 않는다.\n8. 다른 사람에게 할 일을 맡기면 그 사람에게 알림이 간다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[할 일] 끝내면 아래로 가는 것을 여럿, 취소, 빠르게 둘 누를 때로 확인", want(1, "가운데 있는").startsWith("맨 아래로") && want(1, "되돌림").includes("남지 않는다") && want(1, "움직이는 도중").includes("엉뚱한"), data(1));
+  // (할 일 점검 끝)
+}
+
 async function translate() {
   // ── 번역과 기획서 등록 ──
   const spec = "# 번역\n1. 입력을 멈추고 1초가 지나면 자동으로 번역한다.\n2. 화살표를 누르면 원문과 번역문의 언어가 서로 바뀐다.\n3. 원문 언어를 자동으로 감지한다.\n4. 언어 파일을 내려받으면 인터넷 없이도 번역할 수 있다.\n5. 복사 버튼을 누르면 번역문이 클립보드에 복사된다.\n6. 스피커를 누르면 번역문을 읽어 준다.\n7. 회사 이름은 번역하지 않고 그대로 둔다.\n8. 높임말로 번역을 켜고 끌 수 있다.";
@@ -2675,7 +2686,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
