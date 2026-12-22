@@ -345,6 +345,9 @@ export function extractBounds(text: string): Bound[] {
       const fires = (/^(번|회)$/.test(unit) && /^[^.,]*?(실패|틀리|틀렸|오류)[가-힣]*면(?=\s|$)/.test(whole.slice(whole.indexOf(unit) + unit.length) + after)) || (/전부터$/.test(whole.trim()) && /^는?\s[^.]*(받지|않는다|못한다|수 없|마감|중단)/.test(after));
       // "20명을 넘으면 대기 시간을 보여 준다": 넘지 않으면 보여 주지 않으면 그만이다
       const shows = conditional && /^\s*[은는]?\s*무료(?:로|이다|입니다|다)/.test(after) || conditional && /^[^."]*(?:보여 ?준다|보여줍니다|표시한다|알린다|안내한다|연결한다|넘긴다|보낸다|띄운다|옮긴다)\.?$/.test(after) && !/(않으면|못하면|없으면)/.test(after);
+      // "30초 이상 들어야 재생 횟수로 집계된다": 모자라면 막히는 것이 아니라 세지 않을 뿐이다
+      const counted = after.match(/^\s*[가-힣]{1,4}야\s([^."]*?)(집계|인정|반영)(?:된다|한다|됩니다|합니다)/);
+      const uncounted = counted ? `오류 없이 ${counted[1]}${counted[2]}되지 않는다` : undefined;
       const guarantee = output || (kind === "min" && !conditional && /^\s*[이가은]?\s*(나온다|나옵니다|나와야|보장|등장|확정)/.test(after));
       // "요금의 30%를 할인하며 최대 5,000원까지 할인한다"
       const gives = kind === "max" && !conditional && /^(원|점|배)$/.test(unit) && after.match(/^\s*(?:까지|만)?\s*(할인|적립|환급|감면|보상)/)?.[1];
@@ -370,7 +373,7 @@ export function extractBounds(text: string): Bound[] {
       const promise = kind === "max" && !conditional && /^(분|시간|일|영업일|주)$/.test(unit) && /(이내|안에|내에)$/.test(whole) && /^에?\s+(?:[가-힣]+(?:을|를|이|가|으로|로)\s+)?(?:배송|답변|처리|환불|지급|입금|발송|회신|답장|환급)(?:한다|된다|합니다|됩니다|해야|돼야|되어야)/.test(after)
         // "보호자에게 5분 이내에 알림을 보낸다"
         || kind === "max" && !conditional && /^(초|분|시간|일|영업일)$/.test(unit) && /(이내|안|내)에?$/.test(whole) && /^에?\s+(?:[가-힣]+(?:에게|께)\s+)?(?:(?:알림|문자|안내|메일|이메일|푸시|알림톡)[을를]?\s*(?:보낸다|보냅니다|보내야|발송한다|발송합니다)|(?:알린다|알립니다|연락한다|연락합니다|통보한다))/.test(after);
-      out.push({ ...unitOnly, ...(promise && { perf: true, promise }), ...((negated || fires || shows) && { event: true }), ...(cap && { cap }), ...((beyond ?? otherwise) && { beyond: beyond ?? otherwise }), value, unit, kind, inclusive, step: step || 1, text: subject + name, conditional, duration: duration && !conditional, ...(reach && { reach, event: true }), ...(guarantee && { guarantee }), at });
+      out.push({ ...unitOnly, ...(promise && { perf: true, promise }), ...((negated || fires || shows) && { event: true }), ...(cap && { cap }), ...((beyond ?? otherwise ?? uncounted) && { beyond: beyond ?? otherwise ?? uncounted }), value, unit, kind, inclusive, step: step || 1, text: subject + name, conditional, duration: duration && !conditional, ...(reach && { reach, event: true }), ...(guarantee && { guarantee }), at });
     }
   }
   // "숫자 12자리": 하한과 상한이 같은 범위

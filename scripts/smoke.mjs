@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function music() {
+  // ── 음악 스트리밍과 TC를 엑셀에서 고쳐 오기 ──
+  const p = await create({ name: "음악 시험", domain: "custom", domainName: "음악", platforms: ["Android"], targetUrl: "", spec: "# 음악\n1. 30초 이상 들어야 재생 횟수로 집계된다.\n2. 무료 회원은 한 시간에 6곡까지 건너뛸 수 있다.\n3. 무료 회원은 3곡마다 광고를 한 번 듣는다.\n4. 한 계정은 동시에 한 기기에서만 재생할 수 있다.\n5. 다운로드한 곡은 30일마다 한 번 인터넷에 연결해야 계속 들을 수 있다.\n6. 전화가 오면 재생을 멈추고 통화가 끝나면 이어서 재생한다.\n7. 이어폰을 빼면 재생을 멈춘다.\n8. 재생목록에는 같은 곡을 중복해서 담을 수 없다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[음악] 30초를 못 채우면 오류가 아니라 세지 않는 것으로 확인", !want(1, "29초").includes("실패 안내") && want(1, "29초") !== "없음" && !asked(1), `${want(1, "29초")} | ${want(1, "30초")}`);
+  // (음악 점검 끝)
+}
+
 async function photos() {
   // ── 사진 공유 SNS와 결함 리포트 ──
   const p = await create({ name: "사진 시험", domain: "community", platforms: ["Android"], targetUrl: "", spec: "# 사진\n1. 스토리는 24시간 뒤에 사라진다.\n2. 신고가 5건 쌓이면 글을 자동으로 숨긴다.\n3. 탈퇴하면 30일 동안 보관한 뒤 모두 지운다.\n4. 차단하면 서로의 글과 댓글이 보이지 않는다.\n5. 좋아요를 한 번 더 누르면 취소된다.\n6. 아이디는 영문 소문자와 숫자, 밑줄만 쓸 수 있다." });
@@ -2005,7 +2017,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
