@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function football() {
+  // ── 축구 리그와 실행 화면 ──
+  const p = await create({ name: "축구 시험", domain: "custom", domainName: "스포츠", platforms: ["Android"], targetUrl: "", spec: "# 축구\n1. 이기면 3점, 비기면 1점, 지면 0점을 준다.\n2. 승점이 같으면 골득실, 다득점 순으로 순위를 정한다.\n3. 경고 2장을 받으면 다음 경기에 나올 수 없다.\n4. 경기 시작 10분 전까지 7명이 모이지 않으면 몰수패로 처리한다.\n5. 경기 결과는 심판이 입력하고 양 팀 주장이 모두 확인해야 확정된다.\n6. 하위 2팀은 다음 시즌에 강등된다.\n7. 등번호는 1번부터 99번까지 쓸 수 있고 같은 팀에서 겹칠 수 없다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[축구] 이길 때, 비길 때, 질 때를 따로 확인", of(1).length === 3 && want(1, "이기면").includes("3점") && want(1, "비기면").includes("1점") && want(1, "지면").includes("0점"), `${data(1)} | ${want(1, "비기면")}`);
+  // (축구 점검 끝)
+}
+
 async function park() {
   // ── 놀이공원과 PM 문의표 ──
   const p = await create({ name: "놀이공원 시험", domain: "custom", domainName: "놀이공원", platforms: ["Android"], targetUrl: "", spec: "# 놀이공원\n1. 표는 산 날부터 1년 안에 쓸 수 있다.\n2. 만 36개월 미만은 무료로 입장한다.\n3. 연간 회원은 동반 1인까지 30% 할인받는다.\n4. 우선 탑승권은 하루에 3개 놀이기구까지 쓸 수 있다.\n5. 대기 시간은 5분마다 새로 고친다." });
@@ -1920,7 +1932,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
