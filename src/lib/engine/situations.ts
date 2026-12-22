@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1850,6 +1850,22 @@ function swipeAway(text: string): Situations | undefined {
     { label: "밀다가 되돌림", value: "끝까지 밀었다가 손을 떼지 않고 되돌림", applies: false, expected: "아무 일도 일어나지 않는다" },
     { label: "반대로", value: `${other}으로 밂`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
     { label: "위아래로 넘기다가", value: "목록을 위아래로 빠르게 넘기며 비스듬히 움직임", applies: false, expected: "목록만 움직인다" },
+  ] };
+}
+
+/** "삭제한 할 일은 5초 안에 되돌릴 수 있다" */
+function undoWithin(text: string): Situations | undefined {
+  const m = text.match(/(삭제|보관|전송|발송|이동|완료|취소)한\s*([가-힣]+(?: [가-힣]+)?)[은는을를]\s+(\d+)\s*(초|분)\s*(?:안에|이내에?|동안)\s*(?:다시\s*)?(?:되돌릴|복구할|취소할|살릴)\s*수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, act, what, num, unit] = m;
+  const n = Number(num);
+  if (n < 2) return undefined;
+  return { axis: "경계값", note: `${act} 뒤 ${n}${unit}`, ask: `${n}${unit} 안에 앱을 끄거나 다른 화면으로 가면 되돌릴 수 있는지에 따라`, points: [
+    { label: "끝나기 직전", value: `${act}하고 ${n - 1}${unit} 뒤 되돌림`, applies: true, expected: `되돌아온다. 자리와 내용이 ${act}하기 전과 같다` },
+    { label: "지난 뒤", value: `${act}하고 ${n + 1}${unit} 뒤`, applies: false, expected: "되돌리는 버튼이 사라져 있다" },
+    { label: "잇달아 둘", value: `2초 간격으로 둘을 ${act}하고 되돌림`, applies: true, open: true, expected: "둘 다 되돌아오는지, 마지막 것만인지 기록해 PM에게 확인한다" },
+    { label: "두 번 누름", value: "되돌리기를 빠르게 두 번 누름", applies: true, expected: `${josa(what, "이", "가")} 하나만 되돌아온다. 둘로 늘지 않는다` },
+    { label: "인터넷 없음", value: `인터넷을 끊고 ${act}한 뒤 되돌리고 다시 연결`, applies: true, expected: "다시 연결한 뒤에도 되돌린 그대로다" },
   ] };
 }
 
