@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? pileUp(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -647,6 +647,19 @@ function pileUp(text: string): Situations | undefined {
     { label: "하나 모자람", value: `서로 다른 사람의 ${what} ${n - 1}${unit}`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act.trim()}` },
     { label: "꼭 채움", value: `서로 다른 사람의 ${what} ${n}${unit}`, applies: true, expected: `다음이 일어난다: ${act.trim()}` },
     { label: "한 사람이 여러 번", value: `한 사람의 ${what} ${n}${unit}`, applies: false, open: true, expected: "한 번으로 세는지, 모두 세는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "탈퇴하면 30일 동안 보관한 뒤 모두 지운다" */
+function keepThenDelete(text: string): Situations | undefined {
+  const m = text.match(/^(?:([가-힣 ]{2,12}?)(?:하|되)면\s+)?[^."]*?(\d+)\s*(일|개월|년|주)\s*(?:동안|간)\s*(?:보관|보존|저장)(?:한|하고|했다가)\s*(?:뒤에?|후에?|나서)?\s*[^."]*?(?:지운|지워|삭제|파기|폐기)/);
+  if (!m) return undefined;
+  const [, act, n, unit] = m;
+  const span = `${n}${unit}`;
+  return { axis: "경계값", note: `${span} 보관 뒤 삭제`, ask: `${act ? `${act.trim()}한 뒤 ` : ""}보관하는 ${span} 안에 되돌리려고 하면`, points: [
+    { label: "보관 끝나기 전", value: `${josa(span, "이", "가")} 되기 하루 전`, applies: false, expected: "다른 사람에게는 보이지 않지만 데이터는 남아 있다" },
+    { label: "보관이 끝남", value: `${josa(span, "이", "가")} 지난 다음 날`, applies: true, expected: "모두 지워져 관리자 화면이나 주소로도 볼 수 없다" },
+    { label: "보관 중에 되돌리기", value: `${span} 안에 다시 로그인하거나 되돌리기를 시도`, applies: false, open: true, expected: "되돌릴 수 있는지, 새로 시작하는지 기록해 PM에게 확인한다" },
   ] };
 }
 
