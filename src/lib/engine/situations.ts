@@ -3185,9 +3185,9 @@ function lastEntry(text: string): Situations | undefined {
   const last = close - Number(m[6]) * (m[7] === "시간" ? 60 : 1);
   if (last <= open) return undefined;
   return { axis: "경계값", note: `${act} ${at(open)}~${at(last)}, 마감 ${at(close)}`, ask: `마감 시각에 아직 안에 있는 사람은 어떻게 되는지에 따라`, points: [
-    { label: "열기 전", value: `${at(open - 1)}에 ${act}`, applies: false, expected: `${act}할 수 없고 여는 시각을 알려 준다` },
+    { label: "열기 전", value: `${at(open - 1)}에 ${act}`, applies: false, expected: `${act}할 수 없다` },
     { label: "여는 시각", value: `${at(open)}에 ${act}`, applies: true, expected: `${act}할 수 있다` },
-    { label: `마지막 ${act}`, value: `${at(last)}에 ${act}`, applies: true, expected: `${act}할 수 있고, 마감이 ${at(close)}임을 알려 준다` },
+    { label: `마지막 ${act}`, value: `${at(last)}에 ${act}`, applies: true, expected: `${act}할 수 있다` },
     { label: `${act} 마감 뒤`, value: `${at(last + 1)}에 ${act}`, applies: false, expected: `아직 닫지 않았어도 ${act}할 수 없다` },
     { label: "안에 있는데 닫음", value: `${at(last)}에 ${act}해서 ${at(close)}까지 있음`, applies: true, open: true, expected: "마감 안내가 나오는지, 쓰던 기능이 끊기는지 기록해 PM에게 확인한다" },
   ] };
@@ -3200,9 +3200,9 @@ function closedShift(text: string): Situations | undefined {
   const day = m[1];
   const next = "월화수목금토일"["월화수목금토일".indexOf(day) + 1] ?? "월";
   return { axis: "경계값", note: `${day}요일 휴무와 공휴일`, ask: `${day}요일과 ${next}요일이 모두 공휴일이면`, points: [
-    { label: `평소 ${day}요일`, value: `공휴일이 아닌 ${day}요일`, applies: true, expected: "문을 닫고, 예약과 입장권 구매도 할 수 없다" },
+    { label: `평소 ${day}요일`, value: `공휴일이 아닌 ${day}요일`, applies: true, expected: "문을 닫는다. 그날로는 예약할 수 없다" },
     { label: `공휴일인 ${day}요일`, value: `공휴일인 ${day}요일`, applies: false, expected: "문을 연다" },
-    { label: "그다음 날", value: `공휴일인 ${day}요일의 다음 날(${next}요일)`, applies: true, expected: "대신 문을 닫고, 예약과 입장권 구매도 할 수 없다" },
+    { label: "그다음 날", value: `공휴일인 ${day}요일의 다음 날(${next}요일)`, applies: true, expected: "대신 문을 닫는다. 그날로는 예약할 수 없다" },
     { label: `평소 ${next}요일`, value: `평소 ${next}요일`, applies: false, expected: "문을 연다" },
     { label: "이틀 연휴", value: `${day}요일과 ${next}요일이 모두 공휴일`, applies: true, open: true, expected: "언제 쉬는지 기록해 PM에게 확인한다" },
   ] };
@@ -3263,7 +3263,7 @@ function savedOffline(text: string): Situations | undefined {
     { label: "내려받은 것", value: `${josa(what, "을", "를")} 내려받고 비행기 모드로 바꿈`, applies: true, expected: "처음부터 끝까지 쓸 수 있다" },
     { label: "껐다 켠 뒤", value: `내려받고 비행기 모드에서 앱을 껐다 켬`, applies: true, expected: "로그인 화면이나 오류에 막히지 않고 쓸 수 있다" },
     { label: "받다가 끊김", value: `절반쯤 내려받았을 때 인터넷이 끊김`, applies: false, expected: "다 받은 것처럼 보이지 않고, 다시 연결하면 이어 받거나 새로 받는다" },
-    { label: "내용이 바뀜", value: `내려받은 뒤 원래 내용이 바뀌고 다시 연결함`, applies: true, expected: "새 내용으로 바뀌거나 새 내용이 있다고 알려 준다" },
+    { label: "내용이 바뀜", value: `내려받은 뒤 원래 내용이 바뀌고 다시 연결함`, applies: true, open: true, expected: "저절로 바뀌는지, 예전 내용이 그대로 나오는지 기록해 PM에게 확인한다" },
     { label: "내려받지 않은 것", value: `내려받지 않은 ${josa(what, "을", "를")} 비행기 모드에서 엶`, applies: false, open: true, expected: "끝없이 기다리지 않는다. 안내 문구는 PM에게 확인한다" },
   ] };
 }
