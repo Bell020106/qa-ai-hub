@@ -1011,6 +1011,25 @@ async function webtoon() {
   check("[웹툰] 성인 작품을 인증 전, 생일 전날과 당일, 주소로 바로 연 때로 확인", want(5, "성인 인증 전에").includes("보이지 않는다") && want(5, "하루 전").includes("볼 수 없다") && want(5, "로그아웃").includes("다른 사람이"), data(5));
   check("[웹툰] 좋아요 순 3개를 2개, 4개, 3번째와 4번째가 같을 때로 확인", want(6, "댓글이 2개").includes("빈 자리") && want(6, "댓글이 4개").includes("더 보기") && want(6, "4번째의").includes("새로 고쳐도"), data(6));
   check("[웹툰] 공개일에 무료로 바뀌는 때를 자정 앞뒤, 결제 도중으로 확인", want(7, "전날 23:59에").includes("돈이 빠지지") && want(7, "공개일 00:00").includes("내지 않아도") && want(7, "하루 전에 산").includes("산 기록"), data(7));
+  const tcIds = project.tcs.slice(0, 3).map((t) => t.id);
+  const begun = (await p.act("startManualRun", { tcIds })).project.runs[0];
+  await p.act("recordManual", { runId: begun.id, tcId: tcIds[0], status: "PASS" });
+  await p.act("recordManual", { runId: begun.id, tcId: tcIds[1], status: "FAIL", message: "다른 회차가 열림" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    page.on("dialog", (d) => d.accept());
+    const row = () => page.locator("tr").filter({ has: page.locator(`a[href="/projects/${p.id}"]`) });
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    const going = await row().innerText();
+    await p.act("finishManualRun", { runId: begun.id });
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    const ended = await row().innerText();
+    check("[첫 화면] 마지막 실행이 어디까지 됐고 어떻게 끝났는지 보인다", going.includes("수동 2/3") && ended.includes("통과 1") && ended.includes("실패 1"), `${going.match(/수동 [^\s]+/)?.[0]} → ${ended.match(/통과[^\t]*/)?.[0]}`);
+    // (웹툰 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (웹툰 점검 끝)
 }
 

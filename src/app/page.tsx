@@ -12,10 +12,21 @@ import type { Recovery } from "@/lib/types";
 type Row = {
   id: string; name: string; domain: string; updatedAt: string; engine: string; stage: number; openP0: number; tcCount: number; defects: number;
   metrics: { aiTotal: number; utilization: number; editRate: number };
+  lastRun?: { status: string; manual: boolean; at: string; done: number; all: number; pass: number; fail: number; blocked: number };
 };
 
 const FILTER = "qa-hub:home";
 const STAGES = ["기획서 등록", "① 분석", "② 설계", "③ TC", "④ 실행", "⑤ 결함"];
+/** 마지막 실행 결과. 돌고 있으면 얼마나 했는지 */
+function LastRun({ r }: { r: Row["lastRun"] }) {
+  if (!r) return <span className="muted">-</span>;
+  if (r.status === "queued") return <span className="muted">대기 중</span>;
+  if (r.status === "running") return <span className="muted">{r.manual ? "수동" : "실행 중"} {r.done}/{r.all}</span>;
+  if (r.status === "error") return <span className="badge FAIL">오류</span>;
+  if (r.status === "canceled") return <span className="muted">취소됨</span>;
+  return <span title={fmtTime(r.at)}>통과 {r.pass}{r.fail > 0 && <> · <span className="badge FAIL">실패 {r.fail}</span></>}{r.blocked > 0 && ` · 막힘 ${r.blocked}`}</span>;
+}
+
 const ENGINE: Record<string, string> = { claude: "Claude", demo: "데모 엔진", rules: "규칙 엔진" };
 
 export default function Home() {
@@ -165,7 +176,7 @@ export default function Home() {
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th></tr>
+                  <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>마지막 실행</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th></tr>
                 </thead>
                 <tbody>
                   {shown.map((r) => (
@@ -176,6 +187,7 @@ export default function Home() {
                       <td>{ENGINE[r.engine] ?? r.engine}</td>
                       <td>{r.openP0 ? <span className="badge P0">{r.openP0}</span> : "-"}</td>
                       <td>{r.tcCount}</td>
+                      <td className="small nowrap"><LastRun r={r.lastRun} /></td>
                       <td>{r.metrics.aiTotal ? `${r.metrics.utilization}% / ${r.metrics.editRate}%` : "-"}</td>
                       <td>{r.defects || "-"}</td>
                       <td className="muted small nowrap">{fmtTime(r.updatedAt)}</td>

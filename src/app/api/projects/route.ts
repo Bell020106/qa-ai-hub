@@ -8,6 +8,13 @@ import { isOpenDefect, PLATFORMS, type Project } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/** 첫 화면에서 과제를 열지 않고도 마지막 실행이 어떻게 됐는지 보이게 한다 */
+function lastRunOf({ runs: [r] }: Project) {
+  if (!r) return undefined;
+  const n = (s: string) => r.results.filter((x) => x.status === s).length;
+  return { status: r.status, manual: r.kind === "manual", at: r.createdAt, done: r.results.length, all: r.tcIds.length, pass: n("PASS"), fail: n("FAIL"), blocked: n("BLOCKED") };
+}
+
 export async function GET() {
   return handle(() =>
     listProjects().map((p) => ({
@@ -21,6 +28,7 @@ export async function GET() {
       tcCount: p.tcs.filter((t) => t.status !== "deleted").length,
       defects: p.defects.filter(isOpenDefect).length,
       metrics: tcMetrics(p),
+      lastRun: lastRunOf(p),
     })),
   );
 }
