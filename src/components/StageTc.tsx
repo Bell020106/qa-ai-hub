@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Badge, Empty, Gate, RunBtn, Stat, type StageProps, type View } from "./ui";
-import type { TestCase } from "@/lib/types";
+import { useEffect, useRef, useState } from "react";
+import { unsaved, Badge, Empty, Gate, RunBtn, Stat, type StageProps, type View } from "./ui";
+import { useDraft } from "./useDraft";
+import { adaptActions } from "@/lib/actions";
+import { ACTION_TYPES, TARGETLESS, type Action, type TestCase } from "@/lib/types";
 
 type Tc = View["project"]["tcs"][number];
 
@@ -12,14 +14,19 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
+  const [dirty, setDirty] = useState(false);
+  // 단계 탭으로 옮길 때도 물어볼 수 있게 알린다
+  useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
+  const [onlyChanged, setOnlyChanged] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
 
-  if (!p.design) return <Empty>먼저 ② 테스트 설계를 실행하세요.</Empty>;
+  if (!p.design) return <Empty>먼저 ② 테스트 설계를 실행하세요.{p.carry && ` 이전 TC ${p.carry.tcs.filter((t) => t.status !== "deleted").length}건은 보관 중이며, 다시 생성할 때 바뀌지 않은 내용을 이어받습니다.`}</Empty>;
   const openP0 = p.analysis?.questions.filter((x) => x.priority === "P0" && x.status === "open").length ?? 0;
 
   if (!p.tcs.length)
     return (
       <Empty>
+        {p.carry && <p className="callout small" style={{ display: "inline-block" }}>이전 TC {p.carry.tcs.filter((t) => t.status !== "deleted").length}건을 보관하고 있습니다. 생성하면 바뀌지 않은 TC의 검수·수정 내용을 이어받습니다.</p>}
         <p>설계 매트릭스의 각 행을 표준 16컬럼 TC로 펼칩니다. 다른 과제에서 <b>검수 완료된 TC</b>는 정답 예시로 함께 주입됩니다.</p>
         {openP0 > 0 && <p className="callout warn small" style={{ display: "inline-block" }}>미해결 P0 문의 {openP0}건 — 경고와 함께 진행합니다.</p>}
         {!p.design.gate.passed && <p className="callout err small" style={{ display: "inline-block" }}>설계 게이트 {p.design.gate.score}점 — 100점이 아니면 생성할 수 없습니다.</p>}
@@ -33,20 +40,55 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const rows = p.tcs.filter(
     (t) =>
       (showDeleted || t.status !== "deleted") &&
+      (!onlyChanged || (t.changed && t.status === "draft")) &&
       (!type || t.type === type) &&
-      (!q || [t.id, t.reqId, t.depth2, t.depth3, t.steps, t.expected].join(" ").toLowerCase().includes(q.toLowerCase())),
+      (!q || [t.id, t.reqId, t.depth1, t.depth2, t.depth3, t.testData, t.precondition, t.steps, t.expected, t.note].join(" ").toLowerCase().includes(q.toLowerCase())),
   );
   const selected = p.tcs.find((t) => t.id === sel) ?? null;
-  const drafts = p.tcs.filter((t) => t.status === "draft").length;
+  // 일괄 검수는 지금 목록에 보이는 초안에만 적용한다
+  const drafts = rows.filter((t) => t.status === "draft").map((t) => t.id);
+  const filtered = Boolean(q || type || onlyChanged);
+  // 저장하지 않은 수정이 있으면 다른 TC로 옮기거나 닫기 전에 묻는다
+  const leave = (next: string | null) => {
+    if (next === sel || (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 이동할까요?"))) return;
+    jump(next);
+  };
+  const jump = (next: string | null) => {
+    setDirty(false);
+    setSel(next);
+    // 키보드로 쓰는 사람이 목록에서 보던 자리로 돌아오게 한다
+    if (!next && sel) document.getElementById(`row-${sel}`)?.focus();
+  };
+  const at = rows.findIndex((t) => t.id === sel);
+  // 지금 TC 다음에 있는 초안. 끝까지 갔으면 앞에 남은 것
+  const nextDraft = [...rows.slice(at + 1), ...rows.slice(0, Math.max(0, at))].find((t) => t.status === "draft")?.id;
+  const add = async (patch?: Partial<TestCase>) => {
+    if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 추가할까요?")) return;
+    const max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
+    if (!(await act({ type: "addTc", patch }, patch ? "복제했습니다. 다른 부분을 고쳐 주세요." : "TC를 추가했습니다. 내용을 채워 주세요."))) return;
+    setQ("");
+    setType("");
+    setOnlyChanged(false);
+    setDirty(false);
+    setSel(`TC-${String(max + 1).padStart(3, "0")}`);
+  };
 
   return (
     <div className="col">
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h2>테스트 케이스</h2>
-        <RunBtn primary={false} busy={busy} id="generateTcs" onClick={() => confirm("다시 생성하면 검수·수정 내용이 사라집니다. 계속할까요?") && act({ type: "generateTcs", force: true }, "TC를 다시 생성했습니다")}>다시 생성</RunBtn>
+        <RunBtn primary={false} busy={busy} id="generateTcs" onClick={() => confirm("TC를 다시 생성할까요? 초안이 바뀌지 않은 TC의 검수·수정 내용은 이어받습니다.") && act({ type: "generateTcs", force: true }, "TC를 다시 생성했습니다")}>다시 생성</RunBtn>
         <a className="btn" href={`/api/projects/${p.id}/export?type=tc-csv`}>CSV 내보내기</a>
         <RunBtn busy={busy} id="x" onClick={() => go(4)}>다음: ④ 실행 →</RunBtn>
       </div>
+
+      {p.carrySummary && (
+        <div className="callout small">
+          이전 TC에서 {p.carrySummary.kept}건을 이어받았고(검수 완료 {p.carrySummary.reviewed}건 포함), 새로 만들었거나 내용이 바뀐 TC가 {p.carrySummary.changed}건 있습니다.
+          {p.carrySummary.parked > 0 && ` 맞는 요구사항이 없어진 TC 중 QA가 쓰거나 고친 ${p.carrySummary.parked}건은 [삭제된 TC 보기]에 보관했습니다.`}
+          {p.tcs.some((t) => t.changed && t.status === "draft") && <> <button className="btn sm" onClick={() => setOnlyChanged(!onlyChanged)}>{onlyChanged ? "전체 보기" : "바뀐 TC만 보기"}</button></>}
+        </div>
+      )}
 
       <div className="grid2">
         {p.tcGate && <Gate gate={p.tcGate} title="TC 품질 게이트 (스킬 준수 검사)" />}
@@ -60,15 +102,15 @@ export function TcStage({ view, act, busy, go }: StageProps) {
 
       <div className="panel">
         <div className="row mb">
-          <input style={{ maxWidth: 280 }} placeholder="검색 (ID, REQ, 절차, 기대 결과)" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value)}>
+          <input style={{ maxWidth: 280 }} aria-label="TC 검색" placeholder="검색 (ID, REQ, 데이터, 기대 결과)" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select aria-label="유형 고르기" style={{ width: 130 }} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">모든 유형</option>
             {["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}
           </select>
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 삭제된 TC 보기</label>
           <span className="grow" />
-          <button className="btn sm" onClick={() => act({ type: "addTc" }, "TC를 추가했습니다")}>+ TC 추가</button>
-          <button className="btn sm primary" disabled={!drafts} onClick={() => act({ type: "setTcStatus", tcId: "*", patch: { status: "reviewed" } }, "전체 검수 완료")}>초안 {drafts}건 일괄 검수 완료</button>
+          <button className="btn sm" onClick={() => add()}>+ TC 추가</button>
+          <button className="btn sm primary" disabled={!drafts.length} onClick={() => confirm(`${filtered ? "목록에 보이는 " : ""}초안 ${drafts.length}건을 검수 완료로 바꿀까요? 검수 완료한 TC는 다음 과제의 정답 예시로 쓰입니다.`) && act({ type: "setTcStatus", tcId: "*", tcIds: drafts, patch: { status: "reviewed" } }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>{filtered ? "보이는 " : ""}초안 {drafts.length}건 일괄 검수 완료</button>
         </div>
         <div className="table-wrap" style={{ maxHeight: 620 }}>
           <table>
@@ -77,7 +119,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
             </thead>
             <tbody>
               {rows.map((t) => (
-                <tr key={t.id} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => setSel(t.id)}>
+                <tr key={t.id} id={`row-${t.id}`} tabIndex={0} aria-label={`${t.id} 열기`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leave(t.id); } }} className={`clickable ${t.status === "deleted" ? "deleted" : ""} ${sel === t.id ? "selected" : ""}`} onClick={() => leave(t.id)}>
                   <td className="nowrap"><b>{t.id}</b></td>
                   <td className="nowrap small">{t.reqId}</td>
                   <td className="small">{t.depth1} › {t.depth2} › <b>{t.depth3}</b></td>
@@ -85,9 +127,10 @@ export function TcStage({ view, act, busy, go }: StageProps) {
                   <td className="small">{t.priority}</td>
                   <td className="small">{t.testData}</td>
                   <td className="small">{t.expected}</td>
-                  <td className="small nowrap">{t.actions.length ? `액션 ${t.actions.length}` : <span className="muted">자연어</span>}</td>
+                  <td className="small nowrap">{t.platform !== "Web" ? <span className="muted">수동 ({t.platform})</span> : t.actions.length ? `액션 ${t.actions.length}` : <span className="muted">자연어</span>}</td>
                   <td className="nowrap">
                     {t.status === "reviewed" ? <Badge k="ok">검수 완료</Badge> : t.status === "deleted" ? <Badge>삭제</Badge> : <Badge>초안</Badge>}
+                    {t.changed && t.status === "draft" && <Badge k="P1">바뀜</Badge>}
                     {t.edited && <Badge k="accent">수정됨</Badge>}
                     {t.origin === "manual" && <Badge k="accent">QA 작성</Badge>}
                   </td>
@@ -97,7 +140,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           </table>
         </div>
       </div>
-      {selected && <TcDrawer key={selected.id} tc={selected} act={act} onClose={() => setSel(null)} reqIds={p.design.requirements.map((r) => r.id)} />}
+      {selected && <TcDrawer key={selected.id} project={p} busy={busy} tc={selected} targets={targetsOf(p.screenMap)} act={act} onDirty={setDirty} platforms={p.platforms} onClose={() => leave(null)} prev={at > 0 ? rows[at - 1].id : undefined} next={at >= 0 ? rows[at + 1]?.id : undefined} nextDraft={nextDraft} onMove={leave} onDone={jump} onCopy={add} reqIds={p.design.requirements.map((r) => r.id)} />}
     </div>
   );
 }
@@ -107,28 +150,109 @@ const FIELDS: [keyof TestCase, string, number][] = [
   ["precondition", "사전 조건", 2], ["testData", "테스트 데이터", 2], ["steps", "테스트 절차", 5], ["expected", "기대 결과", 3], ["note", "비고", 2],
 ];
 
-function TcDrawer({ tc, act, onClose, reqIds }: { tc: Tc; act: StageProps["act"]; onClose: () => void; reqIds: string[] }) {
-  const [f, setF] = useState<Tc>(tc);
-  useEffect(() => setF(tc), [tc]);
-  const dirty = FIELDS.some(([k]) => f[k] !== tc[k]) || f.type !== tc.type || f.priority !== tc.priority || f.reqId !== tc.reqId;
-  const save = () =>
-    act({ type: "updateTc", tcId: tc.id, patch: { depth1: f.depth1, depth2: f.depth2, depth3: f.depth3, precondition: f.precondition, testData: f.testData, steps: f.steps, expected: f.expected, note: f.note, type: f.type, priority: f.priority, reqId: f.reqId } }, "저장했습니다");
+/** 화면 요소 정의에서 요소 위치만 뽑는다 (액션 편집기의 자동 완성) */
+export const targetsOf = (screenMap: string) =>
+  screenMap.split("\n").map((l) => l.trim()).filter((l) => l && !/^(경로|#)/.test(l)).map((l) => {
+    const [target, ...desc] = l.split(/\s{2,}|\t/);
+    return { target, desc: desc.join(" ") };
+  });
+
+const ACTION_LABEL: Record<Action["type"], string> = {
+  goto: "이동", fill: "입력", select: "선택", check: "체크", uncheck: "체크 해제", click: "클릭", hover: "마우스 올리기", press: "키 누르기", upload: "파일 첨부", dismissDialog: "다음 확인 창에서 취소",
+  expectText: "✓ 글자 일치", expectNotText: "✓ 글자 불일치", expectContains: "✓ 글자 포함", expectValue: "✓ 입력값", expectVisible: "✓ 보임", expectHidden: "✓ 안 보임", expectDisabled: "✓ 비활성", expectEnabled: "✓ 활성", expectChecked: "✓ 선택됨", expectUnchecked: "✓ 선택 안 됨", expectUrl: "✓ 주소 포함", expectDialog: "✓ 알림 창 문구",
+};
+const HAS_VALUE = new Set<Action["type"]>(["fill", "select", "press", "expectText", "expectNotText", "expectContains", "expectValue", "expectUrl", "upload", "expectDialog"]);
+
+const isCheck = (a: Action) => a.type.startsWith("expect");
+
+export function ActionEditor({ actions, targets, onChange, title = "실행 액션", hint = "워커가 위에서부터 그대로 실행합니다. ✓ 검증이 하나 이상 있어야 PASS를 판정합니다." }: { title?: string; hint?: string; actions: Action[]; targets: { target: string; desc: string }[]; onChange: (a: Action[]) => void }) {
+  const set = (i: number, patch: Partial<Action>) => onChange(actions.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+  const move = (i: number, to: number) => { const next = [...actions]; next.splice(to, 0, ...next.splice(i, 1)); onChange(next); };
+  return (
+    <div>
+      <b>{title}</b> <span className="muted small">{hint}</span>
+      <datalist id="screen-targets">{targets.map((t) => <option key={t.target} value={t.target}>{t.desc}</option>)}</datalist>
+      <div style={{ marginTop: 8 }}>
+        {actions.map((a, i) => (
+          <div className="action-row" key={i}>
+            <select aria-label={`${i + 1}번 액션 종류`} value={a.type} onChange={(e) => set(i, { type: e.target.value as Action["type"] })}>{ACTION_TYPES.map((t) => <option key={t} value={t}>{ACTION_LABEL[t]}</option>)}</select>
+            {TARGETLESS.includes(a.type) ? <span /> : <input aria-label={`${i + 1}번 액션 대상`} list={a.type === "goto" ? undefined : "screen-targets"} value={a.target ?? ""} placeholder={a.type === "goto" ? "/경로" : "label=이메일"} onChange={(e) => set(i, { target: e.target.value })} />}
+            {HAS_VALUE.has(a.type) ? <input aria-label={`${i + 1}번 액션 값`} value={a.value ?? ""} placeholder={a.type === "upload" ? "영수증.pdf 또는 큰파일.jpg 11MB" : a.type === "expectDialog" ? "알림 문구 일부" : "값"} onChange={(e) => set(i, { value: e.target.value })} /> : <span />}
+            <span className="row action-tools">
+              <button className="btn sm ghost" title="위로" aria-label={`${i + 1}번 액션 위로`} disabled={!i} onClick={() => move(i, i - 1)}>↑</button>
+              <button className="btn sm ghost" title="아래로" aria-label={`${i + 1}번 액션 아래로`} disabled={i === actions.length - 1} onClick={() => move(i, i + 1)}>↓</button>
+              <button className="btn sm ghost" title="아래에 하나 더" aria-label={`${i + 1}번 액션 복제`} onClick={() => onChange(actions.flatMap((x, j) => (j === i ? [x, { ...x }] : [x])))}>⧉</button>
+              <button className="btn sm ghost" title="삭제" aria-label={`${i + 1}번 액션 삭제`} onClick={() => onChange(actions.filter((_, j) => j !== i))}>✕</button>
+            </span>
+          </div>
+        ))}
+        <button className="btn sm" onClick={() => onChange([...actions, actions.length ? { type: "click", target: "" } : { type: "goto", target: "/" }])}>+ 액션 추가</button>
+      </div>
+    </div>
+  );
+}
+
+function TcDrawer({ project, busy, tc, targets, act, onClose, reqIds, onDirty, platforms, prev, next, nextDraft, onMove, onDone, onCopy }: { prev?: string; next?: string; nextDraft?: string; onMove: (id: string) => void; onDone: (id: string) => void; onCopy: (patch: Partial<TestCase>) => void; project: View["project"]; busy: string | null; onDirty: (d: boolean) => void; platforms: string[]; tc: Tc; targets: { target: string; desc: string }[]; act: StageProps["act"]; onClose: () => void; reqIds: string[] }) {
+  const [f, setF, commit] = useDraft<Tc>(tc);
+  const dirty = FIELDS.some(([k]) => f[k] !== tc[k]) || f.type !== tc.type || f.priority !== tc.priority || f.reqId !== tc.reqId || JSON.stringify(f.actions) !== JSON.stringify(tc.actions) || f.platform !== tc.platform;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  const save = () => commit((patch, was) =>
+    act({ type: "updateTc", tcId: tc.id, was, patch: { ...patch, ...(patch.actions && { actions: f.actions.map((a) => ({ ...a, value: HAS_VALUE.has(a.type) ? a.value ?? "" : undefined })) }) } }, "저장했습니다"));
+
+  // 이 TC만 돌려 보며 액션을 다듬는다
+  const running = project.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"));
+  const mine = project.runs.find((r) => r.tcVersion === project.tcVersion && r.tcIds.includes(tc.id));
+  const last = mine?.results.find((r) => r.tcId === tc.id);
+  const waiting = mine && !last && (mine.status === "queued" || mine.status === "running") && mine.kind !== "manual";
+  const tryRun = async () => {
+    if (dirty && !(await save())) return;
+    await act({ type: "startRun", tcIds: [tc.id] }, `${tc.id}만 실행합니다`);
+  };
+  // 액션을 가져올 수 있는 다른 TC. 같은 요구사항의 것을 먼저 보여 준다
+  const donors = project.tcs.filter((t) => t.id !== tc.id && t.status !== "deleted" && t.platform === "Web" && t.actions.length).sort((a, b) => Number(b.reqId === tc.reqId) - Number(a.reqId === tc.reqId));
+  const [copied, setCopied] = useState("");
+  const copyFrom = (id: string) => {
+    const from = donors.find((t) => t.id === id);
+    if (!from || (f.actions.length && !confirm("지금 있는 실행 액션을 바꿀까요?"))) return;
+    const { actions, changed } = adaptActions(from.actions, from.testData, f.testData);
+    setF({ ...f, actions });
+    setCopied(`${id}의 액션을 가져왔습니다. ${changed ? `입력값 ${changed}곳을 이 TC의 테스트 데이터(${f.testData})에 맞췄습니다. ` : ""}${actions.some(isCheck) ? "✓ 검증은 그대로이니 이 TC의 기대 결과에 맞는지 확인하세요." : ""}`);
+  };
+
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    // 한글을 조합하는 중에 누른 Esc는 글자를 취소하는 것이다
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.isComposing && !e.defaultPrevented) close.current(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const review = async () => (!dirty || (await save())) && act({ type: "setTcStatus", tcId: tc.id, patch: { status: "reviewed" } }, "검수 완료");
+  const copy = () => onCopy({ ...Object.fromEntries(FIELDS.map(([k]) => [k, tc[k]])), note: `${tc.id} 복제`, type: tc.type, priority: tc.priority, risk: tc.risk, reqId: tc.reqId, platform: tc.platform, actions: tc.actions });
 
   let original: Record<string, string> | null = null;
   try { original = tc.aiSnapshot ? JSON.parse(tc.aiSnapshot) : null; } catch {}
 
   return (
-    <div className="drawer">
+    <div className="drawer" ref={box} tabIndex={-1} role="dialog" aria-label={`${tc.id} 편집`}>
       <div className="row mb">
         <h2 className="grow">{tc.id}</h2>
-        <button className="btn sm ghost" onClick={onClose}>✕ 닫기</button>
+        <button className="btn sm" aria-label="이전 TC" disabled={!prev} onClick={() => prev && onMove(prev)}>←</button>
+        <button className="btn sm" aria-label="다음 TC" disabled={!next} onClick={() => next && onMove(next)}>→</button>
+        <button className="btn sm" disabled={!!busy} onClick={copy}>복제</button>
+        <button className="btn sm ghost" title="Esc" onClick={onClose}>✕ 닫기</button>
       </div>
       <div className="col">
         <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <label className="field">REQ<select value={f.reqId} onChange={(e) => setF({ ...f, reqId: e.target.value })}>{reqIds.map((r) => <option key={r}>{r}</option>)}</select></label>
+          <label className="field">REQ<select value={f.reqId} onChange={(e) => setF({ ...f, reqId: e.target.value })}>{!reqIds.includes(f.reqId) && <option value={f.reqId}>요구사항 선택</option>}{reqIds.map((r) => <option key={r}>{r}</option>)}</select></label>
           <label className="field">유형<select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as Tc["type"] })}>{["기능", "UI", "예외", "경계값", "회귀"].map((x) => <option key={x}>{x}</option>)}</select></label>
           <label className="field">우선순위<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as Tc["priority"] })}>{["High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>
+        {tc.origin === "manual" && platforms.length > 1 && (
+          <label className="field">플랫폼<select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Tc["platform"] })}>{platforms.map((x) => <option key={x}>{x}</option>)}</select></label>
+        )}
         {FIELDS.map(([k, label, rows]) => (
           <label key={k} className="field">
             {label}
@@ -139,17 +263,30 @@ function TcDrawer({ tc, act, onClose, reqIds }: { tc: Tc; act: StageProps["act"]
             )}
           </label>
         ))}
-        {tc.actions.length > 0 && (
-          <div>
-            <b>실행 액션</b> <span className="muted small">(워커가 결정적으로 실행)</span>
-            <div className="logbox" style={{ marginTop: 6 }}>{tc.actions.map((a, i) => `${i + 1}. ${a.type} ${a.target ?? ""} ${a.value !== undefined ? `"${a.value}"` : ""}`).join("\n")}</div>
-          </div>
+        {tc.platform === "Web" ? (
+          <>
+            <ActionEditor actions={f.actions} targets={targets} onChange={(actions) => setF({ ...f, actions })} />
+            <div className="row">
+              {donors.length > 0 && (
+                <select aria-label="다른 TC에서 액션 가져오기" style={{ width: 300 }} value="" onChange={(e) => copyFrom(e.target.value)}>
+                  <option value="">다른 TC에서 액션 가져오기…</option>
+                  {donors.map((t) => <option key={t.id} value={t.id}>{t.id} · {t.reqId === tc.reqId ? "같은 REQ · " : ""}{t.depth3}</option>)}
+                </select>
+              )}
+              <button className="btn sm" disabled={!f.actions.length || !project.targetUrl || running || !!busy || tc.status === "deleted"} title={project.targetUrl ? undefined : "기획서 탭에서 테스트 대상 URL을 먼저 입력하세요"} onClick={tryRun}>▶ {dirty ? "저장하고 " : ""}이 TC만 실행</button>
+              {waiting && <span className="small muted"><span className="spin" /> {mine.status === "queued" ? "워커 대기 중" : "실행 중"}</span>}
+              {last && <span className="small"><Badge k={last.status}>{last.status}</Badge> {last.status === "PASS" ? "최근 실행" : last.message}</span>}
+            </div>
+            {copied && <div className="callout small">{copied}</div>}
+          </>
+        ) : (
+          <div className="callout small">{tc.platform} TC는 ④ 실행의 [수동 실행]으로 결과를 기록합니다.</div>
         )}
         {tc.edited && original && (
           <div className="callout small">
             <b>AI 초안 대비 변경</b>
             {Object.entries(original).filter(([k, v]) => String(tc[k as keyof Tc]) !== v).map(([k, v]) => (
-              <div key={k} style={{ marginTop: 4 }}><b>{k}</b>: <s>{v}</s></div>
+              <div key={k} style={{ marginTop: 4 }}><b>{FIELDS.find(([f]) => f === k)?.[1] ?? { type: "유형", priority: "우선순위", reqId: "REQ" }[k] ?? k}</b>: <s>{v}</s></div>
             ))}
           </div>
         )}
@@ -161,7 +298,9 @@ function TcDrawer({ tc, act, onClose, reqIds }: { tc: Tc; act: StageProps["act"]
           )}
           <span className="grow" />
           <button className="btn" disabled={!dirty} onClick={save}>저장</button>
-          {tc.status === "draft" && <button className="btn primary" onClick={async () => { if (dirty) await save(); await act({ type: "setTcStatus", tcId: tc.id, patch: { status: "reviewed" } }, "검수 완료"); }}>검수 완료</button>}
+          {tc.status === "reviewed" && <button className="btn" onClick={() => act({ type: "setTcStatus", tcId: tc.id, patch: { status: "draft" } }, "초안으로 되돌렸습니다")}>검수 취소</button>}
+          {tc.status === "draft" && <button className="btn primary" onClick={review}>검수 완료</button>}
+          {tc.status === "draft" && nextDraft && <button className="btn primary" title={`다음 초안: ${nextDraft}`} onClick={async () => { if (await review()) onDone(nextDraft); }}>검수하고 다음 →</button>}
         </div>
       </div>
     </div>

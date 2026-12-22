@@ -1,5 +1,9 @@
 "use client";
 
+export class ApiError extends Error {
+  constructor(message: string, public code?: string) { super(message); }
+}
+
 export async function call<T = unknown>(url: string, body?: unknown, method?: string): Promise<T> {
   const res = await fetch(url, {
     method: method ?? (body === undefined ? "GET" : "POST"),
@@ -8,7 +12,7 @@ export async function call<T = unknown>(url: string, body?: unknown, method?: st
     cache: "no-store",
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((json as { error?: string }).error ?? `요청 실패 (${res.status})`);
+  if (!res.ok) throw new ApiError((json as { error?: string }).error ?? `요청 실패 (${res.status})`, (json as { code?: string }).code);
   return json as T;
 }
 

@@ -1,0 +1,77 @@
+import { answerStatus } from "./answers";
+import type { Project, Question, Requirement, TestCase } from "./types";
+
+// ─────────────────────────────────────────────────────────────
+// 다시 만들 때 QA와 PM이 한 일을 이어받는다.
+// 바뀌지 않은 요구사항의 답변·검수·수정·실행 액션은 그대로 두고, 바뀐 것만 새 초안으로 만든다.
+// ─────────────────────────────────────────────────────────────
+
+/** 이전 문의에 달린 답변을 새 문의로 옮긴다. 근거 요구사항까지 같을 때만 옮기고, 나머지는 다시 확인할 답변으로 남긴다. */
+export function carryAnswers(prev: Question[], next: Question[], parked: Question[] = []) {
+  const key = (q: Question) => `${q.question}\n${q.basis ?? ""}`;
+  const answered = [...prev, ...parked].filter((q) => q.answer);
+  const used = new Set<Question>();
+  for (const q of next) {
+    const old = answered.find((o) => !used.has(o) && key(o) === key(q));
+    if (!old) continue;
+    used.add(old);
+    Object.assign(q, { answer: old.answer, answeredAt: old.answeredAt, status: answerStatus(q.question, old.answer) });
+  }
+  return answered.filter((o) => !used.has(o));
+}
+
+/** "최대 5개" → "최대 6개"처럼 숫자만 바뀐, 아직 답이 없는 문의 */
+export function sameButNumbers(old: Question, list: Question[]) {
+  const bare = (s: string) => s.replace(/\d[\d,.]*/g, "#");
+  const hits = list.filter((q) => !q.answer && bare(q.question) === bare(old.question) && bare(q.basis ?? "") === bare(old.basis ?? ""));
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
+export type CarrySource = { tcs: TestCase[]; reqs: Pick<Requirement, "id" | "title" | "description">[] };
+
+/** 아직 이어받지 않은 이전 TC. 설계를 다시 하면 목록에서 비우고 여기로 옮겨 둔다. */
+export function stashTcs(p: Project) {
+  if (p.tcs.length) p.carry = { tcs: p.tcs, reqs: (p.design?.requirements ?? []).map(({ id, title, description }) => ({ id, title, description })) };
+}
+
+export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requirement[], isEdited: (t: TestCase) => boolean) {
+  const textOf = (list: CarrySource["reqs"], id: string) => list.find((r) => r.id === id)?.description ?? "";
+  const key = (t: TestCase, list: CarrySource["reqs"]) => [textOf(list, t.reqId), t.platform, t.depth3, t.aiSnapshot].join("\n");
+  const rest = [...source.tcs];
+  /** 이전 TC 번호 → 새 번호. 결함이 같은 TC를 계속 가리키게 한다 */
+  const moved: Record<string, string> = {};
+  let reviewed = 0;
+  let kept = 0;
+
+  const tcs: TestCase[] = next.map((n) => {
+    const i = rest.findIndex((o) => o.origin === "ai" && key(o, source.reqs) === key(n, reqs));
+    if (i < 0) return { ...n, changed: true };
+    const [o] = rest.splice(i, 1);
+    kept++;
+    moved[o.id] = n.id;
+    if (o.status === "reviewed") reviewed++;
+    // QA가 다른 REQ로 옮긴 것이 아니라면 번호만 새 설계에 맞춘다
+    return { ...o, id: n.id, reqId: n.reqId };
+  });
+
+  // QA가 직접 쓴 TC는 같은 요구사항이 남아 있으면 이어 붙이고, 없으면 삭제 목록에 보관한다.
+  // AI 초안이라도 QA가 고쳤거나 메모·실행 액션을 넣은 것은 보관해 옮겨 적을 수 있게 한다.
+  let parked = 0;
+  let num = tcs.length;
+  const add = (t: TestCase) => {
+    const id = `TC-${String(++num).padStart(3, "0")}`;
+    if (t.status !== "deleted") moved[t.id] = id;
+    tcs.push({ ...t, id });
+  };
+  for (const o of rest) {
+    const old = source.reqs.find((r) => r.id === o.reqId);
+    const same = old && reqs.find((r) => r.description === old.description);
+    if (o.origin === "manual" && same) add({ ...o, reqId: same.id });
+    else if (o.origin === "manual" || (o.status !== "deleted" && (isEdited(o) || o.actions.length || (o.aiNote !== undefined && o.note !== o.aiNote)))) {
+      if (o.status !== "deleted") parked++;
+      const from = `이전 기획서의 ${o.id}${old ? ` (${old.title})` : ""}에서 보관`;
+      add({ ...o, origin: "manual", status: "deleted", reqId: same?.id ?? "", aiSnapshot: undefined, note: o.note.includes("에서 보관") ? o.note : [from, o.note].filter(Boolean).join("\n") });
+    }
+  }
+  return { tcs, moved, summary: { kept, reviewed, changed: next.length - kept, parked } };
+}

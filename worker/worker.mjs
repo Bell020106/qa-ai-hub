@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import { AGENT_TOOLS, activePage, agentTool, checkTarget, collectElements, netReason, open, prepareState, runActions } from "./browser.mjs";
 
 const fileEnv = {};
 loadEnv();
@@ -18,87 +19,43 @@ const WORKER_ID = process.env.WORKER_ID || "local-worker-1";
 const CONCURRENCY = Math.max(1, Number(process.env.WORKER_CONCURRENCY) || 3);
 const HEADLESS = process.env.WORKER_HEADLESS !== "false";
 const MODEL = fileEnv.CLAUDE_MODEL || "claude-opus-5-5";
-const STEP_TIMEOUT = 5000;
+// 설치형 앱은 Windows 기본 브라우저(Edge)를 써서 Chromium을 따로 내려받지 않는다
+const BROWSER_CHANNEL = process.env.WORKER_BROWSER_CHANNEL || "";
 
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString("ko-KR")}]`, ...a);
 
 async function api(p, body) {
   const res = await fetch(HUB + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
-  if (!res.ok) throw new Error(`${p} → ${res.status} ${await res.text()}`);
+  if (!res.ok) throw Object.assign(new Error(`${p} → ${res.status} ${await res.text()}`), { status: res.status });
   return res.json();
 }
 
-// ── 결정적 액션 실행 ─────────────────────────────────────────
-const byId = (page, id) => page.locator(`[data-testid="${id}"]`);
-
-async function runActions(page, baseUrl, tc, logs) {
-  for (const [i, a] of tc.actions.entries()) {
-    const tag = `${i + 1}. ${a.type}${a.target ? ` ${a.target}` : ""}${a.value !== undefined ? ` "${a.value}"` : ""}`;
-    logs.push(tag);
+/** 결과 보고는 허브가 잠깐 응답하지 않아도 잃지 않도록 다시 시도한다 */
+async function report(p, body) {
+  for (let n = 1; ; n++) {
     try {
-      switch (a.type) {
-        case "goto":
-          await page.goto(new URL(a.target, baseUrl).toString(), { waitUntil: "networkidle" });
-          break;
-        case "fill":
-          await byId(page, a.target).fill(a.value ?? "", { timeout: STEP_TIMEOUT });
-          break;
-        case "click":
-          await byId(page, a.target).click({ timeout: STEP_TIMEOUT });
-          break;
-        case "expectVisible":
-          await byId(page, a.target).waitFor({ state: "visible", timeout: STEP_TIMEOUT });
-          break;
-        case "expectHidden":
-          await byId(page, a.target).waitFor({ state: "hidden", timeout: STEP_TIMEOUT });
-          break;
-        case "expectDisabled": {
-          const el = byId(page, a.target);
-          await el.waitFor({ timeout: STEP_TIMEOUT });
-          if (!(await el.isDisabled())) return fail(`'${a.target}'이(가) 비활성화되어 있지 않음`);
-          break;
-        }
-        case "expectText":
-        case "expectNotText": {
-          const el = byId(page, a.target);
-          await el.waitFor({ timeout: STEP_TIMEOUT });
-          // 짧게 재시도: 클릭 직후 렌더링 지연 흡수
-          let actual = "";
-          for (let t = 0; t < 10; t++) {
-            actual = (await el.innerText()).trim();
-            if ((actual === a.value) === (a.type === "expectText")) break;
-            await page.waitForTimeout(100);
-          }
-          const match = actual === a.value;
-          if (a.type === "expectText" && !match) return fail(`'${a.target}' 기대 "${a.value}" / 실제 "${actual}"`);
-          if (a.type === "expectNotText" && match) return fail(`'${a.target}'에 "${a.value}"가 표시되면 안 됨`);
-          break;
-        }
-        default:
-          return { status: "BLOCKED", message: `지원하지 않는 액션: ${a.type}` };
-      }
+      return await api(p, body);
     } catch (e) {
-      // 요소를 찾지 못한 것은 결함이라기보다 실행 불가 → BLOCKED (QA가 재분류)
-      return { status: "BLOCKED", message: `${tag} 실행 불가: ${String(e.message).split("\n")[0]}` };
+      if (n >= 4 || (e.status >= 400 && e.status < 500)) throw e;
+      await new Promise((r) => setTimeout(r, n * 700));
     }
-  }
-  return { status: "PASS", message: `액션 ${tc.actions.length}개 모두 통과` };
-
-  function fail(message) {
-    logs.push(`  ✗ ${message}`);
-    return { status: "FAIL", message };
   }
 }
 
-// ── 에이전트 모드: Claude가 자연어 TC를 읽고 브라우저를 조작 ─────
-const AGENT_TOOLS = [
-  { name: "read_page", description: "현재 페이지의 URL, 보이는 텍스트, 상호작용 가능한 요소(data-testid, 역할, 텍스트, 비활성 여부)를 읽는다.", input_schema: { type: "object", properties: {}, additionalProperties: false } },
-  { name: "goto", description: "대상 앱 안의 경로로 이동한다. 예: /cart", input_schema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false } },
-  { name: "click", description: "요소를 클릭한다. testid가 있으면 testid를, 없으면 보이는 text를 쓴다.", input_schema: { type: "object", properties: { testid: { type: "string" }, text: { type: "string" } }, additionalProperties: false } },
-  { name: "fill", description: "입력란에 값을 입력한다.", input_schema: { type: "object", properties: { testid: { type: "string" }, placeholder: { type: "string" }, value: { type: "string" } }, required: ["value"], additionalProperties: false } },
-  { name: "finish", description: "판정을 확정하고 종료한다. PASS=기대 결과와 일치, FAIL=기대 결과와 다름(결함), BLOCKED=데이터·환경 문제로 확인 불가.", input_schema: { type: "object", properties: { status: { type: "string", enum: ["PASS", "FAIL", "BLOCKED"] }, reason: { type: "string" } }, required: ["status", "reason"], additionalProperties: false } },
-];
+/** 일하는 동안 2초마다 살아 있음을 알리고, 허브가 멈추라고 하면 stop을 부른다 */
+function heartbeat(body, stop) {
+  const t = setInterval(async () => {
+    const r = await api("/api/worker/beat", body).catch(() => null);
+    if (!r?.cancel) return;
+    clearInterval(t);
+    stop();
+  }, 2000);
+  return () => clearInterval(t);
+}
 
+const firstLine = (e) => String(e.message).split("\n")[0];
+
+// ── 에이전트 모드: Claude가 자연어 TC를 읽고 브라우저를 조작 ─────
 async function runAgent(page, baseUrl, tc, logs) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey: API_KEY });
@@ -136,52 +93,27 @@ async function runAgent(page, baseUrl, tc, logs) {
   return { status: "BLOCKED", message: "AI가 20턴 안에 판정하지 못함" };
 }
 
-async function agentTool(page, baseUrl, name, input) {
-  const loc = (i) =>
-    i.testid ? page.locator(`[data-testid="${i.testid}"]`) : i.placeholder ? page.getByPlaceholder(i.placeholder) : page.getByText(i.text, { exact: false }).first();
-  if (name === "goto") {
-    await page.goto(new URL(input.path, baseUrl).toString(), { waitUntil: "networkidle" });
-    return `이동 완료: ${page.url()}`;
-  }
-  if (name === "click") {
-    await loc(input).click({ timeout: STEP_TIMEOUT });
-    await page.waitForTimeout(200);
-    return "클릭 완료";
-  }
-  if (name === "fill") {
-    await loc(input).fill(input.value, { timeout: STEP_TIMEOUT });
-    return "입력 완료";
-  }
-  if (name === "read_page") {
-    const info = await page.evaluate(() => {
-      const els = [...document.querySelectorAll("[data-testid], button, input, select, textarea, a")]
-        .filter((e) => e.getClientRects().length)
-        .slice(0, 80)
-        .map((e) => ({
-          testid: e.getAttribute("data-testid") || undefined,
-          tag: e.tagName.toLowerCase(),
-          text: (e.innerText || e.value || e.getAttribute("placeholder") || "").trim().slice(0, 80),
-          disabled: e.disabled || undefined,
-        }));
-      return { url: location.href, text: document.body.innerText.slice(0, 3000), elements: els };
-    });
-    return JSON.stringify(info);
-  }
-  throw new Error(`알 수 없는 도구 ${name}`);
-}
-
 // ── 잡 실행 ─────────────────────────────────────────────────
 async function runJob(job) {
   log(`▶ 실행 ${job.runId} — TC ${job.tcs.length}건, 병렬 ${CONCURRENCY}`);
-  const browser = await chromium.launch({ headless: HEADLESS });
+  let browser;
+  let canceled = false;
+  const rest = heartbeat({ projectId: job.projectId, runId: job.runId }, () => { canceled = true; browser?.close().catch(() => {}); });
   const hasKey = Boolean(API_KEY);
+  const options = { viewport: { width: 1280, height: 860 }, locale: "ko-KR" };
   try {
+    // try 안에서 열어야 브라우저가 없을 때도 실행이 "진행 중"에 멈추지 않고 오류로 끝난다
+    browser = await launchBrowser();
+    if (job.tcs.some((t) => t.actions?.length) || hasKey) await checkTarget(browser, options, job.baseUrl);
+    const storageState = await prepareState(browser, options, job.baseUrl, job.setup, fileEnv);
     const chunks = Array.from({ length: Math.min(CONCURRENCY, job.tcs.length) }, () => []);
     job.tcs.forEach((tc, i) => chunks[i % chunks.length].push(tc));
 
     await Promise.all(chunks.map(async (chunk, ci) => {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "ko-KR" });
       for (const tc of chunk) {
+        if (canceled) return;
+        // TC마다 새 컨텍스트: 앞 TC가 남긴 쿠키·저장소가 다음 TC 결과에 섞이지 않는다
+        const ctx = await browser.newContext({ ...options, storageState });
         const page = await ctx.newPage();
         const logs = [];
         const t0 = Date.now();
@@ -189,37 +121,85 @@ async function runJob(job) {
         try {
           if (tc.actions?.length) {
             mode = "actions";
-            r = await runActions(page, job.baseUrl, tc, logs);
+            r = await runActions(page, job.baseUrl, tc, logs, fileEnv);
           } else if (hasKey) {
             mode = "agent";
             r = await runAgent(page, job.baseUrl, tc, logs);
           } else {
             mode = "none";
-            r = { status: "BLOCKED", message: "실행 정의(액션)가 없고 ANTHROPIC_API_KEY도 없어 자연어 TC를 실행할 수 없음" };
+            r = { status: "BLOCKED", message: "실행 정의(액션)가 없고 ANTHROPIC_API_KEY도 없어 자동 실행할 수 없음 — TC에 실행 액션을 추가하거나 수동 실행으로 기록하세요" };
           }
         } catch (e) {
           mode ??= "actions";
-          r = { status: "BLOCKED", message: `실행 오류: ${String(e.message).split("\n")[0]}` };
+          r = { status: "BLOCKED", message: `실행 오류: ${netReason(e.message) ?? firstLine(e)}` };
         }
         let screenshotBase64;
         if (mode !== "none") {
-          try { screenshotBase64 = (await page.screenshot({ fullPage: true })).toString("base64"); } catch {}
+          try { screenshotBase64 = (await activePage(page).screenshot({ fullPage: true })).toString("base64"); } catch {}
         }
-        await page.close();
+        await ctx.close().catch(() => {});
+        if (canceled) return;
+        const why = r.status === "BLOCKED" && /net::/.test(r.message) && netReason(r.message);
+        if (why) r.message = `대상 서버에 접속할 수 없음 (${why})`;
         const result = { tcId: tc.id, status: r.status, message: r.message, logs, durationMs: Date.now() - t0, mode };
-        await api(`/api/worker/runs/${job.runId}/result`, { projectId: job.projectId, result, screenshotBase64 });
+        await report(`/api/worker/runs/${job.runId}/result`, { projectId: job.projectId, result, screenshotBase64 });
         log(`  [에이전트${ci + 1}] ${tc.id} ${r.status === "PASS" ? "✅" : r.status === "FAIL" ? "❌" : "⛔"} ${r.status} ${r.status === "PASS" ? "" : "— " + r.message}`);
       }
-      await ctx.close();
     }));
-    await api(`/api/worker/runs/${job.runId}/complete`, { projectId: job.projectId });
+    if (canceled) return log(`■ 실행 ${job.runId} 중단됨`);
+    await report(`/api/worker/runs/${job.runId}/complete`, { projectId: job.projectId, browser: browserName(browser) });
     log(`■ 실행 ${job.runId} 완료`);
   } catch (e) {
+    if (canceled) return log(`■ 실행 ${job.runId} 중단됨`);
     log("실행 실패", e);
-    await api(`/api/worker/runs/${job.runId}/complete`, { projectId: job.projectId, error: String(e.message) }).catch(() => {});
+    await report(`/api/worker/runs/${job.runId}/complete`, { projectId: job.projectId, error: String(e.message) }).catch(() => {});
   } finally {
-    await browser.close();
+    rest();
+    await browser?.close().catch(() => {});
   }
+}
+
+// ── 화면 요소 읽기 ──────────────────────────────────────────
+async function runScan(scan) {
+  log(`🔎 화면 요소 읽기 — ${scan.url}`);
+  const body = { projectId: scan.projectId, url: scan.url };
+  const rest = heartbeat({ projectId: scan.projectId }, () => {});
+  let browser;
+  try {
+    browser = await launchBrowser();
+    const options = { viewport: { width: 1280, height: 860 }, locale: "ko-KR" };
+    const storageState = await prepareState(browser, options, scan.baseUrl, scan.setup, fileEnv);
+    const page = await (await browser.newContext({ ...options, storageState })).newPage();
+    await open(page, scan.url);
+    body.items = await collectElements(page);
+    log(`  요소 ${body.items.length}개`);
+  } catch (e) {
+    body.error = `화면을 열 수 없습니다: ${netReason(e.message) ?? firstLine(e)}`;
+    log(`  ${body.error}`);
+  } finally {
+    rest();
+    await browser?.close();
+  }
+  await report("/api/worker/scan", body);
+}
+
+let launched = "";
+const browserName = (b) => `${{ msedge: "Edge", chrome: "Chrome" }[launched] ?? "Chromium"} ${b.version().split(".")[0]}`;
+
+async function launchBrowser() {
+  const channels = BROWSER_CHANNEL ? [BROWSER_CHANNEL, "chrome", ""] : [""];
+  let lastErr;
+  for (const channel of channels) {
+    try {
+      const b = await chromium.launch({ headless: HEADLESS, ...(channel ? { channel } : {}) });
+      launched = channel;
+      return b;
+    } catch (e) {
+      lastErr = e;
+      log(`브라우저(${channel || "chromium"}) 실행 실패, 다음 후보 시도`);
+    }
+  }
+  throw new Error(`테스트용 브라우저를 열 수 없습니다 (Edge/Chrome 설치 확인): ${String(lastErr?.message).split("\n")[0]}`);
 }
 
 async function main() {
@@ -227,8 +207,9 @@ async function main() {
   let warned = false;
   for (;;) {
     try {
-      const { job } = await api("/api/worker/claim", { workerId: WORKER_ID });
+      const { job, scan } = await api("/api/worker/claim", { workerId: WORKER_ID });
       warned = false;
+      if (scan) await runScan(scan);
       if (job) await runJob(job);
     } catch (e) {
       if (!warned) log(`허브 연결 대기 중… (${String(e.message).slice(0, 80)})`);

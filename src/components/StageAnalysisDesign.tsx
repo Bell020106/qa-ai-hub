@@ -1,33 +1,109 @@
 "use client";
 
-import { useState } from "react";
-import { Badge, Empty, Gate, RunBtn, type StageProps } from "./ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readTable } from "@/lib/readFile";
+import FileLoad from "./FileLoad";
+import DomainFields from "./DomainFields";
+import { ActionEditor, targetsOf } from "./StageTc";
+import { useDraft } from "./useDraft";
+import { diffLines } from "@/lib/diff";
+import { answerGap } from "@/lib/answers";
+import { sameButNumbers } from "@/lib/carry";
+import { Badge, Empty, Gate, RunBtn, unsaved, WorkerWait, type StageProps } from "./ui";
 import type { Question } from "@/lib/types";
 
 // ── 기획서 원문 + 실행 설정 ────────────────────────────────────
-export function SpecStage({ view, act, busy }: StageProps) {
+function SpecPanel({ view, act, busy, go }: StageProps) {
+  const p = view.project;
+  const [draft, setDraft] = useState<{ spec: string; policy: string } | null>(null);
+  const [fileErr, setFileErr] = useState("");
+  const dirty = !!draft && (draft.spec.trim() !== p.spec.trim() || draft.policy.trim() !== p.policy.trim());
+  useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
+  const last = p.specHistory?.[0];
+  const pre = { whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" } as const;
+  const save = async () => {
+    if (!draft || !(await act({ type: "reviseSpec", ...draft }, "기획서를 바꾸고 다시 분석했습니다"))) return;
+    unsaved.current = false;
+    setDraft(null);
+    go(1);
+  };
+  return (
+    <>
+      <div className="row">
+        <span className="muted small grow">기획서가 바뀌면 여기서 고치세요. 바뀌지 않은 요구사항의 PM 답변과 TC 검수·수정 내용은 이어받습니다.</span>
+        {draft ? (
+          <>
+            <button className="btn" onClick={() => (!dirty || confirm("고친 내용을 버릴까요?")) && setDraft(null)}>취소</button>
+            <RunBtn busy={busy} id="reviseSpec" disabled={!dirty || !draft.spec.trim()} onClick={save}>저장하고 다시 분석</RunBtn>
+          </>
+        ) : <button className="btn" onClick={() => setDraft({ spec: p.spec, policy: p.policy })}>기획서 수정</button>}
+      </div>
+      {draft && <div className="row"><FileLoad filled={false} onError={setFileErr} onText={(spec) => setDraft({ ...draft, spec })} /></div>}
+      {draft && fileErr && <div className="callout err small">{fileErr}</div>}
+      <div className="grid2">
+        {([["spec", "기획서"], ["policy", "도메인 마스터 정책"]] as const).map(([k, title]) => (
+          <div className="panel" key={k}>
+            <div className="panel-head"><h3>{title}</h3></div>
+            {draft
+              ? <textarea aria-label={title} rows={18} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+              : <pre style={pre}>{p[k] || "(등록된 정책 없음)"}</pre>}
+          </div>
+        ))}
+      </div>
+      {last && !draft && (
+        <details className="panel">
+          <summary><b>바로 전 내용과 비교</b> <span className="muted small">{new Date(last.replacedAt).toLocaleString("ko-KR")}에 바뀜</span></summary>
+          {([["기획서", last.spec, p.spec], ["정책", last.policy, p.policy]] as const).filter(([, a, b]) => a !== b).map(([t, a, b]) => (
+            <pre key={t} style={{ ...pre, marginTop: 10 }}>{diffLines(a, b).map((l, i) => (
+              <div key={i} style={l.kind === "same" ? undefined : { background: l.kind === "add" ? "var(--pass-soft)" : "var(--fail-soft)" }}>{l.kind === "add" ? "+ " : l.kind === "del" ? "− " : "  "}{l.text}</div>
+            ))}</pre>
+          ))}
+        </details>
+      )}
+    </>
+  );
+}
+
+export function SpecStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const [targetUrl, setTargetUrl] = useState(p.targetUrl);
   const [screenMap, setScreenMap] = useState(p.screenMap);
+  const [dom, setDom] = useState({ domain: p.domain ?? "general", domainName: p.domainName ?? "", riskWords: p.riskWords ?? "" });
+  const [setup, setSetup] = useState(p.setup ?? []);
+  const [path, setPath] = useState("/");
+  // 워커가 읽어 온 요소가 저장되면 편집 중인 칸에도 반영
+  useEffect(() => { setScreenMap(p.screenMap); base.current = { ...base.current, screenMap: p.screenMap }; }, [p.screenMap]);
+  const scanning = p.scan?.status === "queued" || p.scan?.status === "running";
+  const all = { targetUrl, screenMap, setup, ...dom };
+  // 다른 창에서 바꾼 설정을 되돌리지 않도록 이 창에서 고친 것만 보낸다
+  const base = useRef<Record<string, unknown>>(all);
+  const fields = Object.fromEntries(Object.entries(all).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base.current[k])));
+  const saveFields = async (ok: Promise<boolean>) => { if (await ok) base.current = { ...base.current, ...fields }; };
   return (
     <div className="col">
-      <div className="grid2">
-        <div className="panel">
-          <div className="panel-head"><h3>기획서</h3></div>
-          <pre style={{ whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" }}>{p.spec}</pre>
-        </div>
-        <div className="panel">
-          <div className="panel-head"><h3>도메인 마스터 정책</h3></div>
-          <pre style={{ whiteSpace: "pre-wrap", margin: 0, maxHeight: 460, overflow: "auto" }}>{p.policy || "(등록된 정책 없음)"}</pre>
-        </div>
+      <SpecPanel view={view} act={act} busy={busy} go={go} />
+      <div className="panel col">
+        <h3>분야</h3>
+        <DomainFields value={dom} onChange={setDom} />
+        <div className="row"><span className="muted small grow">분야를 바꾸면 ① 분석을 다시 실행해야 결과에 반영됩니다.</span><RunBtn primary={false} busy={busy} id="updateSettings" onClick={() => act({ type: "updateSettings", fields: dom }, "저장했습니다")}>분야 저장</RunBtn></div>
       </div>
       <div className="panel col">
         <h3>실행 설정</h3>
         <label className="field">테스트 대상 URL<input value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} placeholder="https://staging.example.com" /></label>
-        <label className="field">화면 요소 정의 <span className="hint">data-testid 목록. Claude 엔진이 TC를 만들 때 실행 액션까지 채우는 데 씁니다.</span>
-          <textarea rows={6} value={screenMap} onChange={(e) => setScreenMap(e.target.value)} />
+        <div className="row">
+          <label className="field grow">화면 경로 <span className="hint">워커가 이 화면을 열어 입력란·버튼·문구 영역을 찾아 아래에 채웁니다. 누르거나 입력하지는 않습니다.</span>
+            <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="/login" />
+          </label>
+          <button className="btn" style={{ alignSelf: "flex-end" }} disabled={!!busy || scanning || !targetUrl.trim()} onClick={() => saveFields(act({ type: "scanScreen", path, fields }, "워커에 요청했습니다"))}>{scanning && <span className="spin" />}화면에서 읽어 오기</button>
+        </div>
+        {p.scan?.message && !scanning && <div className={`callout small ${p.scan.status === "error" ? "err" : ""}`}>{p.scan.message}</div>}
+        {p.scan?.status === "queued" && <WorkerWait env={view.env} />}
+        <label className="field">화면 요소 정의 <span className="hint">한 줄에 “요소 위치 (공백 2칸 이상) 설명”. label=이메일 · role=button:저장 · placeholder=검색 · text=완료 · css=#id, 접두어가 없으면 data-testid. 같은 버튼이 여러 줄에 있으면 {"row=제주 07:00 >> role=button:예약"}, 설문 문항처럼 제목이 붙은 묶음은 {"group=배송은 어떠셨나요? >> label=만족"}, 이름 옆의 +/− 버튼이나 달력 날짜는 가까운 글자로 {"near=성인 >> role=button:+"}, 내부 프레임은 {"frame=주소 검색 >> label=도로명"}. TC의 실행 액션을 만들 때 씁니다.</span>
+          <textarea rows={8} style={{ fontFamily: "Consolas, monospace", fontSize: 12.5 }} value={screenMap} onChange={(e) => setScreenMap(e.target.value)} />
         </label>
-        <div className="row"><span className="grow" /><RunBtn busy={busy} id="updateSettings" onClick={() => act({ type: "updateSettings", fields: { targetUrl, screenMap } }, "저장했습니다")}>저장</RunBtn></div>
+        <ActionEditor actions={setup} targets={targetsOf(screenMap)} onChange={setSetup} title="로그인·준비 동작"
+          hint="실행할 때 처음 한 번만 수행하고, 그 로그인 상태로 모든 TC와 화면 읽기를 시작합니다. 비밀번호는 값에 {{TEST_PASSWORD}}처럼 쓰고 실제 값은 .env에 두세요. (선택)" />
+        <div className="row"><span className="grow" /><RunBtn busy={busy} id="updateSettings" onClick={() => saveFields(act({ type: "updateSettings", fields }, "저장했습니다"))}>저장</RunBtn></div>
       </div>
     </div>
   );
@@ -38,6 +114,13 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const a = p.analysis;
   const [filter, setFilter] = useState<"all" | "open">("all");
+  // 적어 둔 답변을 저장하지 않고 단계를 옮기기 전에 묻는다
+  const edited = useRef(new Set<string>());
+  const onDirty = useCallback((id: string, dirty: boolean) => {
+    if (dirty) edited.current.add(id);
+    else edited.current.delete(id);
+    unsaved.current = edited.current.size > 0;
+  }, []);
 
   if (!a)
     return (
@@ -56,7 +139,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
       <div className="panel">
         <div className="panel-head">
           <h2>요구사항 분석 결과</h2>
-          <RunBtn primary={false} busy={busy} id="analyze" onClick={() => confirm("다시 분석하면 설계·TC가 초기화됩니다. 계속할까요?") && act({ type: "analyze" }, "다시 분석했습니다")}>다시 분석</RunBtn>
+          <RunBtn primary={false} busy={busy} id="analyze" onClick={() => confirm("다시 분석하면 설계와 TC도 다시 만들어야 합니다. 바뀌지 않은 부분의 답변·검수·수정 내용은 이어받습니다. 계속할까요?") && act({ type: "analyze" }, "다시 분석했습니다")}>다시 분석</RunBtn>
           <RunBtn busy={busy} id="design" onClick={() => go(2)}>다음: ② 테스트 설계 →</RunBtn>
         </div>
         <p style={{ marginTop: 0 }}>{a.summary}</p>
@@ -79,38 +162,96 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
           <select style={{ width: 130 }} value={filter} onChange={(e) => setFilter(e.target.value as "all" | "open")}>
             <option value="all">전체</option><option value="open">미답변만</option>
           </select>
-          <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>CSV 내보내기</a>
+          <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>엑셀용 CSV 내보내기</a>
+          <AnswerImport questions={a.questions} act={act} />
         </div>
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
         <div className="table-wrap">
           <table>
             <thead><tr><th>ID</th><th>우선</th><th>분류</th><th>REQ</th><th style={{ width: "34%" }}>문의</th><th>근거</th><th style={{ width: "22%" }}>PM 답변</th></tr></thead>
-            <tbody>{qs.map((q) => <QuestionRow key={q.id} q={q} act={act} />)}</tbody>
+            <tbody>{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
           </table>
         </div>
       </div>
+
+      {!!a.parkedAnswers?.length && (
+        <div className="panel">
+          <div className="panel-head"><h3>다시 확인할 이전 답변</h3><Badge k="P1">{a.parkedAnswers.length}</Badge></div>
+          <p className="muted small" style={{ marginTop: 0 }}>근거가 된 요구사항이나 문의가 바뀌어 자동으로 이어받지 않은 답변입니다. 아직 맞는 답이면 위 문의에 옮겨 적으세요.</p>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{a.parkedAnswers.map((q) => {
+            const to = sameButNumbers(q, qs);
+            return (
+              <li key={q.question + q.basis}>
+                {q.question}<br /><b>→ {q.answer}</b>
+                {to && <> <button className="btn sm" disabled={!!busy} title={to.question} onClick={() => act({ type: "answerQuestion", qid: to.id, answer: q.answer, from: q.question }, `${to.id}에 옮겨 적었습니다. 숫자가 바뀌었으니 답변도 맞는지 확인하세요.`)}>숫자만 바뀐 {to.id}에 쓰기</button></>}
+              </li>
+            );
+          })}</ul>
+        </div>
+      )}
     </div>
   );
 }
 
-function QuestionRow({ q, act }: { q: Question; act: StageProps["act"] }) {
-  const [v, setV] = useState(q.answer ?? "");
+/** PM이 엑셀에서 답을 채워 보낸 문의표를 읽어 한 번에 반영한다 */
+function AnswerImport({ questions, act }: { questions: Question[]; act: StageProps["act"] }) {
+  const input = useRef<HTMLInputElement>(null);
+  const load = async (file?: File) => {
+    if (!file) return;
+    try {
+      const [head = [], ...rows] = await readTable(file);
+      const [qi, ai, bi, ii] = [["문의"], ["답변", "PM 답변"], ["기획서 문장"], ["ID"]].map((names) => head.findIndex((h) => names.includes(h.trim())));
+      if (qi < 0 || ai < 0) throw new Error("'문의'와 '답변' 열을 찾지 못했습니다. [엑셀용 CSV 내보내기]로 받은 파일에 답을 채워 주세요.");
+      const norm = (s = "") => s.replace(/^'/, "").replace(/\s+/g, " ").trim();
+      const filled = rows.map((r) => ({ question: norm(r[qi]), basis: bi < 0 ? "" : norm(r[bi]), id: ii < 0 ? "" : norm(r[ii]), answer: (r[ai] ?? "").replace(/^'(?=[=+@-])/, "").trim() })).filter((r) => r.answer);
+      // 번호는 다시 분석하면 바뀔 수 있으므로 문의와 기획서 문장으로 찾는다. 문장이 같은 문의가 여럿이면 번호까지 보고, 그래도 모르면 넣지 않는다
+      const found = filled.flatMap((r) => {
+        const same = questions.filter((x) => norm(x.question) === r.question);
+        const near = r.basis ? same.filter((x) => norm(x.basis) === r.basis) : same;
+        const q = near.length > 1 ? near.find((x) => x.id === r.id) : near[0];
+        return q ? [{ q, answer: r.answer }] : [];
+      });
+      const fresh = found.filter(({ q, answer }) => q.answer !== answer);
+      const over = fresh.filter(({ q }) => q.answer).length;
+      const lost = filled.length - found.length;
+      const note = lost ? ` 지금 문의표에 없거나 어느 문의인지 알 수 없는 답변 ${lost}건은 넣지 않습니다.` : "";
+      if (!fresh.length) return alert(`새로 반영할 답변이 없습니다.${note}`);
+      if (confirm(`답변 ${fresh.length}건을 반영할까요?${over ? ` 이 중 ${over}건은 지금 적힌 답변을 바꿉니다.` : ""}${note}`))
+        await act({ type: "answerQuestions", answers: fresh.map(({ q, answer }) => ({ qid: q.id, answer })) }, `답변 ${fresh.length}건을 반영했습니다`);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <input ref={input} type="file" accept=".csv,.xlsx,.tsv" hidden aria-label="답변 파일" onChange={(e) => { load(e.target.files?.[0]); e.target.value = ""; }} />
+      <button className="btn sm" onClick={() => input.current?.click()}>답변 가져오기</button>
+    </>
+  );
+}
+
+function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[]; act: StageProps["act"]; onDirty: (id: string, dirty: boolean) => void }) {
+  const [{ answer: v }, setDraft, commit] = useDraft({ answer: q.answer ?? "" });
   const dirty = v !== (q.answer ?? "");
+  const gap = answerGap(q.question, q.answer);
+  useEffect(() => { onDirty(q.id, dirty); return () => onDirty(q.id, false); }, [q.id, dirty, onDirty]);
   return (
     <tr>
       <td className="nowrap">{q.id}</td>
       <td><Badge k={q.priority}>{q.priority}</Badge></td>
       <td className="nowrap small">{q.category}</td>
       <td className="nowrap small">{q.reqRef ?? "-"}</td>
-      <td><b>{q.question}</b></td>
+      <td><b>{q.question}</b>{q.basis && <div className="small muted">기획서: {q.basis}</div>}</td>
       <td className="small muted">{q.reason}</td>
       <td>
-        <textarea rows={2} value={v} onChange={(e) => setV(e.target.value)} placeholder="답변 기록" />
+        <textarea rows={2} value={v} onChange={(e) => setDraft({ answer: e.target.value })} placeholder="답변 기록" />
         <div className="row" style={{ marginTop: 4 }}>
-          {q.status === "answered" ? <Badge k="ok">답변 완료</Badge> : <Badge>미답변</Badge>}
+          {q.status === "answered" ? <Badge k="ok">답변 완료</Badge> : gap ? <Badge k="P1">다시 확인</Badge> : <Badge>미답변</Badge>}
+          {gap && !dirty && <span className="small muted">설계에 넣지 않습니다: {gap}</span>}
           <span className="grow" />
-          {dirty && <button className="btn sm primary" onClick={() => act({ type: "answerQuestion", qid: q.id, answer: v }, "답변 저장")}>저장</button>}
+          {dirty && <button className="btn sm primary" onClick={() => commit((_, was) => act({ type: "answerQuestion", qid: q.id, answer: v, was }, "답변 저장"))}>저장</button>}
         </div>
+        {q.answer && !dirty && twins.length > 0 && <button className="btn sm" style={{ marginTop: 4 }} title={twins.map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")} onClick={() => confirm(`문장이 같은 미답변 문의 ${twins.length}건에도 이 답변을 넣을까요?\n\n${twins.slice(0, 8).map((x) => `${x.id} ${x.basis ?? ""}`).join("\n")}${twins.length > 8 ? `\n외 ${twins.length - 8}건` : ""}`) && act({ type: "answerQuestions", answers: twins.map((x) => ({ qid: x.id, answer: q.answer })) }, `답변 ${twins.length}건을 반영했습니다`)}>같은 문의 {twins.length}건에도 적용</button>}
       </td>
     </tr>
   );
@@ -128,14 +269,16 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
         <RunBtn busy={busy} id="design" onClick={() => act({ type: "design" }, "테스트 설계 완료")}>② 테스트 설계 실행</RunBtn>
       </Empty>
     );
+  const late = p.analysis.questions.filter((q) => q.answeredAt && q.answeredAt > d.createdAt);
   const planned = d.matrix.reduce((s, m) => s + m.planned, 0);
   return (
     <div className="col">
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h2>테스트 설계</h2>
-        <RunBtn primary={false} busy={busy} id="design" onClick={() => confirm("다시 설계하면 TC가 초기화됩니다. 계속할까요?") && act({ type: "design" }, "다시 설계했습니다")}>다시 설계 (PM 답변 반영)</RunBtn>
+        <RunBtn primary={false} busy={busy} id="design" onClick={() => confirm("다시 설계하면 TC도 다시 만들어야 합니다. 바뀌지 않은 TC의 검수·수정 내용은 이어받습니다. 계속할까요?") && act({ type: "design" }, "다시 설계했습니다")}>다시 설계 (PM 답변 반영)</RunBtn>
         <RunBtn busy={busy} id="x" disabled={!d.gate.passed} onClick={() => go(3)}>다음: ③ TC 생성 →</RunBtn>
       </div>
+      {late.length > 0 && <div className="callout warn small">설계한 뒤에 바뀐 PM 답변이 {late.length}건 있습니다 ({late.map((q) => q.id).join(", ")}). [다시 설계]를 눌러야 요구사항과 TC에 반영됩니다.</div>}
       <Gate gate={d.gate} title="설계 게이트 (통과해야 TC 생성 가능)" />
 
       <div className="panel">
@@ -183,7 +326,7 @@ export function DesignStage({ view, act, busy, go }: StageProps) {
             </div>
           ))}
           <h3 style={{ marginTop: 16, marginBottom: 6 }}>리스크 등급</h3>
-          <div className="small muted">R1 금액·결제·권한 / R2 상태·제한 조건 / R3 일반 기능 / R4 UI 노출. R1은 경계값·예외 축이 반드시 있어야 게이트를 통과합니다.</div>
+          <div className="small muted">R1 고위험({view.domain.r1}) / R2 상태·제한 조건 / R3 일반 기능 / R4 UI 노출. R1은 경계값·예외 축이 반드시 있어야 게이트를 통과합니다.</div>
         </div>
       </div>
     </div>

@@ -1,30 +1,70 @@
 {
   "name": "qa-ai-hub",
-  "version": "0.1.0",
+  "productName": "QA AI Hub",
+  "version": "0.12.0",
   "private": true,
   "description": "기획서에서 결함까지 — AI가 PM 문의표·테스트 설계·TC를 만들고, 워커가 실행해 결함 초안까지 남기는 QA 플랫폼",
+  "author": "QA AI Hub",
+  "main": "electron/main.cjs",
   "scripts": {
-    "dev": "concurrently -n web,worker -c magenta,cyan \"next dev -p 3000\" \"node worker/worker.mjs\"",
+    "dev": "concurrently -n web,worker -c magenta,cyan \"next dev -p 3000\" \"node --watch-path=worker worker/worker.mjs\"",
     "web": "next dev -p 3000",
     "worker": "node worker/worker.mjs",
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "setup": "playwright install chromium"
+    "smoke": "node --experimental-strip-types --no-warnings scripts/smoke.mjs",
+    "setup": "playwright install chromium",
+    "desktop:prepare": "next build && node scripts/prepare-desktop.cjs",
+    "desktop:dev": "npm run desktop:prepare && electron .",
+    "desktop:build": "npm run desktop:prepare && electron-builder --win nsis"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
-    "concurrently": "^10.1.0",
-    "next": "^15.5.31",
-    "playwright": "^1.66.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^6.0.3"
+    "concurrently": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "next": "^15.5.31",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "zod": "^4.6.7"
+  },
+  "build": {
+    "appId": "dev.qaaihub.desktop",
+    "productName": "QA AI Hub",
+    "copyright": "QA AI Hub",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "asar": false,
+    "files": [
+      "electron/**",
+      "worker/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "QA-AI-Hub-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "QA AI Hub",
+      "uninstallDisplayName": "QA AI Hub"
+    },
+    "afterPack": "scripts/after-pack.cjs"
   }
 }

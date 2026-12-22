@@ -7,10 +7,14 @@ export type Metrics = { aiTotal: number; deleted: number; edited: number; manual
 export type View = {
   project: Omit<Project, "tcs"> & { tcs: (Project["tcs"][number] & { edited?: boolean })[] };
   metrics: Metrics;
-  env: { claude: boolean; model: string; jira: boolean };
+  domain: { label: string; r1: string };
+  env: { claude: boolean; model: string; jira: boolean; worker: boolean; ahead: number; desktop: boolean };
 };
 export type Act = (body: Record<string, unknown>, okMsg?: string) => Promise<boolean>;
 export type StageProps = { view: View; act: Act; busy: string | null; go: (tab: number) => void };
+
+/** 저장하지 않은 수정이 있는가 (단계 이동 전에 확인) */
+export const unsaved = { current: false };
 
 export function Badge({ k, children }: { k?: string; children: ReactNode }) {
   return <span className={`badge ${k ?? ""}`}>{children}</span>;
@@ -61,4 +65,13 @@ export function Stat({ k, v, d }: { k: string; v: ReactNode; d?: ReactNode }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="panel empty">{children}</div>;
+}
+
+/** 실행·화면 읽기가 대기 중일 때: 워커가 바쁜지, 꺼져 있는지 알려 준다 */
+export function WorkerWait({ env }: { env: { worker: boolean; desktop: boolean; ahead: number } }) {
+  return env.worker ? (
+    <div className="callout small">실행 워커를 기다리는 중입니다. {env.ahead ? <>앞에 <b>{env.ahead}건</b>이 있습니다. 요청한 순서대로 시작합니다.</> : "곧 시작합니다."}</div>
+  ) : (
+    <div className="callout err small"><b>실행 워커가 꺼져 있습니다.</b> {env.desktop ? "앱을 완전히 종료했다가 다시 켜 주세요." : <>터미널에서 <code>npm run worker</code>를 실행해 주세요.</>} 켜지면 대기 중인 작업이 자동으로 시작됩니다.</div>
+  );
 }

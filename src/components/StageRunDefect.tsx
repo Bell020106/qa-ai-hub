@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Badge, Empty, RunBtn, Stat, type StageProps } from "./ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Badge, Empty, RunBtn, Stat, unsaved, WorkerWait, type StageProps } from "./ui";
 import { fmtTime } from "./api";
-import type { Defect, RunResult } from "@/lib/types";
+import { useDraft } from "./useDraft";
+import { compareRuns } from "@/lib/runs";
+import { isOpenDefect } from "@/lib/types";
+import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
 
 const VERDICT: Record<string, string> = {
   confirmed: "QA 확인",
@@ -19,29 +22,60 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const [selTc, setSelTc] = useState<string | null>(null);
   const run = p.runs.find((r) => r.id === runId) ?? p.runs[0];
   useEffect(() => setSelTc(null), [run?.id]);
+  // 수동 실행에서 적다가 아직 기록하지 않은 내용 (실행 → TC → 글)
+  const [memos, setMemos] = useState<Record<string, Record<string, string>>>({});
+  const pending = Object.values(memos).some((m) => Object.values(m).some((x) => x.trim()));
+  useEffect(() => { unsaved.current = pending; return () => { unsaved.current = false; }; }, [pending]);
+  const lost = p.runs.filter((r) => r.status !== "running").flatMap((r) => Object.entries(memos[r.id] ?? {}).filter(([, x]) => x.trim()));
 
   if (!p.tcs.length) return <Empty>먼저 ③ TC를 생성하세요.</Empty>;
   const live = p.tcs.filter((t) => t.status !== "deleted");
-  const withActions = live.filter((t) => t.actions.length).length;
-  const active = p.runs.some((r) => r.status === "queued" || r.status === "running");
+  const web = live.filter((t) => t.platform === "Web");
+  const withActions = web.filter((t) => t.actions.length).length;
+  // 자동으로 할 수 없는 TC: Web이 아니거나, 액션도 AI 키도 없는 것
+  const manualOnly = live.filter((t) => t.platform !== "Web" || (!t.actions.length && !view.env.claude));
+  const active = p.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"));
+  const manualActive = p.runs.some((r) => r.kind === "manual" && r.status === "running");
+  // 가장 최근 결과가 통과가 아닌 Web TC만 다시 실행
+  const lastStatus = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id)?.status;
+  const retry = web.filter((t) => ["FAIL", "BLOCKED"].includes(lastStatus(t.id) ?? "")).map((t) => t.id);
+  // 기획서를 고친 뒤 새로 생기거나 내용이 바뀐 TC 가운데 아직 해 보지 않은 것
+  const fresh = live.filter((t) => t.changed && !lastStatus(t.id));
+  const freshAuto = fresh.filter((t) => t.platform === "Web" && (t.actions.length || view.env.claude)).map((t) => t.id);
+  const freshManual = fresh.filter((t) => !freshAuto.includes(t.id)).map((t) => t.id);
+  const diff = run && compareRuns(run, p.runs);
+  const startManual = async (ids: string[]) => { setRunId(null); await act({ type: "startManualRun", tcIds: ids }, "수동 실행을 시작했습니다"); };
 
   return (
     <div className="col">
       <div className="panel">
         <div className="panel-head">
           <h2>테스트 실행</h2>
-          <RunBtn busy={busy} id="startRun" disabled={active} onClick={() => act({ type: "startRun" }, "실행을 요청했습니다 — 워커가 가져갑니다")}>
-            ▶ TC {live.length}건 실행
-          </RunBtn>
+          {/* Web TC가 하나도 없는 앱·API 과제에는 누를 수 없는 버튼을 보여 주지 않는다 */}
+          {web.length > 0 && <RunBtn busy={busy} id="startRun" disabled={active || !p.targetUrl} onClick={() => { setRunId(null); act({ type: "startRun" }, "실행을 요청했습니다 — 워커가 가져갑니다"); }}>
+            ▶ Web TC {web.length}건 자동 실행
+          </RunBtn>}
+          {retry.length > 0 && retry.length < web.length && <button className="btn" disabled={!!busy || active} onClick={() => { setRunId(null); act({ type: "startRun", tcIds: retry }, "실패·보류한 TC만 다시 실행합니다"); }}>↻ 실패·BLOCKED {retry.length}건만</button>}
+          <button className={`btn ${web.length ? "" : "primary"}`} disabled={!!busy || manualActive} onClick={() => startManual((manualOnly.length ? manualOnly : live).map((t) => t.id))}>✍ {manualOnly.length ? `자동 불가 TC ${manualOnly.length}건` : `TC ${live.length}건`} 수동 실행</button>
         </div>
         <div className="row small">
-          <span>대상: <b>{p.targetUrl || "(미설정 — 기획서 탭에서 입력)"}</b></span>
-          <span className="muted">· 결정적 액션 {withActions}건 / 자연어 {live.length - withActions}건 {view.env.claude ? "(AI 에이전트가 실행)" : "(API 키가 없으면 BLOCKED)"}</span>
+          {web.length > 0 && <span>대상: <b>{p.targetUrl || "(미설정 — 기획서 탭에서 입력하면 자동 실행할 수 있습니다)"}</b></span>}
+          <span className="muted">{!web.length ? `앱·기기·API TC ${live.length}건` : <>· 결정적 액션 {withActions}건 / 자연어 {web.length - withActions}건 {web.length > withActions && (view.env.claude ? "(AI 에이전트가 실행)" : "(액션을 추가하거나 수동 실행)")}{live.length > web.length && ` / 앱·기기·API ${live.length - web.length}건 (수동 실행)`}</>}</span>
         </div>
+        {fresh.length > 0 && fresh.length < live.length && <div className="callout small row">
+          <span className="grow">기획서를 고친 뒤 바뀐 TC가 {fresh.length}건 있습니다. 나머지는 내용이 그대로입니다.</span>
+          {freshAuto.length > 0 && <button className="btn sm" disabled={!!busy || active || !p.targetUrl} onClick={() => { setRunId(null); act({ type: "startRun", tcIds: freshAuto }, "바뀐 TC만 실행합니다"); }}>▶ 바뀐 {freshAuto.length}건 자동으로</button>}
+          {freshManual.length > 0 && <button className="btn sm" disabled={!!busy || manualActive} onClick={() => startManual(freshManual)}>✍ 바뀐 {freshManual.length}건 직접</button>}
+        </div>}
         <p className="small muted" style={{ marginBottom: 0 }}>
-          실행은 QA PC의 워커(<code>npm run worker</code>)가 서버에서 잡을 가져가 Playwright로 수행합니다. <code>npm run dev</code>는 서버와 워커를 함께 띄웁니다.
+          자동 실행은 QA PC의 워커가 브라우저로 수행합니다. 앱·기기·API처럼 브라우저로 할 수 없는 TC는 직접 해 보고 결과를 기록하면, 지표와 결함 리포트가 똑같이 만들어집니다.
         </p>
       </div>
+
+      {lost.length > 0 && <div className="callout err" role="alert">
+        <div className="row"><b className="grow">다른 창에서 수동 실행을 마무리해, 적던 내용 {lost.length}건은 기록되지 않았습니다.</b><button className="btn sm" onClick={() => setMemos({})}>확인했습니다</button></div>
+        {lost.map(([id, x]) => <div key={id} className="small" style={{ whiteSpace: "pre-wrap" }}><b>{id}</b> {x}</div>)}
+      </div>}
 
       {!run ? (
         <Empty>아직 실행 기록이 없습니다.</Empty>
@@ -50,11 +84,21 @@ export function RunStage({ view, act, busy, go }: StageProps) {
           <div className="row">
             <b>실행 기록</b>
             <select style={{ width: 300 }} value={run.id} onChange={(e) => setRunId(e.target.value)}>
-              {p.runs.map((r) => <option key={r.id} value={r.id}>{fmtTime(r.createdAt)} · {r.status} · {r.results.length}/{r.tcIds.length}</option>)}
+              {p.runs.map((r) => <option key={r.id} value={r.id}>{fmtTime(r.createdAt)} · {r.kind === "manual" ? "수동" : "자동"} · {{ queued: "대기", running: "실행 중", done: "완료", error: "오류", canceled: "중단" }[r.status]} · {r.results.length}/{r.tcIds.length}</option>)}
             </select>
+            <a className="btn sm" href={`/api/projects/${p.id}/export?type=report-html&runId=${run.id}`}>결과 리포트 (HTML)</a>
+            {run.kind !== "manual" && (run.status === "queued" || run.status === "running") && <button className="btn sm danger" disabled={!!busy} onClick={() => confirm(`실행을 중단할까요? ${run.results.length ? `끝난 ${run.results.length}건의 결과는 남습니다.` : ""}`) && act({ type: "cancelRun", runId: run.id }, "실행을 중단했습니다")}>■ 실행 중단</button>}
             {run.workerId && <span className="muted small">워커 {run.workerId}</span>}
           </div>
+          {run.status === "queued" && <WorkerWait env={view.env} />}
           <RunSummary results={run.results} total={run.tcIds.length} status={run.status} error={run.error} startedAt={run.startedAt} finishedAt={run.finishedAt} />
+          {run.tcVersion !== p.tcVersion && <div className="callout small">TC를 다시 만들기 전의 실행 기록입니다. 지금 TC와 번호가 같아도 내용이 다를 수 있습니다.</div>}
+          {diff?.compared && run.status === "done" && (
+            <div className={`callout small ${diff.broken.length ? "err" : ""}`}>
+              <b>지난 결과와 비교</b> · 새로 실패 {diff.broken.length ? <b>{diff.broken.join(", ")}</b> : "없음"} · 고쳐짐 {diff.fixed.join(", ") || "없음"} · 계속 실패 {diff.still.join(", ") || "없음"}
+            </div>
+          )}
+          {run.kind === "manual" && run.status === "running" ? <ManualRun key={run.id} run={run} tcs={p.tcs} act={act} notes={memos[run.id] ?? {}} setNote={(id, x) => setMemos((m) => ({ ...m, [run.id]: Object.fromEntries(Object.entries({ ...m[run.id], [id]: x }).filter(([, v]) => v !== undefined)) as Record<string, string> }))} /> : (
           <div className="grid2" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>
             <div className="table-wrap">
               <table>
@@ -64,9 +108,9 @@ export function RunStage({ view, act, busy, go }: StageProps) {
                     const r = run.results.find((x) => x.tcId === id);
                     return (
                       <tr key={id} className={`clickable ${selTc === id ? "selected" : ""}`} onClick={() => r && setSelTc(id)}>
-                        <td className="nowrap"><b>{id}</b><div className="small muted">{p.tcs.find((t) => t.id === id)?.depth3}</div></td>
-                        <td>{r ? <Badge k={r.status}>{r.status}</Badge> : run.status === "running" ? <span className="spin" /> : <span className="muted">대기</span>}</td>
-                        <td className="small">{r?.status === "PASS" ? <span className="muted">{(r.durationMs / 1000).toFixed(1)}초</span> : r?.message}</td>
+                        <td className="nowrap"><b>{id}</b><div className="small muted">{run.tcVersion === p.tcVersion && p.tcs.find((t) => t.id === id)?.depth3}</div></td>
+                        <td>{r ? <Badge k={r.status}>{r.status}</Badge> : run.status === "running" ? <span className="spin" /> : <span className="muted">{run.status === "queued" ? "대기" : "미실행"}</span>}</td>
+                        <td className="small">{r?.status === "PASS" ? <span className="muted">{r.mode === "manual" ? r.message : `${(r.durationMs / 1000).toFixed(1)}초`}</span> : r?.message}</td>
                         <td className="nowrap small">{r?.verdict ? <Badge k="accent">{VERDICT[r.verdict]}</Badge> : r && r.status !== "PASS" ? <span className="muted">판정 필요</span> : ""}</td>
                       </tr>
                     );
@@ -74,13 +118,94 @@ export function RunStage({ view, act, busy, go }: StageProps) {
                 </tbody>
               </table>
             </div>
-            <ResultDetail key={selTc ?? "none"} r={run.results.find((x) => x.tcId === selTc)} runId={run.id} act={act} />
+            <ResultDetail key={selTc ?? "none"} r={run.results.find((x) => x.tcId === selTc)} runId={run.id} old={run.tcVersion !== p.tcVersion} act={act} />
           </div>
+          )}
           {run.status === "done" && run.results.some((r) => r.status === "FAIL") && (
             <div className="row"><span className="grow" /><button className="btn primary" onClick={() => go(5)}>⑤ 결함 리포트 검토 →</button></div>
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** 수동 실행: TC를 하나씩 보며 결과를 기록한다 */
+function ManualRun({ run, tcs, act, notes, setNote }: { run: Run; tcs: TestCase[]; act: StageProps["act"]; notes: Record<string, string>; setNote: (id: string, text?: string) => void }) {
+  const tcOf = (id: string) => tcs.find((t) => t.id === id);
+  // 기기를 번갈아 들지 않도록 플랫폼별로 묶고, 하나만 골라 볼 수 있게 한다
+  const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
+  const rank = (id: string) => platforms.findIndex((x) => x === tcOf(id)?.platform);
+  const order = [...run.tcIds].sort((a, b) => rank(a) - rank(b));
+  const [only, setOnly] = useState<string | null>(null);
+  const shown = order.filter((id) => !only || tcOf(id)?.platform === only);
+  const nextOf = (done: string[], ids = shown) => ids.find((id) => !done.includes(id)) ?? ids[0];
+  const [cur, setCur] = useState(() => nextOf(run.results.map((r) => r.tcId)));
+  // 이 창에서 기록한 것. 아닌 것을 바꿀 때는 한 번 묻는다
+  const mine = useRef(new Set<string>());
+  const tc = tcOf(cur);
+  const prev = run.results.find((r) => r.tcId === cur);
+  const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
+  const doneIds = run.results.map((r) => r.tcId);
+  const left = run.tcIds.length - run.results.length;
+
+  async function record(status: RunStatus) {
+    if (prev && prev.status !== status && !mine.current.has(cur) && !confirm(`${cur}은(는) 이미 ${prev.status}로 기록돼 있습니다.${prev.status === "PASS" ? "" : `\n"${prev.message.slice(0, 100)}"`}\n${status}로 바꿀까요?`)) return;
+    // 앞서 적힌 실패 내용이 PASS의 설명으로 남지 않게, PASS에는 새로 적은 것만 보낸다
+    const message = status === "PASS" ? notes[cur] ?? "" : note;
+    if (!(await act({ type: "recordManual", runId: run.id, tcId: cur, status, message, was: { status: prev?.status, message: prev?.message } }, `${cur} ${status} 기록`))) return;
+    mine.current.add(cur);
+    setNote(cur, undefined);
+    const done = [...doneIds, cur];
+    if (shown.some((id) => !done.includes(id))) setCur(nextOf(done));
+  }
+
+  return (
+    <div className="grid2" style={{ gridTemplateColumns: "1fr 1.4fr", alignItems: "start" }}>
+      <div className="col">
+      {platforms.length > 1 && <div className="row" role="group" aria-label="플랫폼 고르기">
+        {[null, ...platforms].map((f) => {
+          const ids = order.filter((id) => !f || tcOf(id)?.platform === f);
+          return <button key={f ?? "all"} className={`btn sm ${only === f ? "primary" : ""}`} aria-pressed={only === f} onClick={() => { setOnly(f); if (!ids.includes(cur)) setCur(nextOf(doneIds, ids)); }}>{f ?? "전체"} {ids.filter((id) => doneIds.includes(id)).length}/{ids.length}</button>;
+        })}
+      </div>}
+      <div className="table-wrap" style={{ maxHeight: 520 }}>
+        <table>
+          <thead><tr><th>TC</th><th>결과</th></tr></thead>
+          <tbody>
+            {shown.map((id) => {
+              const r = run.results.find((x) => x.tcId === id);
+              const t = tcOf(id);
+              return (
+                <tr key={id} className={`clickable ${cur === id ? "selected" : ""}`} onClick={() => setCur(id)}>
+                  <td><b>{id}</b> <span className="small muted">{t?.platform} · {t?.depth2} › {t?.depth3}</span></td>
+                  <td>{r ? <Badge k={r.status}>{r.status}</Badge> : <span className="muted small">대기</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      </div>
+      <div className="panel col">
+        {tc ? (
+          <>
+            <div className="row"><h3 className="grow">{tc.id} · {tc.depth2} › {tc.depth3}</h3><Badge k={tc.risk}>{tc.risk}</Badge><Badge>{tc.platform}</Badge></div>
+            <div><b className="small">사전 조건</b><div>{tc.precondition || "-"}</div></div>
+            <div><b className="small">테스트 데이터</b><div>{tc.testData || "-"}</div></div>
+            <div><b className="small">절차</b><div style={{ whiteSpace: "pre-wrap" }}>{tc.steps}</div></div>
+            <div className="callout"><b className="small">기대 결과</b><div>{tc.expected}</div></div>
+            <label className="field">실제 결과 <span className="hint">FAIL·BLOCKED는 필수. 결함 리포트의 “실제 결과”가 됩니다.</span>
+              <textarea rows={3} value={note} onChange={(e) => setNote(cur, e.target.value)} />
+            </label>
+            <div className="row">
+              {(["PASS", "FAIL", "BLOCKED"] as const).map((s) => <button key={s} className="btn" style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}
+              {prev && <span className="small muted">이미 {prev.status}로 기록됨. 다시 누르면 고칩니다.</span>}
+            </div>
+          </>
+        ) : <div className="empty small">삭제된 TC입니다.</div>}
+        <div className="row"><span className="grow small muted">남은 TC {left}건{only && left > 0 && ` · ${only} ${shown.filter((id) => !doneIds.includes(id)).length}건`}</span><button className={`btn ${left ? "" : "primary"}`} onClick={() => (!left || confirm(`${left}건이 남았습니다. 기록하지 않고 마무리할까요?`)) && act({ type: "finishManualRun", runId: run.id }, "수동 실행을 마무리했습니다")}>수동 실행 마무리</button></div>
+      </div>
     </div>
   );
 }
@@ -92,7 +217,7 @@ function RunSummary({ results, total, status, error, startedAt, finishedAt }: { 
   const executed = results.filter((r) => r.status !== "BLOCKED").length;
   return (
     <div className="col">
-      {status === "queued" && <div className="callout warn small">워커를 기다리는 중입니다. 워커가 꺼져 있다면 터미널에서 <code>npm run worker</code>를 실행하세요.</div>}
+      {status === "canceled" && <div className="callout small">QA가 중단한 실행입니다. {results.length}/{total}건까지 확인했습니다.</div>}
       {status === "error" && <div className="callout err small">실행 오류: {error}</div>}
       <div className="bar">
         <span style={{ width: pct(c("PASS")), background: "var(--pass)" }} />
@@ -109,12 +234,12 @@ function RunSummary({ results, total, status, error, startedAt, finishedAt }: { 
   );
 }
 
-function ResultDetail({ r, runId, act }: { r?: RunResult; runId: string; act: StageProps["act"] }) {
+function ResultDetail({ r, runId, old, act }: { r?: RunResult; runId: string; old: boolean; act: StageProps["act"] }) {
   if (!r) return <div className="panel empty small">왼쪽에서 결과를 선택하면 증적(스크린샷·로그)을 볼 수 있어요.</div>;
-  const options: RunResult["verdict"][] = r.status === "FAIL" ? ["confirmed", "false-fail"] : r.status === "BLOCKED" ? ["reclassified-pass", "reclassified-fail"] : [];
+  const options: RunResult["verdict"][] = old ? [] : r.status === "FAIL" ? ["confirmed", "false-fail"] : r.status === "BLOCKED" ? ["reclassified-pass", "reclassified-fail"] : [];
   return (
     <div className="panel col">
-      <div className="row"><h3 className="grow">{r.tcId}</h3><Badge k={r.status}>{r.status}</Badge><span className="small muted">{r.mode === "agent" ? "AI 에이전트 실행" : r.mode === "actions" ? "결정적 액션 실행" : "실행 안 됨"}</span></div>
+      <div className="row"><h3 className="grow">{r.tcId}</h3><Badge k={r.status}>{r.status}</Badge><span className="small muted">{r.mode === "manual" ? "QA 수동 실행" : r.mode === "agent" ? "AI 에이전트 실행" : r.mode === "actions" ? "결정적 액션 실행" : "실행 안 됨"}</span></div>
       <div className="small">{r.message}</div>
       {options.length > 0 && (
         <div className="row">
@@ -134,36 +259,57 @@ function ResultDetail({ r, runId, act }: { r?: RunResult; runId: string; act: St
 export function DefectStage({ view, act, busy }: StageProps) {
   const p = view.project;
   const [showDismissed, setShowDismissed] = useState(false);
-  const list = p.defects.filter((d) => showDismissed || d.status !== "dismissed");
+  // 저장하지 않은 카드가 하나라도 있으면 단계를 옮기기 전에 묻는다
+  const edited = useRef(new Set<string>());
+  const onDirty = useCallback((id: string, dirty: boolean) => {
+    if (dirty) edited.current.add(id);
+    else edited.current.delete(id);
+    unsaved.current = edited.current.size > 0;
+  }, []);
+  const SEVERITY = ["Critical", "Major", "Minor", "Trivial"];
+  // 심각한 것부터. 같은 심각도에서는 최근에 나온 것이 먼저
+  const list = p.defects.filter((d) => showDismissed || isOpenDefect(d)).sort((a, b) => Number(isOpenDefect(b)) - Number(isOpenDefect(a)) || SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity));
+  const opened = p.defects.filter(isOpenDefect);
   if (!p.defects.length) return <Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty>;
   return (
     <div className="col">
       <div className="panel-head" style={{ marginBottom: 0 }}>
-        <h2>결함 리포트</h2>
-        <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDismissed} onChange={(e) => setShowDismissed(e.target.checked)} /> 기각된 결함 보기</label>
+        <h2>결함 리포트 <span className="small muted">열림 {opened.length}건{SEVERITY.filter((s) => opened.some((d) => d.severity === s)).map((s) => ` · ${s} ${opened.filter((d) => d.severity === s).length}`)}</span></h2>
+        <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDismissed} onChange={(e) => setShowDismissed(e.target.checked)} /> 닫은 결함도 보기 (기각·해결)</label>
         <a className="btn" href={`/api/projects/${p.id}/export?type=defects-md`}>전체 Markdown 내보내기</a>
+        <a className="btn" href={`/api/projects/${p.id}/export?type=defects-csv`}>CSV (엑셀)</a>
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
-      {list.map((d) => <DefectCard key={d.id} d={d} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
+      {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
+      {list.map((d, i) => <DefectCard key={d.id} d={d} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
     </div>
   );
 }
 
-function DefectCard({ d, act, busy, jira, projectId }: { d: Defect; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
-  const [f, setF] = useState(d);
-  useEffect(() => setF(d), [d]);
+function DefectCard({ d, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
+  const [f, setF, commit] = useDraft(d);
+  const [open, setOpen] = useState(startOpen);
   const dirty = JSON.stringify(f) !== JSON.stringify(d);
+  useEffect(() => { onDirty(d.id, dirty); return () => onDirty(d.id, false); }, [d.id, dirty, onDirty]);
+  // 닫을 때 고치던 내용도 함께 저장한다
+  const close = (status: Defect["status"], msg: string) => commit((patch, was) => act({ type: "updateDefect", defectId: d.id, was, patch: { ...patch, status } }, msg));
   const set = (k: keyof Defect) => (e: { target: { value: string } }) => setF({ ...f, [k]: k === "steps" ? e.target.value.split("\n") : e.target.value });
   return (
-    <div className="panel" style={d.status === "dismissed" ? { opacity: 0.55 } : undefined}>
+    <div className="panel" style={!isOpenDefect(d) ? { opacity: 0.55 } : undefined}>
       <div className="row mb">
         <Badge k={d.severity === "Critical" || d.severity === "Major" ? "FAIL" : "P1"}>{d.severity}</Badge>
         <input className="grow" style={{ fontWeight: 700 }} value={f.title} onChange={set("title")} />
-        {d.status === "registered" ? <Badge k="ok">Jira {d.jiraKey}</Badge> : d.status === "dismissed" ? <Badge>기각</Badge> : <Badge k="accent">초안</Badge>}
+        {d.status === "registered" ? <Badge k="ok">Jira {d.jiraKey}</Badge> : d.status === "dismissed" ? <Badge>기각</Badge> : d.status === "resolved" ? <Badge k="ok">해결</Badge> : <Badge k="accent">초안</Badge>}
+        {!open && dirty && <Badge k="P1">저장 안 됨</Badge>}
+        <button className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "접기" : "펼치기"}</button>
       </div>
+      {!open && <div className="small muted">{d.reqId} · {d.tcId}{(d.seen ?? 1) > 1 && ` · ${d.seen}회 재현`}{d.passedRunId && isOpenDefect(d) && " · 다시 실행했을 때 통과"}{d.outdated && isOpenDefect(d) && " · 기획서가 바뀜, 확인 필요"} · {d.actual.split("\n")[0].slice(0, 90)}</div>}
+      {open && <>
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
-          <div className="row small muted">추적: {d.reqId} · {d.tcId} · 실행 {d.runId}</div>
+          {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.</div>}
+          {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
+          <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}추적: {d.reqId} · {d.tcId} · 실행 {d.runId}</div>
           <div className="grid2">
             <label className="field">심각도<select value={f.severity} onChange={set("severity")}>{["Critical", "Major", "Minor", "Trivial"].map((x) => <option key={x}>{x}</option>)}</select></label>
             <label className="field">우선순위<select value={f.priority} onChange={set("priority")}>{["Highest", "High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>
@@ -179,9 +325,10 @@ function DefectCard({ d, act, busy, jira, projectId }: { d: Defect; act: StagePr
         </div>
       </div>
       <div className="row mt">
-        {d.status !== "dismissed" ? (
-          <button className="btn danger" onClick={() => act({ type: "updateDefect", defectId: d.id, patch: { status: "dismissed" } }, "기각했습니다")}>기각</button>
-        ) : (
+        {isOpenDefect(d) ? (<>
+          <button className="btn danger" onClick={() => close("dismissed", "기각했습니다")}>기각</button>
+          <button className={`btn ${d.passedRunId ? "primary" : ""}`} onClick={() => close("resolved", "해결로 닫았습니다")}>해결로 닫기</button>
+        </>) : (
           <button className="btn" onClick={() => act({ type: "updateDefect", defectId: d.id, patch: { status: "draft" } }, "복구했습니다")}>복구</button>
         )}
         <span className="grow" />
@@ -191,11 +338,12 @@ function DefectCard({ d, act, busy, jira, projectId }: { d: Defect; act: StagePr
           await navigator.clipboard.writeText(md);
           alert("Markdown을 복사했습니다.");
         }}>Markdown 복사</button>
-        <button className="btn" disabled={!dirty} onClick={() => act({ type: "updateDefect", defectId: d.id, patch: f }, "저장했습니다")}>저장</button>
+        <button className="btn" disabled={!dirty} onClick={() => commit((patch, was) => act({ type: "updateDefect", defectId: d.id, was, patch }, "저장했습니다"))}>저장</button>
         {d.status === "draft" && (
           <RunBtn busy={busy} id="registerDefect" disabled={!jira || dirty} onClick={() => act({ type: "registerDefect", defectId: d.id }, "Jira에 등록했습니다")}>Jira 등록</RunBtn>
         )}
       </div>
+      </>}
     </div>
   );
 }

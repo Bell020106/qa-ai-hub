@@ -1,9 +1,12 @@
+import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
+import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
-import { analyze, design, draftDefect, generateTcs, regate, tcEdited, tcMetrics } from "@/lib/pipeline";
+import { analyze, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
-import type { Defect, Project, RunResult, TestCase } from "@/lib/types";
+import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
+import { ACTION_TYPES, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -12,14 +15,15 @@ function view(p: Project) {
   return {
     project: { ...p, tcs: p.tcs.map((t) => ({ ...t, edited: tcEdited(t) })) },
     metrics: tcMetrics(p),
-    env: { claude: hasClaude(), model: MODEL, jira: jiraConfigured() },
+    domain: (({ label, r1 }) => ({ label, r1 }))(resolveDomain(p)),
+    env: { claude: hasClaude(), model: MODEL, jira: jiraConfigured(), worker: workerAlive(), ahead: aheadOf(p), desktop: !!process.env.QA_HUB_DATA_DIR },
   };
 }
 
 export async function GET(_: Request, { params }: Ctx) {
   const { id } = await params;
   return handle(() => {
-    const p = getProject(id);
+    const p = getSwept(id);
     if (!p) throw new HttpError(404, "과제를 찾을 수 없습니다.");
     return view(p);
   });
@@ -35,20 +39,67 @@ export async function DELETE(_: Request, { params }: Ctx) {
 
 type Body = {
   type: string;
+  spec?: string;
+  policy?: string;
   qid?: string;
-  answer?: string;
+  answer?: string; from?: string;
+  answers?: { qid: string; answer: string }[];
   tcId?: string;
   patch?: Record<string, unknown>;
+  /** 고친 칸의 고치기 전 값과, 화면이 보고 있던 결과물 */
+  was?: Record<string, unknown>;
+  seen?: { analysis: string; design: string; tc: number };
   force?: boolean;
   tcIds?: string[];
   runId?: string;
   verdict?: RunResult["verdict"];
   defectId?: string;
   fields?: Partial<Project>;
+  path?: string;
+  status?: RunStatus;
+  message?: string;
 };
 
 const TC_EDITABLE: (keyof TestCase)[] = ["depth1", "depth2", "depth3", "type", "priority", "risk", "precondition", "testData", "steps", "expected", "note", "platform", "reqId"];
 const DEFECT_EDITABLE: (keyof Defect)[] = ["title", "severity", "priority", "environment", "precondition", "steps", "expected", "actual"];
+
+/** 화면에서 온 액션을 검증한다. 형식이 틀린 액션은 실행 중 BLOCKED가 되기 전에 여기서 막는다. */
+function cleanActions(raw: unknown): Action[] {
+  if (!Array.isArray(raw)) throw new HttpError(400, "액션 형식이 올바르지 않습니다.");
+  return raw.map((a: Partial<Action>, i) => {
+    if (!a?.type || !ACTION_TYPES.includes(a.type)) throw new HttpError(400, `${i + 1}번 액션의 종류가 올바르지 않습니다.`);
+    const target = String(a.target ?? "").trim();
+    if (!target && !TARGETLESS.includes(a.type)) throw new HttpError(400, `${i + 1}번 액션(${a.type})의 대상이 비어 있습니다.`);
+    return { type: a.type, target: target || undefined, value: a.value === undefined ? undefined : String(a.value) };
+  });
+}
+
+function applySettings(p: Project, f: Partial<Project>) {
+  if (typeof f.targetUrl === "string") p.targetUrl = f.targetUrl.trim();
+  if (typeof f.screenMap === "string") p.screenMap = f.screenMap;
+  if (typeof f.name === "string" && f.name.trim()) p.name = f.name.trim();
+  if (typeof f.domain === "string") {
+    if (f.domain !== CUSTOM_DOMAIN && !DOMAINS.some((d) => d.id === f.domain)) throw new HttpError(400, "없는 분야입니다.");
+    p.domain = f.domain;
+  }
+  if (f.setup !== undefined) p.setup = cleanActions(f.setup);
+  if (typeof f.domainName === "string") p.domainName = f.domainName.trim() || undefined;
+  if (typeof f.riskWords === "string") p.riskWords = f.riskWords.trim() || undefined;
+}
+
+function screenUrl(base: string, path = "/") {
+  let u: URL;
+  try {
+    u = new URL(path.trim() || "/", base);
+  } catch {
+    throw new HttpError(400, "테스트 대상 URL을 https://… 형식으로 입력하세요.");
+  }
+  if (!/^https?:$/.test(u.protocol)) throw new HttpError(400, "http 또는 https 주소만 쓸 수 있습니다.");
+  return u.toString();
+}
+
+const isReady = (t: TestCase) => Boolean(t.steps.replace(/^\s*\d+\.\s*$/, "").trim() && t.expected.trim());
+const isActive = (r: Run) => r.status === "queued" || r.status === "running";
 
 function pick<T>(raw: Record<string, unknown> | undefined, keys: (keyof T)[]) {
   const src = raw as Partial<T> | undefined;
@@ -57,14 +108,41 @@ function pick<T>(raw: Record<string, unknown> | undefined, keys: (keyof T)[]) {
   return out;
 }
 
+const FIELD_NAME: Record<string, string> = { depth1: "대분류", depth2: "중분류", depth3: "소분류", type: "유형", priority: "우선순위", precondition: "사전 조건", testData: "테스트 데이터", steps: "절차", expected: "기대 결과", note: "비고", platform: "플랫폼", reqId: "REQ", actions: "실행 액션", title: "제목", severity: "심각도", environment: "환경", actual: "실제 결과", answer: "답변" };
+
+/** 내가 보던 값이 그새 다른 창에서 바뀌었으면 덮어쓰지 않고 알린다. 새 값을 본 뒤 다시 저장하면 바뀐다. */
+function guard(now: object, was: Record<string, unknown> | undefined, patch: Record<string, unknown> = {}) {
+  const text = (v: unknown) => JSON.stringify(v ?? "");
+  const cur = now as Record<string, unknown>;
+  const hit = Object.keys(was ?? {}).filter((k) => k in FIELD_NAME && text(cur[k]) !== text(was![k]) && text(cur[k]) !== text(patch[k]));
+  if (!hit.length) return;
+  const value = typeof cur[hit[0]] === "string" ? ` 지금 저장된 값은 "${String(cur[hit[0]]).slice(0, 80)}"입니다.` : "";
+  throw new HttpError(409, `다른 창에서 먼저 바꾼 칸이 있습니다: ${hit.map((k) => FIELD_NAME[k]).join(", ")}.${value} 그래도 바꾸려면 한 번 더 저장하세요.`, "conflict");
+}
+
+const BY_ANALYSIS = ["reviseSpec", "answerQuestion", "answerQuestions"];
+const BY_TC = ["updateTc", "addTc", "setTcStatus", "startRun", "startManualRun"];
+
+/** 다시 만들면 Q-01, TC-001이 다른 내용이 된다. 옛 화면에서 온 번호로 고치지 않는다. */
+function checkSeen(id: string, b: Body) {
+  const p = b.seen && getProject(id);
+  if (!p || !b.seen) return;
+  const analysis = (p.analysis?.createdAt ?? "") !== b.seen.analysis;
+  const tc = analysis || (p.design?.createdAt ?? "") !== b.seen.design || (p.tcVersion ?? 0) !== b.seen.tc;
+  if ((BY_ANALYSIS.includes(b.type) && analysis) || (BY_TC.includes(b.type) && tc)) throw new HttpError(409, "다른 창에서 다시 만들어 저장하지 않았습니다. 최신 내용을 확인하세요.", "stale");
+}
+
 export async function POST(req: Request, { params }: Ctx) {
   const { id } = await params;
   return handle(async () => {
     const b = (await req.json()) as Body;
+    checkSeen(id, b);
     switch (b.type) {
       // ── 단계 실행 ──
       case "analyze":
         return view(await analyze(id));
+      case "reviseSpec":
+        return view(await reviseSpec(id, String(b.spec ?? ""), String(b.policy ?? "")));
       case "design":
         return view(await design(id));
       case "generateTcs":
@@ -75,63 +153,147 @@ export async function POST(req: Request, { params }: Ctx) {
         return view(updateProject(id, (p) => {
           const q = p.analysis?.questions.find((x) => x.id === b.qid);
           if (!q) throw new HttpError(404, "문의를 찾을 수 없습니다.");
+          guard(q, b.was, { answer: b.answer?.trim() });
           q.answer = b.answer?.trim() || undefined;
-          q.status = q.answer ? "answered" : "open";
+          q.answeredAt = now();
+          q.status = answerStatus(q.question, q.answer);
+          // 보관해 둔 이전 답변을 옮겨 쓴 것이면 목록에서 뺀다
+          const parked = p.analysis!.parkedAnswers;
+          const used = parked?.findIndex((x) => x.question === b.from && x.answer === q.answer) ?? -1;
+          if (used >= 0) parked!.splice(used, 1);
         }, `PM 답변 기록 (${b.qid})`));
+
+      // PM이 채워 보낸 문의표를 한 번에 반영한다
+      case "answerQuestions":
+        return view(updateProject(id, (p) => {
+          const list = Array.isArray(b.answers) ? b.answers : [];
+          for (const { qid, answer } of list) {
+            const q = p.analysis?.questions.find((x) => x.id === qid);
+            if (!q || !String(answer ?? "").trim()) throw new HttpError(400, "답변을 반영할 문의를 찾을 수 없습니다.");
+            Object.assign(q, { answer: String(answer).trim(), answeredAt: now(), status: answerStatus(q.question, String(answer)) });
+          }
+        }, `PM 답변 가져오기 (${b.answers?.length ?? 0}건)`));
 
       case "updateSettings":
         return view(updateProject(id, (p) => {
-          const f = b.fields ?? {};
-          if (typeof f.targetUrl === "string") p.targetUrl = f.targetUrl.trim();
-          if (typeof f.screenMap === "string") p.screenMap = f.screenMap;
-          if (typeof f.name === "string" && f.name.trim()) p.name = f.name.trim();
+          applySettings(p, b.fields ?? {});
         }));
+
+      // 워커에게 대상 화면을 열어 요소 목록을 읽어 오게 한다
+      case "scanScreen":
+        return view(updateProject(id, (p) => {
+          applySettings(p, b.fields ?? {});
+          if (!p.targetUrl) throw new HttpError(400, "테스트 대상 URL을 먼저 입력하세요.");
+          p.scan = { status: "queued", url: screenUrl(p.targetUrl, b.path), requestedAt: now() };
+        }, "화면 요소 읽기 요청"));
 
       // ── ③ TC 검수 ──
       case "updateTc":
         return view(updateProject(id, (p) => {
           const t = p.tcs.find((x) => x.id === b.tcId);
           if (!t) throw new HttpError(404, "TC를 찾을 수 없습니다.");
+          guard(t, b.was, b.patch);
           Object.assign(t, pick<TestCase>(b.patch, TC_EDITABLE));
+          if (b.patch?.actions !== undefined) {
+            t.actions = cleanActions(b.patch.actions);
+            t.automatable = t.actions.length > 0;
+          }
+          // 절차나 기대 결과를 비우면 더는 정답 예시로 쓸 수 없다
+          if (t.status === "reviewed" && !isReady(t)) t.status = "draft";
           regate(p);
         }));
       case "addTc":
         return view(updateProject(id, (p) => {
           const max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
           const reqId = (b.patch?.reqId as string | undefined) || p.design?.requirements.find((r) => r.scope === "진행")?.id || "REQ-001";
+          const req = p.design?.requirements.find((r) => r.id === reqId);
           p.tcs.push({
             id: `TC-${String(max + 1).padStart(3, "0")}`, reqId, platform: p.platforms[0] ?? "Web",
-            depth1: "", depth2: "", depth3: "", type: "기능", priority: "Medium", risk: "R3",
+            depth1: p.tcs[0]?.depth1 ?? "", depth2: req?.title ?? "", depth3: "", type: "기능", priority: "Medium", risk: req?.risk ?? "R3",
             precondition: "", testData: "", steps: "1. ", expected: "", automatable: false,
             status: "draft", note: "QA 직접 작성", actions: [], origin: "manual",
             ...pick<TestCase>(b.patch, TC_EDITABLE),
+            ...(b.patch?.actions !== undefined && { actions: cleanActions(b.patch.actions), automatable: (b.patch.actions as unknown[]).length > 0 }),
           });
           regate(p);
         }, "QA가 TC 추가"));
       case "setTcStatus":
         return view(updateProject(id, (p) => {
-          const ids = b.tcId === "*" ? p.tcs.filter((t) => t.status === "draft").map((t) => t.id) : [b.tcId];
           const status = ((b.patch?.status as string) ?? "reviewed") as TestCase["status"];
+          if (!["draft", "reviewed", "deleted"].includes(status)) throw new HttpError(400, "알 수 없는 상태입니다.");
+          // 절차나 기대 결과가 빈 TC는 검수할 수 없다 (다음 과제의 정답 예시로 쓰이기 때문)
+          const ready = (t: TestCase) => status !== "reviewed" || isReady(t);
+          const all = p.tcs.filter((t) => t.status === "draft" && (!b.tcIds || b.tcIds.includes(t.id)) && ready(t));
+          const one = p.tcs.find((t) => t.id === b.tcId);
+          if (one && !ready(one)) throw new HttpError(400, "테스트 절차와 기대 결과를 채운 뒤 검수 완료할 수 있습니다.");
+          const ids = b.tcId === "*" ? all.map((t) => t.id) : [b.tcId];
           p.tcs.forEach((t) => ids.includes(t.id) && (t.status = status));
           regate(p);
-        }, b.tcId === "*" ? "TC 전체 검수 완료" : undefined));
+        }, b.tcId === "*" ? `TC 일괄 검수 완료${b.tcIds ? ` (${b.tcIds.length}건 선택)` : ""}` : undefined));
 
       // ── ④ 실행 ──
       case "startRun":
         return view(updateProject(id, (p) => {
           if (!p.tcs.length) throw new HttpError(400, "실행할 TC가 없습니다.");
           if (!p.targetUrl) throw new HttpError(400, "테스트 대상 URL을 먼저 입력하세요.");
-          if (p.runs.some((r) => r.status === "queued" || r.status === "running")) throw new HttpError(409, "이미 대기·실행 중인 실행이 있습니다.");
-          const tcIds = (b.tcIds?.length ? b.tcIds : p.tcs.filter((t) => t.status !== "deleted").map((t) => t.id));
-          p.runs.unshift({ id: uid("RUN"), createdAt: now(), status: "queued", baseUrl: p.targetUrl, tcIds, results: [] });
+          screenUrl(p.targetUrl);
+          if (p.runs.some((r) => r.kind !== "manual" && isActive(r))) throw new HttpError(409, "이미 대기·실행 중인 실행이 있습니다.");
+          // 브라우저로 할 수 있는 것은 Web TC뿐. 나머지는 수동 실행으로 기록한다.
+          const tcIds = p.tcs.filter((t) => t.status !== "deleted" && t.platform === "Web" && (!b.tcIds?.length || b.tcIds.includes(t.id))).map((t) => t.id);
+          if (!tcIds.length) throw new HttpError(400, "자동 실행할 Web TC가 없습니다. [수동 실행]으로 결과를 기록하세요.");
+          p.runs.unshift({ id: uid("RUN"), kind: "auto", tcVersion: p.tcVersion, createdAt: now(), status: "queued", baseUrl: p.targetUrl, tcIds, results: [] });
         }, "④ 실행 요청 — 워커 대기 중"));
+      case "cancelRun":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId);
+          if (!run || run.kind === "manual" || !isActive(run)) throw new HttpError(409, "이미 끝난 실행입니다.");
+          closeRun(p, run, "canceled");
+        }, "④ 실행을 중단함"));
+      // 앱·기기·API처럼 브라우저로 못 하는 TC: QA가 직접 수행하고 결과를 남긴다
+      case "startManualRun":
+        return view(updateProject(id, (p) => {
+          const tcIds = p.tcs.filter((t) => t.status !== "deleted" && (!b.tcIds?.length || b.tcIds.includes(t.id))).map((t) => t.id);
+          if (!tcIds.length) throw new HttpError(400, "실행할 TC가 없습니다.");
+          if (p.runs.some((r) => r.kind === "manual" && isActive(r))) throw new HttpError(409, "이미 진행 중인 수동 실행이 있어 그 화면을 열었습니다. 함께 기록하거나 먼저 마무리하세요.", "conflict");
+          p.runs.unshift({ id: uid("RUN"), kind: "manual", tcVersion: p.tcVersion, createdAt: now(), startedAt: now(), status: "running", baseUrl: p.targetUrl, workerId: "QA 수동", tcIds, results: [] });
+        }, "④ 수동 실행 시작"));
+      case "recordManual":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          const tcId = b.tcId ?? "";
+          if (!run || !run.tcIds.includes(tcId)) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 기록하지 못했습니다.", "conflict");
+          if (!b.status || !["PASS", "FAIL", "BLOCKED"].includes(b.status)) throw new HttpError(400, "결과를 PASS, FAIL, BLOCKED 중에서 고르세요.");
+          const message = b.message?.trim() ?? "";
+          if (b.status !== "PASS" && !message) throw new HttpError(400, "FAIL·BLOCKED는 실제로 본 결과를 적어 주세요.");
+          const result: RunResult = { tcId, status: b.status, message: message || "QA가 기대 결과와 일치함을 확인", logs: [], durationMs: 0, mode: "manual", verdict: b.status === "FAIL" ? "confirmed" : undefined };
+          // 같은 TC를 두 사람이 기록하면, 나중 PASS가 먼저 적은 FAIL을 말없이 지우지 않게 한다
+          const old = run.results.find((r) => r.tcId === tcId);
+          if (b.was && old && (old.status !== b.was.status || old.message !== b.was.message) && (old.status !== b.status || (b.status !== "PASS" && old.message !== message))) throw new HttpError(409, `다른 창에서 먼저 ${old.status}로 기록했습니다${old.status === "PASS" ? "" : `: ${old.message.slice(0, 80)}`}. 그래도 바꾸려면 한 번 더 누르세요.`, "conflict");
+          run.results = run.results.filter((r) => r.tcId !== tcId).concat(result);
+        }));
+      case "finishManualRun":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          // 두 번 마무리하면 같은 결함이 두 번 재현된 것으로 세어진다
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리했습니다.", "conflict");
+          run.status = "done";
+          run.finishedAt = now();
+          syncDefects(p, run);
+        }, "④ 수동 실행 마무리"));
       case "judge":
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId);
           const r = run?.results.find((x) => x.tcId === b.tcId);
           if (!run || !r) throw new HttpError(404, "실행 결과를 찾을 수 없습니다.");
+          // 번호가 같아도 지금은 다른 TC일 수 있어, 엉뚱한 결함이 만들어진다
+          if (run.tcVersion !== p.tcVersion) throw new HttpError(409, "TC를 다시 만들기 전의 실행이라 판정을 바꿀 수 없습니다. 지금 TC로 다시 실행하거나 ⑤ 결함에서 정리하세요.");
+          if (!b.verdict || !["confirmed", "false-fail", "reclassified-pass", "reclassified-fail"].includes(b.verdict)) throw new HttpError(400, "알 수 없는 판정입니다.");
           r.verdict = b.verdict;
+          const linked = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.runId !== run.id && d.status !== "dismissed");
           const existing = p.defects.find((d) => d.runId === run.id && d.tcId === r.tcId);
+          if (linked && !existing) return; // 같은 결함이 다른 실행에 이미 연결됨
           const isFail = b.verdict === "confirmed" ? r.status === "FAIL" : b.verdict === "reclassified-fail";
           if (isFail && !existing) {
             const d = draftDefect(p, run.id, r);
@@ -148,8 +310,10 @@ export async function POST(req: Request, { params }: Ctx) {
         return view(updateProject(id, (p) => {
           const d = p.defects.find((x) => x.id === b.defectId);
           if (!d) throw new HttpError(404, "결함을 찾을 수 없습니다.");
+          guard(d, b.was, b.patch);
           Object.assign(d, pick<Defect>(b.patch, DEFECT_EDITABLE));
-          if (b.patch?.status === "dismissed" || b.patch?.status === "draft") d.status = b.patch.status;
+          if (b.patch?.status === "dismissed" || b.patch?.status === "resolved") d.status = b.patch.status;
+          if (b.patch?.status === "draft") d.status = d.jiraKey ? "registered" : "draft";
         }));
       case "registerDefect": {
         const p0 = getProject(id);

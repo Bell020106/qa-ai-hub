@@ -5,5 +5,8 @@ next-env.d.ts
 .env
 .env.local
 data/db.json
+data/db.backup.json
+data/db.broken-*.json
 data/db.json.tmp
 data/screens/
+dist/

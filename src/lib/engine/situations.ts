@@ -1,0 +1,323 @@
+import { bestOf, extractBounds, ROUNDING } from "./bounds";
+
+// ─────────────────────────────────────────────────────────────
+// 숫자 경계가 없는 규칙의 시험 상황
+// "잔여 연차보다 많이", "시작일 전날까지", "날짜가 겹치면", "매년 12월 31일에",
+// "반차는 0.5일, 반반차는 0.25일"처럼 말로 적힌 기준을 실제 데이터로 바꾼다.
+// ─────────────────────────────────────────────────────────────
+
+export interface Situation {
+  label: string;
+  value: string;
+  /** 규칙(금지·문구 포함)이 적용되는 쪽인가 */
+  applies: boolean;
+  /** 비우면 applies에 따라 규칙 문장으로 만든다 */
+  expected?: string;
+}
+export interface Situations {
+  axis: "경계값" | "정상";
+  note: string;
+  points: Situation[];
+  /** 기준을 벗어났을 때의 동작을 PM에게 물어야 하는가 */
+  ask?: string;
+}
+
+/** 받침에 맞는 조사 */
+export const josa = (word: string, withFinal: string, without: string) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return word + (c >= 0 && c % 28 ? withFinal : without); };
+
+const MORE = /^(많|크|큰|높|길|늦)/;
+const TIMELY = /^(늦|이르|빠르|일찍)/;
+
+export function situationsOf(text: string, platform?: string): Situations | undefined {
+  if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
+  const best = bestOf(text);
+  if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
+  return rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+}
+
+/** "사용량이 80%와 100%에 도달하면 문자를 보낸다": 닿을 때마다 한 번씩 */
+function thresholds(text: string): Situations | undefined {
+  const m = text.match(/(\d[\d,.]*\s*(?:%|GB|MB|원|점|회|건|명))((?:\s*(?:와|과|,|·|및)\s*\d[\d,.]*\s*(?:%|GB|MB|원|점|회|건|명))*)에\s*(?:도달|이르)[가-힣]*면\s*,?\s*([^.]+)/);
+  if (!m) return undefined;
+  const marks = [m[1], ...(m[2].match(/\d[\d,.]*\s*(?:%|GB|MB|원|점|회|건|명)/g) ?? [])].map((x) => x.replace(/\s+/g, ""));
+  const act = m[3].trim();
+  return { axis: "경계값", note: `${marks.join(", ")} 도달`, points: [
+    { label: `${marks[0]} 직전`, value: `${marks[0]}에 조금 못 미친 상태`, applies: false },
+    ...marks.map((x) => ({ label: `${x} 도달`, value: `${x}에 막 닿은 상태`, applies: true, expected: `한 번 일어난다: ${act}` })),
+    { label: "넘긴 뒤 계속", value: `${marks[0]}를 넘긴 채 조금 더 늘어난 상태`, applies: false, expected: "같은 기준으로 다시 일어나지 않는다" },
+    ...(marks.length > 1 ? [{ label: "한 번에 여러 기준을 넘김", value: `${marks[0]} 아래에서 한 번에 ${marks.at(-1)}까지 늘어난 상태`, applies: true, expected: "겹치거나 빠지지 않는다. 마지막 기준만인지 기준마다인지 기록한다(정해지지 않았으면 PM 확인)" }] : []),
+  ] };
+}
+
+/** "목표 금액을 달성하면 마감한다", "정원이 차면": 모자람 · 꼭 맞음 · 넘음 */
+function reached(text: string): Situations | undefined {
+  const goal = text.match(/((?:목표|정원|모집|한도|기준)[가-힣]*(?:\s[가-힣]{1,6})?)[을를이가에]\s*(?:모두 |다 )?(?:달성|도달|채우|채워지|차|다다르)[가-힣]*면/)?.[1];
+  if (!goal) return undefined;
+  return { axis: "경계값", note: `${goal} 도달`, points: [["1 모자란 상태", false], ["꼭 맞는 상태", true], ["한 번에 넘긴 상태", true]].map(([v, applies]) => ({ label: `${goal} ${v}`, value: `${goal}에 ${v}`, applies: !!applies })) };
+}
+
+/** "최저 낙찰가에 도달하지 못하면 유찰된다" */
+function unreached(text: string): Situations | undefined {
+  const goal = text.match(/((?:[가-힣]+\s)?(?:목표|최저|최소|기준|희망|내정|예정|정원|한도)[가-힣]*(?:\s[가-힣]{1,6})?)에\s*(?:도달하지|이르지|미치지|다다르지|못 ?미치)[가-힣 ]*면/)?.[1];
+  if (!goal) return undefined;
+  return { axis: "경계값", note: `${goal}에 못 미침`, points: [["조금 모자란 상태", true], ["꼭 맞는 상태", false], ["넘긴 상태", false]].map(([v, applies]) => ({ label: `${goal} ${v}`, value: `${v === "넘긴 상태" ? josa(goal, "을", "를") : `${goal}에`} ${v}`, applies: !!applies })) };
+}
+
+/** "마감 5분 전에 입찰이 들어오면 마감이 5분 연장된다": 그 시간 안에 들어온 것만 */
+function lastMinutes(text: string): Situations | undefined {
+  const m = text.match(/(마감|종료|시작|출발|만료|경매 종료)\s*(\d+)\s*(분|시간|일)\s*(?:전|이내|안)에\s+([^.,]*?(?:들어오|있으|생기|발생하|접수되|바뀌|변경되|취소하|취소되)면)\s*,?\s*([^.]+)/);
+  if (!m) return undefined;
+  const [, end, n, unit, , then] = m;
+  const step = { 분: "1초", 시간: "1분", 일: "1시간" }[unit]!;
+  return { axis: "경계값", note: `${end} ${n}${unit} 전`, points: [
+    { label: `${end} ${n}${unit} 전보다 이름`, value: `${end} ${n}${unit} ${step} 전`, applies: false },
+    { label: `${end} ${n}${unit} 전`, value: `정확히 ${end} ${n}${unit} 전`, applies: true },
+    { label: `${end} 직전`, value: `${end} ${step} 전`, applies: true },
+    { label: `${end} 뒤`, value: `${end} ${step} 뒤`, applies: false, expected: `이미 ${josa(end, "이", "가")} 지나 일어나지 않는다` },
+    ...(/연장|늘어/.test(then) ? [{ label: "늘어난 시간 안에서 다시", value: `한 번 늘어난 뒤, 새 ${end} ${step} 전`, applies: true, expected: `새 ${end} 시각을 기준으로 다시 늘어난다(횟수 제한이 있으면 그 안에서)` }] : []),
+  ] };
+}
+
+/** "잔여 연차보다 많이 신청하면": 모자람 · 같음 · 넘음 */
+function relative(text: string): Situations | undefined {
+  const m = text.match(/(?:([가-힣A-Za-z]+)\s)?([가-힣A-Za-z]+)보다\s*(많[가-힣]*|크[가-힣]*|큰|높[가-힣]*|길[가-힣]*|늦[가-힣]*|적[가-힣]*|작[가-힣]*|낮[가-힣]*|짧[가-힣]*|이르[가-힣]*|빠르[가-힣]*)([^.]*)/);
+  // "하면"이나 "할 수 없다"가 있어야 기준이다 ("전보다 빠르게 보여 준다"는 아니다)
+  if (!m || !/(면(?=[\s,]|$)|수 없)/.test(m[3] + m[4]) || /^(이전|기존|전|평소|무엇|누구)$/.test(m[2])) return undefined;
+  const base = [m[1] && !/[이가은는을를의에도]$/.test(m[1]) ? m[1] : "", m[2]].filter(Boolean).join(" ");
+  const over = MORE.test(m[3]);
+  const [less, more] = TIMELY.test(m[3]) ? /(일|날|날짜)$/.test(base) ? ["하루 이른 값", "하루 늦은 값"] : ["1분 이른 값", "1분 늦은 값"] : ["조금 적은 값", "조금 많은 값"];
+  const all = [{ v: less, side: -1 }, { v: "같은 값", side: 0 }, { v: more, side: 1 }];
+  return { axis: "경계값", note: `${base}보다 ${over ? "큼" : "작음"}`, points: all.map(({ v, side }) => ({ label: `${side ? `${base}보다` : josa(base, "과", "와")} ${v}`, value: `${side ? `${base}보다` : josa(base, "과", "와")} ${v}`, applies: over ? side > 0 : side < 0 })) };
+}
+
+/** "현재 재고를 초과할 수 없다", "안전 재고 이하로 떨어지면": 숫자 대신 이름으로 적힌 한도 */
+function limit(text: string): Situations | undefined {
+  const a = text.match(/(?:([가-힣A-Za-z]+)\s)?([가-힣A-Za-z]+)[을를]\s*(초과|넘)(?:하면|으면|할 수 없|을 수 없|하지 (?:않|못)|지 (?:않|못))/);
+  const b = a ? null : text.match(/(?:([가-힣A-Za-z]+)\s)?([가-힣A-Za-z]+)\s+(이하|이상|미만|초과)(?=(?:으?로|이|가|인|일|면|하|되)[^.]*(?:면[\s,]|수 없))/);
+  const m = a ?? b;
+  if (!m || /^(그|더|둘|하나|셋|절반|조금)$|(개|명|번|가지|건)$/.test(m[2])) return undefined;
+  const base = [m[1] && !/[이가은는을를의에도]$/.test(m[1]) ? m[1] : "", m[2]].filter(Boolean).join(" ");
+  const word = a ? "초과" : m[3];
+  const hit = (side: number) => (word === "초과" ? side > 0 : word === "이상" ? side >= 0 : word === "이하" ? side <= 0 : side < 0);
+  return { axis: "경계값", note: `${base} ${word}`, points: ["보다 1 적은 값", "", "보다 1 많은 값"].map((v, i) => { const value = v ? base + v : `${josa(base, "과", "와")} 같은 값`; return { label: value, value, applies: hit(i - 1) }; }) };
+}
+
+/** "시작일 전날까지 취소할 수 있다" */
+function eve(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]*(?:일|날짜))\s*(전날|당일)\s*(까지|부터)/);
+  if (!m) return undefined;
+  const [, day, which, dir] = m;
+  const next = which === "전날" ? `${day} 당일` : `${day} 다음 날`;
+  const before = which === "전날" ? `${day} 이틀 전` : `${day} 전날`;
+  const at = `${day} ${which}`;
+  const points = dir === "까지"
+    ? [{ v: `${at} 23:59`, ok: true }, { v: `${next} 00:00`, ok: false }]
+    : [{ v: `${before} 23:59`, ok: false }, { v: `${at} 00:00`, ok: true }];
+  const rule = `${at}${dir}`;
+  return { axis: "경계값", note: rule, ask: `"${rule}"를 벗어나면(예: ${points.find((p) => !p.ok)!.v})`, points: points.map((p) => ({ label: `${rule} (${p.v})`, value: p.v, applies: p.ok })) };
+}
+
+/** "이미 신청한 날짜와 겹치면 신청할 수 없다" */
+function overlap(text: string): Situations | undefined {
+  if (!/(날짜|기간|시간|일정|예약)[^.]*겹치(면|는)/.test(text)) return undefined;
+  return { axis: "경계값", note: "겹침 · 맞닿음", points: [
+    { label: "앞부분만 겹침", value: "기존 기간의 첫날에 끝나는 기간", applies: true },
+    { label: "안에 들어감", value: "기존 기간 안에 완전히 들어가는 기간", applies: true },
+    { label: "바로 이어짐", value: "기존 기간이 끝난 바로 다음부터 시작하는 기간", applies: false },
+  ] };
+}
+
+/** "매년 12월 31일에 소멸한다", "매월 25일에 지급한다" */
+function yearly(text: string): Situations | undefined {
+  const m = text.match(/(매년\s*(\d{1,2})월\s*(\d{1,2})일|매월\s*(\d{1,2})일|매월\s*(?:말일|마지막 ?날))(?!\s*씩)에?\s[^.]*(소멸|초기화|갱신|지급|발송|정산|결제|청구|마감|적립|삭제|부여|발생)/);
+  if (!m) return undefined;
+  const [, when, mo, d, monthly] = m;
+  const verb = m[5];
+  const shown = (days: number) => { const x = new Date(Date.UTC(2025, Number(mo) - 1, Number(d) + days)); return `${x.getUTCMonth() + 1}월 ${x.getUTCDate()}일`; };
+  const [before, on, after] = mo ? [shown(-1), shown(0), shown(1)] : [`${when.replace(/^매월\s*/, "")} 전날`, when.replace(/^매월\s*/, ""), `${when.replace(/^매월\s*/, "")} 다음 날`];
+  const points: Situation[] = [
+    { label: `${when} 전날`, value: before, applies: false, expected: `아직 ${verb}되지 않는다` },
+    { label: `${when} 당일`, value: on, applies: true, expected: `${josa(verb, "이", "가")} 한 번만 일어난다. 하루 중 몇 시인지도 기록한다` },
+    { label: `${when} 다음 날`, value: after, applies: true, expected: `이미 ${verb}된 상태이고 다시 일어나지 않는다` },
+  ];
+  if (Number(monthly) > 28) points.push({ label: `${monthly}일이 없는 달`, value: "2월", applies: true, expected: `건너뛰지 않고 그달 마지막 날에 ${josa(verb, "이", "가")} 일어난다(정해지지 않았으면 PM 확인)` });
+  return { axis: "경계값", note: when, points, ask: Number(monthly) > 28 ? `${monthly}일이 없는 달(예: 2월)에는` : undefined };
+}
+
+/** "휴무일인 매주 월요일에는 예약할 수 없다" */
+function weekday(text: string): Situations | undefined {
+  const day = text.match(/매주\s*([월화수목금토일])요일/)?.[1];
+  if (!day) return undefined;
+  const week = "월화수목금토일";
+  const at = (d: number) => `${week[(week.indexOf(day) + d + 7) % 7]}요일`;
+  return { axis: "경계값", note: `매주 ${day}요일`, points: [-1, 0, 1].map((d) => ({ label: at(d), value: at(d), applies: !d })) };
+}
+
+/** "예약금은 1인당 10,000원이다": 수량을 바꿔 곱셈을 확인 */
+function perUnit(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(인|명|개|건|장|박|매|통|부|kWh|kg|km|GB|MB|m|g|시간|분|일)(?:당|에)\s*(\d[\d,]*)\s*(원|점|포인트)/);
+  if (!m || /(최대|최소|한도)/.test(text)) return undefined;
+  const [n, unit, price] = [Number(m[1]), m[2], Number(m[3].replace(/,/g, ""))];
+  return { axis: "정상", note: `수량별 계산 (${m[1]}${unit}당)`, points: [1, 3].map((k) => { const v = `${(n * k).toLocaleString("ko-KR")}${unit}`; return { label: v, value: v, applies: true, expected: `${(price * k).toLocaleString("ko-KR")}${m[4]}이다` }; }) };
+}
+
+/** "계좌번호를 보내면 "사기 주의" 경고를 노출한다": 그 상황이 아닐 때 나오지 않는지도 확인 */
+function message(text: string): Situations | undefined {
+  const cond = text.match(/^([^",]{4,50}?(?:하|되|이|으|르|기|치|보|오|가|내|지|나|리|키|우|읽|받|열)?면),?\s+"[^"]+"[^"]*(?:노출|표시|보여|보인|띄우|띄운|안내)/)?.[1];
+  if (!cond || /(오류|실패|않|없|잘못|틀[리린렸]|만료|초과|비어|비우|중복|불가|미입력|누락|에러|예외|미달|잠[긴기]|거부|차단|부족|막)/.test(cond) || extractBounds(text).length) return undefined;
+  return { axis: "정상", note: "문구가 나오는 상황과 나오지 않는 상황", points: [{ label: cond, value: `상황: ${cond}`, applies: true }, { label: "그 상황이 아닐 때", value: `"${cond}"에 해당하지 않는 상태`, applies: false }] };
+}
+
+/** "알림을 끈 채팅방은 푸시를 보내지 않는다": 켠 쪽은 그대로 동작하는지도 확인 */
+function onOff(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+[을를]) (끈|켠) ([가-힣]+)[은는이가에]/);
+  if (!m || /"/.test(text) || extractBounds(text).length) return undefined;
+  const at = (s: string) => `${m[1]} ${s} ${m[3]}`;
+  const rule = text.replace(/\.$/, "");
+  return { axis: "정상", note: `${m[1]} 켰을 때와 껐을 때`, points: [{ label: at(m[2]), value: at(m[2]), applies: true, expected: rule }, { label: at(m[2] === "끈" ? "켠" : "끈"), value: at(m[2] === "끈" ? "켠" : "끈"), applies: false, expected: "이 규칙이 적용되지 않는다. 설정을 바꾸면 앱을 다시 켜지 않아도 바로 반영된다" }] };
+}
+
+/** "이자는 원 단위 미만을 버린다", "10원 미만은 절사한다": 버림·반올림·올림이 갈리는 값 */
+function rounding(text: string): Situations | undefined {
+  const m = text.match(ROUNDING);
+  if (!m) return undefined;
+  const unit = Number((m[1] ?? "1").replace(/,/g, "")) || 1;
+  const how = /반올림/.test(m[0]) ? "반올림" : /올림|올린/.test(m[0]) ? "올림" : "버림";
+  const won = (v: number) => `${Number(v.toFixed(1)).toLocaleString("ko-KR")}원`;
+  const base = 1234 * unit;
+  return { axis: "경계값", note: `${unit.toLocaleString("ko-KR")}원 미만 ${how}`, points: [0, 0.4, 0.5, 0.9].map((r) => {
+    const up = r > 0 && (how === "올림" || (how === "반올림" && r >= 0.5));
+    const v = `계산 결과 ${won(base + r * unit)}`;
+    return { label: `${how} (${won(base + r * unit)})`, value: v, applies: true, expected: `${won(base + (up ? unit : 0))}이 된다` };
+  }) };
+}
+
+/** "만기일이 휴일이면 다음 영업일에 지급한다" */
+function holiday(text: string): Situations | undefined {
+  const m = text.match(/(?:휴일|공휴일|주말|휴무일|영업일이 아니)[가-힣]*면\s[^.]*?(다음|직전|이전|앞)\s*(영업일|평일)/);
+  if (!m) return undefined;
+  const later = m[1] === "다음";
+  const day = (on: string, moved: string) => ({ label: on, value: on, applies: true, expected: moved });
+  return { axis: "경계값", note: "평일, 주말, 연휴에 걸린 날", points: [
+    day("평일인 날", "날짜가 옮겨지지 않고 그날 처리된다"),
+    day("토요일인 날", later ? "다음 월요일에 처리된다(월요일도 휴일이면 그다음 영업일)" : "바로 앞 금요일에 처리된다(금요일도 휴일이면 그 앞 영업일)"),
+    day("3일 연휴의 첫날", later ? "연휴가 끝난 뒤 첫 영업일에 한 번만 처리된다" : "연휴가 시작되기 전 마지막 영업일에 한 번만 처리된다"),
+  ] };
+}
+
+/** "공휴일에는 요금에 30%를 더한다", "주말에는 요금을 20% 할인한다" */
+function holidayRate(text: string): Situations | undefined {
+  const m = text.match(/(공휴일|주말|휴일|명절)[^.\d]{0,6}에[는]?\s[^.]*?(?:요금|금액|가격|비용|수수료|이용료)[^.\d]*(\d+(?:\.\d+)?)\s*%[를을]?\s*(더|할증|가산|추가|할인|감면|인하)/);
+  if (!m) return undefined;
+  const off = /할인|감면|인하/.test(m[3]);
+  const won = Math.round(10000 * (1 + ((off ? -1 : 1) * Number(m[2])) / 100)).toLocaleString("ko-KR");
+  return { axis: "경계값", note: `${m[1]}과 아닌 날, 걸친 날`, points: [
+    { label: "평일", value: "평일, 원래 요금 10,000원", applies: false, expected: "10,000원 그대로이다" },
+    { label: m[1], value: `${m[1]}, 원래 요금 10,000원`, applies: true, expected: `${won}원이다` },
+    { label: `${m[1]} 전날 밤부터 이어짐`, value: `${m[1]} 전날 23시부터 당일 1시까지`, applies: true, expected: `${m[1]}에 든 시간만 ${off ? "깎는지" : "더하는지"} 전체에 적용하는지 기록한다(정해지지 않았으면 PM 확인)` },
+  ] };
+}
+
+/** "가입 기간은 6개월, 12개월, 24개월 중에서 선택한다": 선택지마다 확인 */
+function choices(text: string): Situations | undefined {
+  // "상태는 사용 가능, 충전 중, 고장 중 하나로 표시한다"
+  const shown = text.match(/[은는을를]\s+([^.":]+?)\s*중\s*하나로\s*(?:표시|노출|보여|보인)/)?.[1]?.split(/\s*(?:[,，·/]|또는|혹은)\s*/).map((x) => x.trim()).filter(Boolean) ?? [];
+  if (shown.length > 1 && shown.length <= 8 && shown.every((x) => x.length <= 15)) return { axis: "정상", note: `상태 ${shown.length}가지와 바뀌는 순간`, points: [
+    ...shown.map((x) => ({ label: x, value: `실제 상태가 "${x}"인 대상`, applies: true, expected: `"${x}"${josa(x, "으로", "로").slice(x.length)} 표시된다` })),
+    { label: "화면을 연 사이에 바뀜", value: `화면을 연 뒤 "${shown[0]}"에서 "${shown[1]}"${josa(shown[1], "으로", "로").slice(shown[1].length)} 바뀐 대상`, applies: true, expected: `"${shown[1]}"${josa(shown[1], "으로", "로").slice(shown[1].length)} 바뀌어 표시된다. 얼마 만에 바뀌는지도 기록한다` },
+  ] };
+  const list = text.match(/[은는을를]\s+([^.":]+?)\s*중(?:에서)?\s*(?:하나를?|한 가지를?|[가-힣]{1,8}[을를])?\s*(?:선택|고른|고를|지정)/)?.[1];
+  const names = list?.split(/\s*(?:[,，·/]|또는|혹은)\s*/).map((x) => x.trim()).filter(Boolean) ?? [];
+  names.forEach((x, i) => { names[i] = x.replace(/^매[월주년]\s+/, ""); });
+  if (names.length < 2 || names.length > 8 || names.some((x) => x.length > 15)) return undefined;
+  return { axis: "정상", note: `선택지 ${names.length}개와 목록에 없는 값`, points: [
+    ...names.map((x) => ({ label: x, value: x, applies: true, expected: `"${x}"${josa(x, "이", "가").slice(x.length)} 선택되고 그대로 저장된다` })),
+    { label: "목록에 없는 값", value: "목록에 없는 값, 선택하지 않은 상태", applies: false, expected: "고를 수 없거나 저장되지 않는다" },
+  ] };
+}
+
+/** "경차는 요금을 50% 할인한다": 대상과 대상이 아닌 쪽 */
+function groupRate(text: string): Situations | undefined {
+  const m = text.match(/^([가-힣A-Za-z0-9 ]{1,14}?)[은는]\s(?:[가-힣]+\s)?[가-힣]*(?:요금|금액|가격|비용|이용료|수수료|배송비|주차비)[을를의]?\s*(\d+(?:\.\d+)?)\s*%[를을]?\s*(할인|감면|깎|할증|가산)/);
+  if (!m || /(요금|금액|가격|비용|료|비|시간|기간)$/.test(m[1])) return undefined;
+  const won = Math.round(10000 * (1 + ((/할증|가산/.test(m[3]) ? 1 : -1) * Number(m[2])) / 100)).toLocaleString("ko-KR");
+  return { axis: "정상", note: `${m[1]}과 그 밖의 대상`, points: [
+    { label: m[1], value: `${m[1]}, 원래 금액 10,000원`, applies: true, expected: `${won}원이다` },
+    { label: `${m[1]} 아님`, value: `${m[1]}에 해당하지 않는 대상, 원래 금액 10,000원`, applies: false, expected: "10,000원 그대로이다" },
+  ] };
+}
+
+/** "기본 금리는 연 3.0%이고 급여 이체 고객은 0.5%p 우대한다" */
+function bonusRate(text: string): Situations | undefined {
+  const m = text.match(/(\d+(?:\.\d+)?)\s*%(?!p|포인트)[^.\d]*?(?:이고|이며|[,，])\s*([가-힣A-Za-z ]+?)[은는에]게?는?\s*(?:연\s*)?(\d+(?:\.\d+)?)\s*%(?:p|포인트)[^.]*?(우대|가산|추가|더|감면|할인|인하)/);
+  if (!m) return undefined;
+  const [base, gap] = [Number(m[1]), Number(m[3])];
+  const digits = Math.max(...[m[1], m[3]].map((x) => x.split(".")[1]?.length ?? 0));
+  // 대출 금리의 '우대'는 내려가므로 방향을 정할 수 없으면 만들지 않는다
+  if (/대출/.test(text) && /우대/.test(m[4])) return undefined;
+  const total = base + (/감면|할인|인하/.test(m[4]) ? -gap : gap);
+  return { axis: "정상", note: `${m[2].trim()}과 그 외`, points: [
+    { label: `${m[2].trim()} 아님`, value: `${m[2].trim()}에 해당하지 않는 계정`, applies: false, expected: `${base.toFixed(digits)}%가 적용된다` },
+    { label: m[2].trim(), value: m[2].trim(), applies: true, expected: `${total.toFixed(digits)}%가 적용된다` },
+  ] };
+}
+
+/** "심사 중에는 신청을 취소할 수 없다": 그 전에는 되는지도 확인 */
+function during(text: string): Situations | undefined {
+  const state = text.match(/(?:^|\s)([가-힣]{2,8}) 중(?:에는|에|인 [가-힣]+[은는])\s[^.]*(?:수 없|불가|금지)/)?.[1];
+  if (!state || /"/.test(text) || /^(이|그|선택|다음)$/.test(state)) return undefined;
+  return { axis: "경계값", note: `${state} 전과 ${state} 중`, points: [
+    { label: `${state} 직전`, value: `${josa(state, "이", "가")} 시작되기 직전 상태`, applies: false },
+    { label: `${state} 중`, value: `${state} 중인 상태`, applies: true },
+    { label: "화면을 연 사이에 상태가 바뀜", value: `화면을 연 뒤 ${josa(state, "이", "가")} 시작된 상태`, applies: true },
+  ] };
+}
+
+/** "앱을 강제로 종료해도 장바구니가 유지된다" */
+function killed(text: string, platform?: string): Situations | undefined {
+  const m = text.match(/^(앱|브라우저|창|탭)[을를]\s*(?:강제로 |완전히 )?(?:종료해|닫아|꺼|껐다 켜)도\s([^".]*(?:유지|남아|이어|그대로)[^".]*)/);
+  if (!m) return undefined;
+  const app = m[1] === "앱" && platform !== "Web";
+  const what = m[1] === "앱" ? "브라우저 탭" : m[1];
+  return { axis: "정상", note: "닫았다 다시 연 뒤", points: [
+    { label: "닫고 바로 다시 열기", value: app ? "작업 목록에서 밀어 종료한 뒤 다시 연 상태" : `${josa(what, "을", "를")} 닫고 다시 연 상태`, applies: true, expected: m[2].trim() },
+    { label: "오래 지난 뒤 다시 열기", value: app ? "종료하고 기기를 껐다 켠 뒤 연 상태" : "PC를 껐다 켠 뒤 다시 연 상태", applies: true, expected: `${m[2].trim()}. 얼마나 오래 유지되는지도 기록한다` },
+  ] };
+}
+
+/** "와이파이가 끊겨도 비밀번호로 문을 열 수 있다": 그 상황에서 실제로 해 보고, 되돌아온 뒤도 본다 */
+function despite(text: string): Situations | undefined {
+  const m = text.match(/^([^".,]{1,30}?[이가] (?:끊겨|끊어져|꺼져|없어|방전되어|방전돼|정전되어|종료되어|죽어))도\s([^".]*(?:수 있|된다|유지|동작|작동|계속)[^".]*)/);
+  if (!m || /(저장|전송|동기화|이어)/.test(m[2])) return undefined;
+  const state = m[1].replace(/겨$/, "긴").replace(/져$/, "진").replace(/어$/, "은").replace(/(되은|돼)$/, "된").replace(/없은$/, "없는").replace(/죽은$/, "죽은");
+  return { axis: "정상", note: `${state} 상태와 되돌아온 뒤`, points: [
+    { label: `${state} 상태`, value: `${state} 상태`, applies: true, expected: m[2].trim() },
+    { label: "도중에 상황이 바뀜", value: `동작하는 도중에 ${state} 상태`, applies: true, expected: "멈추거나 중간 상태로 남지 않고 끝까지 처리된다" },
+    { label: "되돌아온 뒤", value: `${state} 상태에서 5번 쓰고 원래대로 돌린 상태`, applies: true, expected: "그동안 한 동작이 기록에서 빠지거나 두 번 반영되지 않는다" },
+  ] };
+}
+
+export const MASKED = /(가려|가린|마스킹|별표|\*)/;
+/** "주민등록번호 뒷자리는 가려서 표시한다": 화면에서만 가려지고 다른 길로 새는지 확인 */
+function masked(text: string): Situations | undefined {
+  if (!MASKED.test(text) || !/(번호|이름|성명|연락처|이메일|주소|생년월일|개인정보)/.test(text) || /"/.test(text)) return undefined;
+  const hidden = "가려진 값만 나온다";
+  return { axis: "정상", note: "화면, 내보낸 파일, 서버 응답에서 모두 가려지는지", points: [
+    { label: "화면 표시", value: "목록·상세·확인 화면", applies: true, expected: `정해진 자리가 ${hidden}` },
+    { label: "복사·인쇄·내려받기", value: "복사한 글, 인쇄물, 내려받은 파일", applies: true, expected: `화면과 똑같이 ${hidden}` },
+    { label: "서버 응답", value: "개발자 도구나 프록시로 본 응답", applies: true, expected: `화면에 보이지 않는 원래 값이 응답에도 없고 ${hidden}` },
+  ] };
+}
+
+/** "반차는 0.5일, 반반차는 0.25일을 차감한다": 항목마다 따로 확인 */
+function items(text: string): Situations | undefined {
+  if (/확률/.test(text)) return undefined;
+  const found = [...text.matchAll(/([가-힣A-Za-z]+?)[은는]?\s+(\d[\d,.]*\s*[천만억]?\s*(?:원|일|시간|분|점|포인트|개|회|장|배|%|퍼센트))(?=\s*(?:[,，]|이고|이며|[을를]|\s|$))/g)];
+  const last = found.at(-1);
+  if (found.length < 2 || !last) return undefined;
+  // 값 사이에 다른 말이 없이 나열된 것만
+  if (found.some((m, i) => i && !/^\s*(?:[,，]|이고,?|이며,?|그리고)\s*$/.test(text.slice(found[i - 1].index + found[i - 1][0].length, m.index)))) return undefined;
+  const tail = text.slice(last.index + last[0].length).replace(/\.$/, "");
+  if (!/(차감|적립|부과|지급|할인|제공|부여|공제|가산|환불|이다|입니다)/.test(tail)) return undefined;
+  return { axis: "정상", note: `항목별 확인 (${found.map((m) => m[1]).join(", ")})`, points: found.map((m) => ({ label: m[1], value: m[1], applies: true, expected: `${m[2]}${tail}` })) };
+}

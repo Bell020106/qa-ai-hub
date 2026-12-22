@@ -1,0 +1,189 @@
+import { extractBounds } from "./bounds";
+
+// ─────────────────────────────────────────────────────────────
+// 기획서 읽기: 노션·컨플루언스·워드에서 붙여넣은 문서에서 요구사항 문장만 뽑는다
+// ─────────────────────────────────────────────────────────────
+
+export type ParsedSpec = {
+  /** 요구사항 문장. 순서가 곧 REQ 번호 */
+  reqs: string[];
+  /** 결론 없이 남아 있는 질문·논의 → PM 문의로 올린다 */
+  open: string[];
+};
+
+const EMOJI = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+
+/** 서식 기호를 걷어 낸다. 취소선으로 지운 내용은 함께 지운다. */
+export const plain = (s: string) =>
+  s.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\((?:https?:|\/|#|mailto:)[^)]*\)/g, "$1")
+    .replace(/~~.*?~~|<(del|s)>.*?<\/\1>/g, "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?(b|i|u|em|strong|span|mark|code)(\s[^>]*)?>/gi, "")
+    .replace(/`+|\*\*|__/g, "")
+    .replace(/(^|[^\w*])\*([^\s*][^*]*)\*(?!\w)/g, "$1$2")
+    .replace(EMOJI, "")
+    .replace(/[ \u00a0]{2,}/g, " ")
+    .trim();
+
+// 요구사항이 아니라 설명이 들어가는 절
+const PROSE = /(배경|목적|개요|참고|용어|일정|이력|히스토리|담당|기대 효과|화면 경로|^화면$|^목차$)/;
+const EXCLUDED = /^(제외$|제외 ?(범위|사항|항목)|범위 ?(외|밖|제외)|이번.*제외|미포함|(하지|다루지) 않는|다음 (버전|분기)|차기|out of scope|non-?goals?)/i;
+const OPEN = /(^질문(?: ?사항)?(?=$|[\s/·,])|^미결|^미정|논의|확인 ?필요|결정 ?필요|오픈 이슈|open questions?|^TBD)/i;
+const UNDECIDED = /(미정|협의|논의 ?(중|필요|예정)|TBD|검토 ?(중|예정)|확인 ?필요)/i;
+
+const BULLET = /^(?:\(?\d+[.)]\s|[-*•·‧∙ㆍ◦○●■□◆◇▶▷▪※☐☑✓✔]\s|[①-⑳]|[가-하][.)]\s|\[[A-Za-z]+-?\d+\])\s*(.+)$/;
+const SENTENCE = /(다|요|함|됨|음|불가|가능|금지|필수|제공|노출|표시|이동|처리|제한|적용|확인)\.?$/;
+const LOOKS_LIKE_RULE = /(다\.?$|다\. |제공|노출|가능|불가|해야)/;
+
+/** "욕설", "광고"처럼 혼자서는 요구사항이 아닌 나열 항목 */
+const isItem = (t: string) => t.length <= 14 && !SENTENCE.test(t) && !/"/.test(t) && !extractBounds(t).length;
+/** "신고 사유"처럼 아래 항목을 묶는 이름 */
+const isLabel = (t: string) => t.length <= 20 && !SENTENCE.test(t) && !extractBounds(t).length;
+
+const GENERIC_HEADER = /^(항목|구분|분류|동작|기준|규칙|내용|설명|비고|조건|값|정책|기능|상세|요구 ?사항|세부 내용)$/;
+
+/** 기능과 관계없는 관리용 열 */
+const NOISE_HEADER = /^(담당자?|작성자|우선 ?순위|(진행 ?)?상태|일정|완료 ?(일|예정일)?|날짜|버전|No\.?|번호)$/i;
+
+const NUMBER = /^[-+]?\d[\d,.]*$/;
+const CLOCK = /^\d{1,2}:\d{2}$/;
+
+/** "최저 온도(℃) | 최고 온도(℃)" 열의 15, 28 → "온도 15℃ 이상 / 온도 28℃ 이하". "관수 시작 | 관수 종료"는 한 구간으로 잇는다 */
+function limitCells(row: string[], header: string[]) {
+  const [cells, heads] = [[...row], [...header]];
+  heads.forEach((h, i) => {
+    const unit = h?.match(/^(.*?)\s*\(([^)\d]{1,5})\)$/);
+    if (unit && NUMBER.test(cells[i] ?? "")) [heads[i], cells[i]] = [unit[1], cells[i] + unit[2]];
+    const m = heads[i]?.match(/^(최소|최저|하한|최대|최고|상한)(?:값|\s+(.+))?$/);
+    if (m && /^[-+]?\d[\d,.]*\s*[^\d\s]{0,4}$/.test(cells[i] ?? "")) [heads[i], cells[i]] = [m[2] ?? "", `${cells[i]} ${/소|저|하/.test(m[1]) ? "이상" : "이하"}`];
+  });
+  heads.forEach((h, i) => {
+    const name = h?.match(/^(.*?)\s*(?:시작|개시)(?: ?시[각간])?$/)?.[1];
+    if (name === undefined || !CLOCK.test(cells[i] ?? "") || !CLOCK.test(cells[i + 1] ?? "") || !new RegExp(`^${name.replace(/[^가-힣\w ]/g, ".")}\\s*(종료|마감|끝)( ?시[각간])?$`).test(heads[i + 1] ?? "")) return;
+    [heads[i], cells[i], cells[i + 1]] = [name, `${cells[i]}부터 ${cells[i + 1]}까지`, ""];
+  });
+  return [cells, heads] as const;
+}
+
+/** 표 한 줄 → "새싹: 하루 댓글 수 10개 / 가입 7일 이내" */
+function rowText(raw: string[], names: string[]) {
+  const [row, header] = limitCells(raw, names);
+  // 첫 칸이 번호뿐이면 다음 칸을 이름으로 쓴다
+  const skip = row.length > 1 && row[1] && /^(\d+(?:\.\d+)*|[A-Za-z]+-?\d+)?$/.test(row[0]) ? 1 : 0;
+  // API 목록: "POST /v1/alerts: 알림을 등록한다"
+  if (/^(GET|POST|PUT|PATCH|DELETE)$/i.test(row[skip]) && row[skip + 1]?.startsWith("/")) return `${row[skip].toUpperCase()} ${row[skip + 1]}: ${row.slice(skip + 2).filter(Boolean).join(" / ") || "호출"}`;
+  const rest = row.slice(skip + 1).map((c, i) => {
+    const h = header[skip + 1 + i];
+    return c && c !== "-" && !NOISE_HEADER.test(h ?? "") ? (h && !GENERIC_HEADER.test(h) && !c.includes(h) ? `${h} ${c}` : c) : "";
+  }).filter(Boolean);
+  // "번호 | 요구사항 | 비고"처럼 첫 칸이 이미 문장이면 그대로 쓰고 나머지는 덧붙인다
+  if (row[skip].length >= 8 && (SENTENCE.test(row[skip]) || !rest.length)) return row[skip] + (rest.length ? ` (${rest.join(", ")})` : "");
+  return row[skip] && rest.length ? `${row[skip]}: ${rest.join(" / ")}` : "";
+}
+
+const isDivider = (l?: string) => /^\|[\s:|-]+\|?$/.test(l?.trim() ?? "") && /-/.test(l ?? "");
+const cellsOf = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map(plain);
+
+/** 엑셀·노션에서 복사한 표는 탭으로 나뉜다. 두 줄 이상 이어지면 | 표로 바꿔 같은 방법으로 읽는다. */
+function tabsToTable(lines: string[]) {
+  const isRow = (l?: string) => (l?.trim().split("\t").length ?? 0) > 1 && !BULLET.test(l!.trim());
+  return lines.flatMap((l, i) => {
+    if (!isRow(l) || (!isRow(lines[i - 1]) && !isRow(lines[i + 1]))) return [l];
+    const row = `|${l.trimEnd().split("\t").join("|")}|`;
+    return isRow(lines[i - 1]) ? [row] : [row, "|---|"];
+  });
+}
+
+type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; section: "rule" | "excluded" };
+
+export function parseSpec(spec: string): ParsedSpec {
+  const first = read(spec, true);
+  return first.reqs.length ? first : read(spec, false);
+}
+
+function read(spec: string, skipProse: boolean): ParsedSpec {
+  const nodes: Node[] = [];
+  const open: string[] = [];
+  const lines = tabsToTable(spec.split(/\r?\n/));
+  let section: "rule" | "excluded" | "prose" | "open" = "rule";
+  // "배경"처럼 기호 없이 한 줄로 쓴 제목이 연 절인가
+  let bare = false;
+  let parents: Node[] = [];
+  let header: string[] = [];
+  const put = (n: Omit<Node, "kids" | "section">) => {
+    const node: Node = { ...n, kids: [], section: section === "excluded" ? "excluded" : "rule" };
+    nodes.push(node);
+    return node;
+  };
+
+  lines.forEach((raw, i) => {
+    const l = raw.trim().replace(/^>\s?/, "").replace(/^(?:\p{Extended_Pictographic}\uFE0F?\s*)+(?=\S)/u, "");
+    // 마크다운 제목, 또는 "■ 보상"처럼 기호로 시작하고 문장이 아닌 줄
+    const h = l.match(/^#+\s*(.+)$/) ?? l.match(/^[■□◆◇▶▣●]\s*(.{1,24}[^다.\s])$/);
+    if (h) {
+      const title = plain(h[1]).replace(/^\d+(\.\d+)*[.)]?\s*/, "").trim();
+      section = PROSE.test(title) ? "prose" : EXCLUDED.test(title) ? "excluded" : OPEN.test(title) && !/자주/.test(title) ? "open" : "rule";
+      parents = [put({ text: title, indent: -1, kind: "heading" })];
+      bare = false;
+      return;
+    }
+    // 기호 없는 짧은 줄 바로 아래에 목록이 오면 제목으로 본다
+    if (l.length <= 14 && isLabel(l) && !BULLET.test(l) && !/[|:：]/.test(l) && BULLET.test(lines.slice(i + 1).find((x) => x.trim())?.trim() ?? "")) {
+      const kind = PROSE.test(l) ? "prose" : EXCLUDED.test(l) ? "excluded" : OPEN.test(l) ? "open" : "rule";
+      if (kind !== "rule") [section, bare] = [kind, true];
+      else if (bare) [section, bare] = ["rule", false];
+      if (kind !== "rule") return;
+    }
+    if (!l || (section === "prose" && skipProse)) return;
+    if (l.startsWith("|")) {
+      if (isDivider(l)) return;
+      if (isDivider(lines[i + 1])) return void (header = cellsOf(l));
+      const text = rowText(cellsOf(l), header);
+      if (text) put({ text, indent: 0, kind: "bullet" });
+      return;
+    }
+    header = [];
+    const m = l.match(BULLET);
+    const text = plain((m ? m[1] : l).replace(/^\[[ xX✓]?\]\s*/, ""));
+    if (!text) return;
+    // 결론이 없는 줄은 요구사항으로 만들지 않고 물어본다
+    const asked = text.replace(/^Q\d*[.:)]\s*/i, "");
+    if (section !== "open" && asked.length >= 6 && (asked !== text || /\?\s*\([^)]*\)$/.test(text) || (!m && UNDECIDED.test(text) && !LOOKS_LIKE_RULE.test(text)))) return void open.push(asked);
+    if (section === "open" || (/\?$/.test(text) && text.length >= 6) || (raw.trim().startsWith(">") && UNDECIDED.test(text))) {
+      if (text.length >= 4) open.push(text);
+      return;
+    }
+    if (!m) {
+      const node = put({ text, indent: -1, kind: "line" });
+      parents = /[:：]$/.test(text) ? [node] : [];
+      return;
+    }
+    const indent = raw.replace(/\t/g, "    ").search(/\S/);
+    parents = parents.filter((p) => p.indent < indent);
+    const parent = parents.at(-1);
+    const node = put({ text, indent, kind: "bullet" });
+    parents.push(node);
+    if (!parent) return;
+    // 제목 바로 아래에서는 아주 짧은 것만 묶는다 ("- 회원 가입 기능"은 그 자체로 요구사항)
+    if (isItem(text) && (parent.kind !== "heading" || text.length < 8)) {
+      parent.kids.push(text);
+      node.hidden = true;
+    } else if (parent.kind !== "heading" && isLabel(parent.text)) {
+      node.text = `${parent.text.replace(/[:：]$/, "")}: ${text}`;
+      parent.prefixed = true;
+    }
+  });
+
+  const reqs = nodes.flatMap((n) => {
+    if (n.hidden && !n.kids.length) return [];
+    const base = n.text.replace(/[:：]$/, "");
+    let text = "";
+    if (n.kind === "heading") text = n.kids.length > 1 ? `${base}: ${n.kids.join(", ")}` : "";
+    else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
+    else if (!n.prefixed && n.text.length >= 8 && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
+    if (!text) return [];
+    return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
+  });
+  return { reqs, open };
+}

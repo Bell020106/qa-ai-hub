@@ -1,0 +1,1509 @@
+// 실행 중인 허브(서버 + 워커)를 API로 끝까지 돌려 보는 점검 스크립트
+//   npm run dev  →  다른 터미널에서  npm run smoke
+// 만든 과제는 끝나면 지운다.
+import { deflateRawSync } from "node:zlib";
+import { chromium } from "playwright";
+import http from "node:http";
+import { extractBounds, boundPoints } from "../src/lib/engine/bounds.ts";
+
+const HUB = process.env.HUB_URL || "http://localhost:3000";
+const created = [];
+let failed = 0;
+
+const api = async (p, body, method) => {
+  const res = await fetch(HUB + p, { method: method ?? (body ? "POST" : "GET"), headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  const json = await res.json();
+  if (!res.ok) throw new Error(`${res.status} ${json.error}`);
+  return json;
+};
+const check = (name, ok, detail = "") => {
+  if (!ok) failed++;
+  console.log(`${ok ? "✅" : "❌"} ${name}${detail ? ` — ${detail}` : ""}`);
+};
+const refused = async (fn) => fn().then(() => null, (e) => e.message);
+const create = async (body) => {
+  const { id } = await api("/api/projects", body);
+  created.push(id);
+  return { id, act: (type, rest) => api(`/api/projects/${id}`, { type, ...rest }), get: () => api(`/api/projects/${id}`) };
+};
+const wait = async (p, done) => {
+  for (let i = 0; i < 720; i++) {
+    const v = await p.get();
+    if (done(v.project)) return v.project;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error("시간 초과 (워커가 켜져 있나요?)");
+};
+const pipeline = async (p) => {
+  await p.act("analyze");
+  const d = (await p.act("design")).project.design;
+  const v = (await p.act("generateTcs", { force: true })).project;
+  return { design: d, project: v };
+};
+
+// 구간끼리 서로 의존하지 않으므로 동시에 돌린다 (브라우저 실행은 워커가 차례로 처리)
+async function samples() {
+  // ── 1. 분야별 샘플: 심어 둔 결함만 정확히 찾는가 ──
+  const EXPECT = { coupon: ["TC-009", "TC-016"], clinic: ["TC-005", "TC-016"], exam: ["TC-013", "TC-015"] };
+  await Promise.all(Object.entries(EXPECT).map(async ([sample, bugs]) => {
+    const p = await create({ sample });
+    const { design, project } = await pipeline(p);
+    check(`[${sample}] 설계·TC 게이트 100점`, design.gate.score === 100 && project.tcGate.score === 100, `TC ${project.tcs.length}건`);
+    await p.act("startRun");
+    const done = await wait(p, (x) => ["done", "error"].includes(x.runs[0].status));
+    const by = (s) => done.runs[0].results.filter((r) => r.status === s).map((r) => r.tcId).sort();
+    check(`[${sample}] 심은 결함만 FAIL`, by("FAIL").join() === bugs.join() && !by("BLOCKED").length, `PASS ${by("PASS").length} / FAIL ${by("FAIL")} / BLOCKED ${by("BLOCKED").length}${done.runs[0].error ? ` — ${done.runs[0].error}` : ""}`);
+    for (const r of done.runs[0].results.filter((x) => x.status === "BLOCKED" || !bugs.includes(x.tcId) && x.status === "FAIL")) console.log("   ", r.tcId, r.status, r.message);
+    check(`[${sample}] 결함 초안 ${bugs.length}건`, done.defects.length === bugs.length);
+  }));
+}
+
+async function domains() {
+  // ── 2. 분야 추천과 분야별 문의 ──
+  const SPECS = {
+    finance: "# 간편 송금\n1. 계좌로 1회 최대 200만원까지 송금할 수 있다.\n2. 잔액이 부족하면 \"잔액이 부족합니다.\" 문구를 노출한다.\n3. 이체 수수료는 500원이다.",
+    game: "# 출석 보상\n1. 매일 접속하면 보상으로 골드 100개를 지급한다.\n2. 7일 연속이면 뽑기 아이템 1개를 지급한다.",
+    iot: "# 온실 제어기\n1. 온도가 35도 이상이면 경보를 울린다.\n2. 센서 값은 10초마다 저장한다.\n3. 펌웨어를 원격으로 업데이트할 수 있다.",
+    public: "# 청년 지원금 신청\n1. 만 34세 이하 시민은 지원금을 신청할 수 있다.\n2. 접수 마감일까지 증명서를 등록해야 한다.",
+  };
+  for (const [domain, spec] of Object.entries(SPECS)) {
+    const p = await create({ spec });
+    const v = (await p.act("analyze")).project;
+    const own = v.analysis.questions.filter((q) => q.reason.includes("점검표)"));
+    check(`[${domain}] 분야 자동 추천·점검표 문의`, v.domain === domain && own.length > 0, `추천 ${v.domain}, 문의 ${v.analysis.questions.length}건 중 점검표 ${own.length}건`);
+  }
+}
+
+async function manual() {
+  // ── 3. 목록에 없는 분야 + 앱·기기: 수동 실행으로 결함까지 ──
+  const c = await create({ domain: "custom", domainName: "농업", riskWords: "농약, 살포", platforms: ["Android", "기기"], spec: "# 방제 드론 앱\n1. 농약 살포 구역을 지도에서 등록할 수 있다.\n2. 비행 화면에 기체 상태를 표시한다." });
+  const cp = await pipeline(c);
+  check("[직접 입력] 추가 핵심어가 R1", cp.design.requirements[0].risk === "R1" && cp.design.requirements[1].risk !== "R1", cp.design.requirements.map((r) => r.risk).join());
+  check("[직접 입력] '등록'을 모호한 표현 '등'으로 오인하지 않음", !cp.project.analysis.questions.some((q) => q.category === "모호한 표현"));
+  await c.act("updateSettings", { fields: { targetUrl: HUB } });
+  check("[수동] Web TC가 없으면 자동 실행 거부", /수동 실행/.test((await refused(() => c.act("startRun"))) ?? ""));
+  const run = (await c.act("startManualRun")).project.runs[0];
+  check("[수동] FAIL은 실제 결과 필수", !!(await refused(() => c.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL" }))));
+  await c.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "구역이 저장되지 않음" });
+  await c.act("recordManual", { runId: run.id, tcId: run.tcIds[1], status: "FAIL", message: "오류" });
+  await c.act("recordManual", { runId: run.id, tcId: run.tcIds[1], status: "PASS" });
+  const fixed = (await c.act("finishManualRun", { runId: run.id })).project;
+  check("[수동] FAIL → 결함 초안, PASS로 고치면 초안 제거", fixed.defects.length === 1 && fixed.defects[0].actual === "구역이 저장되지 않음", fixed.defects[0]?.environment);
+  check("[수동] 마무리", fixed.runs[0].status === "done");
+}
+
+async function ordinarySite() {
+  // ── 4. data-testid 없는 화면: 요소 읽기 → 액션 작성 → 자동 실행 ──
+  const s = await create({ name: "화면 읽기", spec: "# 진료 예약\n1. 환자 이름과 진료과를 입력해 진료를 예약한다.\n2. 필수 값이 없으면 예약 불가", targetUrl: HUB });
+  await s.act("scanScreen", { path: "/demo-clinic?today=2026-03-10" });
+  const scanned = await wait(s, (x) => ["done", "error"].includes(x.scan.status));
+  const want = ["label=환자 이름", "label=생년월일", "label=진료과", "role=button:예약 신청", "role=status"];
+  check("[화면 읽기] 라벨·버튼·문구 영역을 찾음", want.every((w) => scanned.screenMap.includes(w)), scanned.scan.message);
+  if (process.env.VERBOSE) console.log(scanned.screenMap);
+  await s.act("scanScreen", { path: "/demo-clinic?today=2026-03-10" });
+  const again = await wait(s, (x) => ["done", "error"].includes(x.scan.status));
+  check("[화면 읽기] 다시 읽어도 중복되지 않음", again.screenMap === scanned.screenMap, again.scan.message);
+  const sp = await pipeline(s);
+  const [a, b, d] = sp.project.tcs;
+  const setActions = (tc, actions) => s.act("updateTc", { tcId: tc.id, patch: { actions } });
+  const go = { type: "goto", target: "/demo-clinic?today=2026-03-10" };
+  await setActions(a, [go, { type: "fill", target: "placeholder=만 14세 미만은 필수", value: "010" }, { type: "expectValue", target: "label=보호자 연락처", value: "010" }, { type: "expectUrl", value: "demo-clinic" }, { type: "expectContains", target: "css=h1", value: "예약" }]);
+  await setActions(b, [go, { type: "click", target: "label=없는 요소" }]);
+  if (d) await setActions(d, [go, { type: "fill", target: "label=환자 이름", value: "홍길동" }]);
+  check("[액션] 잘못된 액션 거부", !!(await refused(() => setActions(a, [{ type: "eval", target: "x" }]))));
+  await s.act("startRun", { tcIds: [a, b, d].filter(Boolean).map((t) => t.id) });
+  const r = (await wait(s, (x) => x.runs[0]?.status === "done")).runs[0].results.sort((x, y) => x.tcId.localeCompare(y.tcId));
+  check("[액션] 직접 만든 액션 PASS", r[0].status === "PASS", r[0].message);
+  check("[액션] 없는 요소는 FAIL이 아니라 BLOCKED", r[1].status === "BLOCKED", r[1].message);
+  if (d) check("[액션] 검증이 없으면 PASS를 주지 않음", r[2].status === "BLOCKED", r[2].message);
+}
+
+async function regenerate() {
+  // ── 수동 실행 중에 TC를 다시 만들면 옛 실행에 더 기록할 수 없어야 한다 ──
+  const p = await create({ platforms: ["API"], spec: "# 알림\n1. 주문이 접수되면 알림을 보낸다.\n2. 알림을 끌 수 있다." });
+  await pipeline(p);
+  const run = (await p.act("startManualRun")).project.runs[0];
+  await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "FAIL", message: "알림이 오지 않음" });
+  const after = (await p.act("generateTcs")).project;
+  const late = await p.act("recordManual", { runId: run.id, tcId: run.tcIds[1], status: "PASS" }).then(() => "기록됨", (e) => e.message);
+  check("[재생성] 진행 중이던 수동 실행을 마무리하고 결함은 보존", after.runs[0].status === "done" && after.defects.length === 1 && /마무리/.test(late), late);
+}
+
+async function answers() {
+  // ── 갈림길 규칙, 금지 동작, PM 답변 반영, CSV ──
+  const p = await create({ domain: "saas", spec: '# =경비 신청\n1. 50만원 이상은 본부장이 승인하고, 50만원 미만은 팀장이 승인한다.\n2. 본인이 신청한 건은 본인이 승인할 수 없다.\n3. 반려 사유는 10자 이상 입력해야 한다.\n4. 대기 문서 수를 적절히 표시한다.\n5. 영수증은 JPG, PNG만 첨부할 수 있다.' });
+  const qs = (await p.act("analyze")).project.analysis.questions;
+  check("[갈림길] 양쪽 규칙이 있으면 다시 묻지 않음", !qs.some((q) => q.category === "경계값" && q.reqRef === "REQ-001"));
+  await p.act("answerQuestion", { qid: qs.find((q) => q.reqRef === "REQ-003" && q.category === "경계값").id, answer: "[반려] 버튼이 비활성화된다" });
+  await p.act("answerQuestion", { qid: qs.find((q) => q.reqRef === "REQ-004").id, answer: "99건까지 숫자로 표시한다." });
+  await p.act("answerQuestion", { qid: qs.find((q) => !q.reqRef && q.question.includes("동시에")).id, answer: "먼저 처리한 결과만 저장한다." });
+  await p.act("design");
+  const { tcs, tcGate, design } = (await p.act("generateTcs")).project;
+  const of = (req, data) => tcs.find((t) => t.reqId === req && (!data || t.testData === data))?.expected ?? "";
+  check("[갈림길] 값마다 맞는 규칙", of("REQ-001", "499,999원").includes("팀장이 승인") && of("REQ-001", "500,000원").includes("본부장이 승인"), `${of("REQ-001", "499,999원")} / ${of("REQ-001", "500,000원")}`);
+  check("[금지] 시도해 보고 막히는지 확인", of("REQ-002").startsWith("동작이 막히고"));
+  check("[답변] 기대 결과에 반영되고 게이트 통과", of("REQ-003", "9자").includes("버튼이 비활성화") && of("REQ-004") === "99건까지 숫자로 표시한다" && tcGate.score === 100, of("REQ-003", "9자"));
+  check("[답변] 기획서에 없던 규칙은 요구사항으로 추가", design.requirements.at(-1).description === "먼저 처리한 결과만 저장한다");
+  check("[읽기] 나열한 쉼표에서 제목을 자르지 않음", design.requirements[4].title.startsWith("영수증은 JPG, PNG만"));
+  const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`)).text();
+  check("[CSV] 수식으로 실행될 글자를 막고 상태를 한글로", csv.includes(",'=경비 신청,") && csv.includes(",초안,"));
+}
+
+async function review() {
+  // ── TC 검수: 대상 제한·선택 입력, 추가·검수·되돌리기 ──
+  const p = await create({ domain: "medical", spec: "# 문진표\n1. 문진표는 의사만 볼 수 있다.\n2. 복용 약은 선택 입력이다." });
+  const { project } = await pipeline(p);
+  check("[제한] 대상이 아닌 사용자로도 확인", project.tcs.some((t) => t.reqId === "REQ-001" && t.depth3 === "대상이 아닌 사용자") && project.design.requirements[0].risk === "R1");
+  check("[선택 입력] 비워도 되는지 확인", project.tcs.some((t) => t.reqId === "REQ-002" && t.expected.startsWith("비워 두어도")));
+  const added = (await p.act("addTc")).project.tcs.at(-1);
+  const blank = await p.act("setTcStatus", { tcId: added.id, patch: { status: "reviewed" } }).then(() => "통과", (e) => e.message);
+  check("[검수] 빈 TC는 검수 완료 불가", /채운 뒤/.test(blank), blank);
+  const first = project.tcs[0].id;
+  let tcs = (await p.act("setTcStatus", { tcId: "*", tcIds: [first, added.id], patch: { status: "reviewed" } })).project.tcs;
+  check("[검수] 고른 TC만 일괄 검수, 빈 TC 제외", tcs.filter((t) => t.status === "reviewed").map((t) => t.id).join() === first);
+  tcs = (await p.act("setTcStatus", { tcId: first, patch: { status: "draft" } })).project.tcs;
+  check("[검수] 초안으로 되돌리기", tcs[0].status === "draft");
+}
+
+const FORM = `<!doctype html><html lang="ko"><title>민원</title><h1>주민등록 등본 신청</h1>
+<form id="f"><fieldset><legend>수령 방법</legend><label><input type="radio" name="w" value="online" checked> 온라인 발급</label><label><input type="radio" name="w" value="visit"> 방문 수령</label></fieldset>
+<label for="nm">신청인 이름</label><input id="nm"><label for="d">희망일</label><input id="d" type="date"><label for="c">부수</label><input id="c" type="number" value="1">
+<label for="r">신청 사유</label><textarea id="r"></textarea><label for="p">제출처</label><select id="p"><option value="">선택</option><option value="1">은행</option><option value="2">학교</option></select>
+<label for="fl">위임장</label><input id="fl" type="file"><label><input type="checkbox" id="ag"> 개인정보 이용에 동의합니다</label>
+<button type="submit">신청하기</button><button type="button" id="x">신청 취소</button></form><div id="out" role="status"></div><table><tr><th>접수 번호</th><td id="no">-</td></tr></table>
+<script>const $=s=>document.querySelector(s);$('#f').onsubmit=e=>{e.preventDefault();if(!$('#ag').checked){alert('개인정보 이용에 동의해 주세요.');return}if(!confirm('신청하시겠습니까?'))return;$('#out').textContent='처리 중';setTimeout(()=>{$('#out').textContent=' 신청이  완료되었습니다. ('+$('#fl').files.length+'개 첨부)';$('#no').textContent='A-1001'},800)};$('#x').onclick=()=>{if(confirm('취소할까요?'))$('#out').textContent='취소되었습니다.'}</script></html>`;
+
+async function realForm() {
+  // ── 실제 신청 화면: 확인 창, 첨부, 날짜, 라디오, 늦게 뜨는 결과 ──
+  const server = http.createServer((_, res) => { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(FORM); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const p = await create({ domain: "public", targetUrl: `http://127.0.0.1:${server.address().port}`, spec: "# 신청\n1. 부수는 1부 이상 5부 이하로 신청한다." });
+    const { project } = await pipeline(p);
+    const CASES = [
+      ["확인 창을 [확인]하고 완료까지", "PASS", [["check", "label=방문 수령"], ["fill", "label=희망일", "2026.12.24"], ["expectValue", "label=희망일", "2026-12-24"], ["upload", "label=위임장", "위임장.pdf 2MB"], ["check", "label=개인정보 이용에 동의합니다"], ["click", "role=button:신청하기"], ["expectDialog", "", "신청하시겠습니까"], ["expectContains", "role=status", "1개 첨부"], ["expectText", "css=#no", "A-1001"]]],
+      ["확인 창을 취소", "PASS", [["dismissDialog"], ["click", "role=button:신청 취소"], ["expectDialog", "", "취소할까요"], ["expectText", "role=status", ""]]],
+      ["알림 문구가 다르면 FAIL", "FAIL", [["click", "role=button:신청하기"], ["expectDialog", "", "없는 문구"]]],
+      ["형식이 틀린 날짜는 BLOCKED", "BLOCKED", [["fill", "label=희망일", "내일"], ["expectVisible", "role=button:신청하기"]]],
+      ["이름이 비슷한 요소 안내", "BLOCKED", [["click", "role=button:신청"], ["expectVisible", "css=h1"]]],
+    ];
+    const tcs = project.tcs.slice(0, CASES.length);
+    for (const [i, t] of tcs.entries()) await p.act("updateTc", { tcId: t.id, patch: { actions: [["goto", "/"], ...CASES[i][2]].map(([type, target, value]) => ({ type, target, value })) } });
+    await p.act("startRun", { tcIds: tcs.map((t) => t.id) });
+    const { results } = (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0];
+    for (const [i, [name, want]] of CASES.entries()) {
+      const r = results.find((x) => x.tcId === tcs[i].id);
+      check(`[신청 화면] ${name}`, r?.status === want && (i !== 4 || r.message.includes("role=button:신청하기")), `${r?.status} ${r?.message}`);
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+async function newTab() {
+  // ── 배송 조회: 새 탭으로 열리는 화면, 구간 요금표, 판정 값 검사 ──
+  const server = http.createServer((q, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(q.url.startsWith("/track") ? '<h1>배송 상태</h1><p id="st">배송 중</p>' : '<a href="/track" target="_blank">배송 조회</a><button onclick="window.open(\'/track\')">지도 보기</button>');
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const p = await create({ domain: "mobility", targetUrl: `http://127.0.0.1:${server.address().port}`, spec: "# 배송\n1. 배송비는 5kg 이하 3,500원, 5kg 초과 20kg 이하 5,000원, 20kg 초과는 접수할 수 없다." });
+    const { project } = await pipeline(p);
+    const table = project.tcs.map((t) => `${t.testData.match(/\d+kg/)?.[0]}=${/3,500/.test(t.expected) ? "3500" : /5,000/.test(t.expected) ? "5000" : /접수할 수 없/.test(t.expected) ? "불가" : "?"}`).join(" ");
+    check("[구간표] 무게마다 맞는 요금", table === "4kg=3500 5kg=3500 6kg=5000 19kg=5000 20kg=5000 21kg=불가", table);
+    const cases = [[["click", "role=link:배송 조회"], ["expectText", "css=#st", "배송 중"]], [["click", "role=button:지도 보기"], ["expectUrl", "", "/track"]], [["click", "role=link:배송 조회"], ["expectText", "css=#st", "배송 완료"]]];
+    const tcs = project.tcs.slice(0, 3);
+    for (const [i, t] of tcs.entries()) await p.act("updateTc", { tcId: t.id, patch: { actions: [["goto", "/"], ...cases[i]].map(([type, target, value]) => ({ type, target, value })) } });
+    await p.act("startRun", { tcIds: tcs.map((t) => t.id) });
+    const run = (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0];
+    const got = tcs.map((t) => run.results.find((r) => r.tcId === t.id)?.status).join();
+    check("[새 탭] 열린 탭을 따라가 검증", got === "PASS,PASS,FAIL", got);
+    const bad = await p.act("judge", { runId: run.id, tcId: tcs[2].id, verdict: "없는판정" }).then(() => "통과", (e) => e.message);
+    check("[판정] 모르는 판정 값은 거절", /알 수 없는 판정/.test(bad), bad);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+async function revise() {
+  // ── 기획서 변경: 바뀌지 않은 답변·검수·수정은 이어받고 바뀐 것만 새 초안 ──
+  const spec = "# 적금\n1. 가입 금액은 1만원 이상 50만원 이하로 입력한다.\n2. 만 19세 이상만 가입할 수 있다.\n3. 가입 기간은 12개월 이상이다.";
+  const p = await create({ domain: "finance", spec });
+  let v = (await p.act("analyze")).project;
+  for (const q of v.analysis.questions.filter((x) => x.reqRef === "REQ-001" || x.reqRef === "REQ-002")) await p.act("answerQuestion", { qid: q.id, answer: `답변 ${q.reqRef}` });
+  await p.act("design");
+  v = (await p.act("generateTcs")).project;
+  const age = v.tcs.filter((t) => t.reqId === "REQ-002");
+  await p.act("updateTc", { tcId: age[0].id, patch: { steps: "1. 고친 절차", actions: [{ type: "goto", target: "/" }] } });
+  await p.act("setTcStatus", { tcId: "*", tcIds: age.map((t) => t.id), patch: { status: "reviewed" } });
+  const own = (await p.act("addTc")).project.tcs.at(-1);
+  await p.act("updateTc", { tcId: own.id, patch: { reqId: "REQ-003", steps: "1. 직접 쓴 절차" } });
+  check("[기획서 변경] 바뀐 내용이 없으면 거절", /바뀐 내용이 없/.test(await refused(() => p.act("reviseSpec", { spec, policy: v.policy }))));
+  // 한도를 바꾸고, 3번을 지우고, 새 요구사항을 맨 앞에 넣어 번호를 민다
+  v = (await p.act("reviseSpec", { spec: "# 적금\n1. 약관에 동의해야 다음 단계로 간다.\n2. 가입 금액은 1만원 이상 100만원 이하로 입력한다.\n3. 만 19세 이상만 가입할 수 있다.", policy: v.policy })).project;
+  const answered = v.analysis.questions.filter((q) => q.answer).map((q) => q.reqRef + q.answer).join();
+  check("[기획서 변경] 그대로인 답변만 이어받음", answered.startsWith("REQ-003답변 REQ-002") && !answered.includes("답변 REQ-001") && v.analysis.parkedAnswers.some((q) => q.answer === "답변 REQ-001"), answered);
+  await p.act("design");
+  v = (await p.act("generateTcs")).project;
+  const kept = v.tcs.filter((t) => t.reqId === "REQ-003");
+  check("[기획서 변경] 검수·수정·액션을 이어받음", kept.length === age.length && kept.every((t) => t.status === "reviewed" && !t.changed) && kept[0].steps === "1. 고친 절차" && kept[0].actions.length === 1);
+  check("[기획서 변경] 바뀐 요구사항은 새 초안", v.tcs.filter((t) => t.reqId === "REQ-002").every((t) => t.changed && t.status === "draft"));
+  check("[기획서 변경] 갈 곳 없는 직접 작성 TC는 보관", v.tcs.some((t) => t.status === "deleted" && t.steps === "1. 직접 쓴 절차" && t.note.includes("에서 보관")));
+}
+
+async function pasted() {
+  // ── 노션·엑셀에서 붙여넣은 기획서: 서식 기호, 취소선, 하위 항목, 표, 제외 범위, 미결 질문 ──
+  const spec = [
+    "# 💬 댓글 개편 v2", "## 📌 목적", "- 댓글 품질을 높인다", "## ✅ 요구사항",
+    "- [ ] **댓글**은 최대 `500자`까지 입력할 수 있다", "    - 500자를 넘으면 *입력이 막힌다*",
+    "- [x] ~~댓글에 스티커를 붙일 수 있다~~", "- 비회원은 댓글을 쓸 수 없다 ([정책](https://example.com/a))",
+    "3) 신고 사유", "   - 욕설", "   - 광고", "   - 기타 (직접 입력, 10자 이상)",
+    "- 배송비 제외 금액이 3만원 이상이면 뱃지를 준다", "> 💡 신고 기준은 운영팀과 협의 중",
+    "등급\t하루 댓글 수\t비고", "새싹\t10개\t가입 7일 이내", "일반\t100개\t",
+    "## 🚫 제외 범위", "- 알림 기능 (다음 분기)", "## 질문/논의", "- 탈퇴한 회원의 댓글은 어떻게 하지?",
+  ].join("\n");
+  const p = await create({ domain: "content", spec });
+  const { project } = await pipeline(p);
+  const got = project.design.requirements.map((r) => (r.scope === "제외" ? "(제외)" : "") + r.description);
+  const want = ["댓글은 최대 500자까지 입력할 수 있다", "500자를 넘으면 입력이 막힌다", "비회원은 댓글을 쓸 수 없다 (정책)", "신고 사유: 욕설, 광고", "신고 사유: 기타 (직접 입력, 10자 이상)", "배송비 제외 금액이 3만원 이상이면 뱃지를 준다", "새싹: 하루 댓글 수 10개 / 가입 7일 이내", "일반: 하루 댓글 수 100개", "(제외)제외 범위: 알림 기능 (다음 분기)"];
+  check("[붙여넣기] 서식을 걷어 내고 요구사항만 추출", got.join("|") === want.join("|"), got.filter((x) => !want.includes(x)).join(" / ") || `${got.length}개`);
+  const qs = project.analysis.questions.map((q) => q.question).join("|");
+  check("[붙여넣기] 미결 사항은 PM 문의로", qs.includes("탈퇴한 회원의 댓글") && qs.includes("협의 중"));
+  check("[붙여넣기] 다음 줄에 적힌 동작을 기대 결과로", !qs.includes("500자") && project.tcs.some((t) => t.reqId === "REQ-001" && t.testData.includes("501자") && t.expected.includes("입력이 막힌다")));
+}
+
+const TRIP = `<style>.m ul{display:none}.m:hover ul{display:block}</style>
+<nav class="m"><a href="#">내 여행</a><ul><li><a href="#c" onclick="document.querySelector('#msg').textContent='취소 내역'">취소 내역</a></li></ul></nav>
+<ul><li><h3>제주 07:00</h3><button onclick="pick('제주 07:00')">예약</button></li><li><h3>제주 09:30</h3><button onclick="pick('제주 09:30')">예약</button></li></ul>
+<p id="msg" role="status"></p><iframe title="주소 검색" src="/addr" width="300" height="80"></iframe><label>주소<input id="ad" readonly></label>
+<script>function pick(n){document.querySelector('#msg').textContent=n}onmessage=e=>{document.querySelector('#ad').value=e.data}</script>`;
+
+async function trickyScreen() {
+  // ── 같은 버튼이 여러 줄인 목록, 내부 프레임, 마우스를 올려야 나오는 메뉴 ──
+  const server = http.createServer((q, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(q.url === "/addr" ? "<label>도로명<input></label><button onclick=\"parent.postMessage(document.querySelector('input').value,'*')\">주소 선택</button>" : TRIP);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const p = await create({ domain: "booking", targetUrl: `http://127.0.0.1:${server.address().port}`, spec: "# 항공권\n1. 좌석은 최대 9명까지 예약할 수 있다.\n2. 출발 24시간 전까지 취소할 수 있다." });
+    const { project } = await pipeline(p);
+    await p.act("scanScreen", { path: "/" });
+    const map = (await wait(p, (x) => ["done", "error"].includes(x.scan.status))).screenMap;
+    check("[까다로운 화면] 줄·프레임을 구분해 읽음", ["row=제주 09:30 >> role=button:예약", "frame=주소 검색 >> label=도로명"].every((t) => map.includes(t)));
+    const CASES = [
+      ["목록에서 원하는 줄의 버튼", "PASS", "", [["click", "row=제주 09:30 >> role=button:예약"], ["expectText", "role=status", "제주 09:30"]]],
+      ["내부 프레임에서 입력", "PASS", "", [["fill", "frame=주소 검색 >> label=도로명", "세종대로"], ["click", "frame=주소 검색 >> role=button:주소 선택"], ["expectValue", "label=주소", "세종대로"]]],
+      ["마우스를 올려 메뉴 열기", "PASS", "", [["hover", "role=link:내 여행"], ["click", "role=link:취소 내역"], ["expectText", "role=status", "취소 내역"]]],
+      ["여러 개면 줄 지정 안내", "BLOCKED", "row=제주 07:00 >>", [["click", "role=button:예약"]]],
+      ["숨겨진 요소면 메뉴 안내", "BLOCKED", "숨겨져 있습니다", [["click", "role=link:취소 내역"]]],
+    ];
+    const tcs = project.tcs.slice(0, CASES.length);
+    for (const [i, t] of tcs.entries()) await p.act("updateTc", { tcId: t.id, patch: { actions: [["goto", "/"], ...CASES[i][3]].map(([type, target, value]) => ({ type, target, value })) } });
+    await p.act("startRun", { tcIds: tcs.map((t) => t.id) });
+    const { results } = (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0];
+    for (const [i, [name, want, hint]] of CASES.entries()) {
+      const r = results.find((x) => x.tcId === tcs[i].id);
+      check(`[까다로운 화면] ${name}`, r?.status === want && r.message.includes(hint), `${r?.status} ${r?.message}`);
+    }
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+async function apiSpec() {
+  // ── API와 앱을 함께: 엔드포인트 표, 오류 코드, 성능 기준, 허용 값 목록 ──
+  const p = await create({ domain: "iot", platforms: ["API", "iOS"], spec: '# 알림 API\n| Method | Path | 설명 |\n|---|---|---|\n| POST | /v1/alerts | 알림을 등록한다 |\n\n1. 필수 필드가 없으면 400과 "INVALID_PARAMETER" 코드를 반환한다.\n2. level은 INFO, WARN 중 하나여야 한다.\n3. 알림은 3초 이내에 앱 푸시로 발송한다.' });
+  const { project } = await pipeline(p);
+  const of = (id) => project.tcs.filter((t) => t.reqId === id);
+  check("[API] 엔드포인트는 API에서만 확인", project.design.requirements[0].title === "POST /v1/alerts: 알림을 등록한다" && of("REQ-001").every((t) => t.platform === "API") && of("REQ-001").some((t) => t.depth3 === "필수 값 누락"));
+  check("[API] 오류 코드는 문구가 아니라 응답으로", of("REQ-002").length === 1 && /400과/.test(of("REQ-002")[0].expected) && !/문구/.test(of("REQ-002")[0].expected) && of("REQ-002")[0].type === "예외");
+  check("[API] 허용 목록에 없는 값", of("REQ-003").some((t) => t.depth3 === "목록에 없는 값"));
+  check("[API] 성능 기준은 시간을 재서 확인", of("REQ-004").every((t) => t.type !== "경계값") && of("REQ-004").some((t) => t.expected.startsWith("10번 모두 3초 이내")));
+}
+
+/** 워드 파일(.docx)을 흉내 낸 압축 파일 하나를 만든다 */
+function zip(files) {
+  const parts = [];
+  const central = [];
+  let at = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const raw = Buffer.from(text);
+    const data = deflateRawSync(raw);
+    const n = Buffer.from(name);
+    const h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 8); h.writeUInt32LE(data.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(n.length, 26);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(at, 42);
+    parts.push(h, n, data);
+    central.push(c, n);
+    at += 30 + n.length + data.length;
+  }
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length / 2, 8); end.writeUInt16LE(central.length / 2, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...parts, dir, end]);
+}
+
+async function files() {
+  // ── 기획서 파일 불러오기: 워드, 메모장(CP949), 읽을 수 없는 형식 ──
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const p = (t, pr = "", rpr = "") => `<w:p><w:pPr>${pr}</w:pPr><w:r><w:rPr>${rpr}</w:rPr><w:t>${t}</w:t></w:r></w:p>`;
+  const li = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>';
+  const row = (...c) => `<w:tr>${c.map((x) => `<w:tc>${p(x)}</w:tc>`).join("")}</w:tr>`;
+  const word = zip({
+    "word/styles.xml": `<w:styles ${W}><w:style w:styleId="1"><w:name w:val="heading 1"/></w:style></w:styles>`,
+    "word/document.xml": `<w:document ${W}><w:body>${p("과제 제출", '<w:pStyle w:val="1"/>')}${p("파일은 최대 3개까지 첨부한다", li)}${p("지운 기능을 제공한다", li, "<w:strike/>")}<w:tbl>${row("등급", "점수")}${row("우수", "90점 이상")}</w:tbl></w:body></w:document>`,
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    const load = async (name, buffer) => {
+      await page.getByLabel("기획서 파일").setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+      await page.waitForTimeout(700);
+      return page.locator("textarea").first().inputValue();
+    };
+    const got = await load("제출 기획.docx", word);
+    check("[파일] 워드의 제목·목록·표를 읽고 지운 글은 제외", got === "# 과제 제출\n- 파일은 최대 3개까지 첨부한다\n| 등급 | 점수 |\n|---|---|\n| 우수 | 90점 이상 |", JSON.stringify(got).slice(0, 120));
+    check("[파일] 과제 이름은 파일 이름으로", (await page.getByPlaceholder("예: 회원가입").inputValue()) === "제출 기획");
+    const memo = await load("a.txt", Buffer.from([0xc3, 0xe2, 0xbc, 0xae]));
+    check("[파일] 메모장 한글(CP949)이 깨지지 않음", memo === "출석", memo);
+    const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const c = (r, t) => `<c r="${r}" t="inlineStr"><is><t>${t}</t></is></c>`;
+    const excel = zip({
+      "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="요구" sheetId="1" r:id="r1"/><sheet name="숨김" sheetId="2" state="hidden" r:id="r2"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Target="worksheets/sheet2.xml"/></Relationships>',
+      "xl/styles.xml": `<styleSheet ${S}><fonts><font/></fonts><cellXfs><xf numFmtId="0" fontId="0"/><xf numFmtId="9" fontId="0"/></cellXfs></styleSheet>`,
+      "xl/worksheets/sheet1.xml": `<worksheet ${S}><sheetData><row>${c("A1", "구분")}${c("B1", "요구사항")}${c("C1", "담당자")}${c("D1", "기준")}</row><row>${c("A2", "결제")}${c("B2", "좌석은 1개 이상 100개 이하로 구매한다")}${c("C2", "홍길동")}</row><row>${c("B3", "한도에 가까우면 알림을 보낸다")}<c r="D3" s="1"><v>0.9</v></c></row></sheetData><mergeCells><mergeCell ref="A2:A3"/></mergeCells></worksheet>`,
+      "xl/worksheets/sheet2.xml": `<worksheet ${S}><sheetData><row>${c("A1", "숨긴 내용")}</row></sheetData></worksheet>`,
+    });
+    const table = await load("요구.xlsx", excel);
+    check("[파일] 엑셀의 병합 칸·백분율을 읽고 숨긴 시트는 제외", table.includes("| 결제 | 한도에 가까우면 알림을 보낸다 |  | 90% |") && !table.includes("숨긴"), JSON.stringify(table).slice(-90));
+    const fromTable = await create({ domain: "saas", spec: table });
+    const made = await pipeline(fromTable);
+    const titles = made.project.design.requirements.map((r) => r.description);
+    check("[파일] 표에서 요구사항만 뽑고 담당자는 제외", titles.length === 2 && titles.some((t) => t.includes("좌석은 1개 이상")) && !titles.join().includes("홍길동"), titles.join(" / "));
+
+    // 스마트팜: 병합한 칸이 있는 워드 표, 시각·단위가 서식에만 있는 엑셀 표
+    const cell = (t, pr = "") => `<w:tc><w:tcPr>${pr}</w:tcPr>${p(t)}</w:tc>`;
+    const tr = (...x) => `<w:tr>${x.join("")}</w:tr>`;
+    const farm = await load("온실.docx", zip({ "word/document.xml": `<w:document ${W}><w:body><w:tbl>${tr(cell("구분"), cell("항목"), cell("규칙"))}${tr(cell("온도", '<w:vMerge w:val="restart"/>'), cell("낮"), cell("28℃ 이상이면 천창을 연다"))}${tr(cell("", "<w:vMerge/>"), cell("밤"), cell("90% 초과 시 환기팬을 켠다"))}${tr(cell("관수", '<w:gridSpan w:val="2"/>'), cell("하루 최대 6회까지 물을 준다"))}</w:tbl></w:body></w:document>` }));
+    check("[파일] 워드의 병합한 칸이 밀리지 않음", farm.includes("| 온도 | 밤 | 90% 초과 시 환기팬을 켠다 |") && farm.includes("| 관수 |  | 하루 최대 6회까지 물을 준다 |"), JSON.stringify(farm).slice(-90));
+    const num = (r, st, v) => `<c r="${r}" s="${st}"><v>${v}</v></c>`;
+    const crops = await load("작물.xlsx", zip({
+      "xl/workbook.xml": `<workbook ${S}><sheets><sheet name="작물" sheetId="1" r:id="r1"/></sheets></workbook>`,
+      "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+      "xl/styles.xml": `<styleSheet ${S}><numFmts><numFmt numFmtId="170" formatCode="0&quot;℃&quot;"/><numFmt numFmtId="171" formatCode="#,##0&quot;원&quot;"/><numFmt numFmtId="172" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts><font/></fonts><cellXfs><xf numFmtId="0"/><xf numFmtId="170"/><xf numFmtId="171"/><xf numFmtId="20"/><xf numFmtId="172"/></cellXfs></styleSheet>`,
+      "xl/worksheets/sheet1.xml": `<worksheet ${S}><sheetData><row>${["작물", "최저 온도", "최고 온도", "관수 시작", "관수 종료", "이용료", "메모", "적용"].map((t, i) => c(`${"ABCDEFGH"[i]}1`, t)).join("")}</row><row>${c("A2", "토마토")}${num("B2", 1, 15)}${num("C2", 1, 28)}${num("D2", 3, 0.25)}${num("E2", 3, 0.75)}${num("F2", 2, 12000)}${num("G2", 0, 0.30000000000000004)}${num("H2", 4, 45000.25)}</row></sheetData></worksheet>`,
+    }));
+    check("[파일] 엑셀의 시각·단위·자릿점을 보이는 대로 읽음", crops.includes("| 토마토 | 15℃ | 28℃ | 06:00 | 18:00 | 12,000원 | 0.3 | 2023-03-15 06:00 |"), JSON.stringify(crops).slice(-90));
+    const green = (await pipeline(await create({ domain: "manufacturing", targetUrl: "", platforms: ["기기"], spec: `${crops}\n\n| 창고 | 최대 습도(%) | 규칙 |\n|---|---|---|\n| 1동 | 70 | 90% 초과 시 환기팬을 켠다 |` }))).project;
+    const saw = green.tcs.map((t) => t.testData);
+    check("[파일] 표의 최저·최고, 시작·종료도 경계값으로", ["14℃", "29℃", "05:59", "18:01", "71%"].every((v) => saw.includes(v)), saw.join());
+    check("[파일] '초과 시'는 금지가 아니라 조건", green.tcs.some((t) => t.testData === "90%" && t.expected.includes("다음이 일어나지 않는다")));
+
+    // PM이 엑셀에서 답을 채워 보낸 문의표
+    const q = made.project.analysis.questions[0];
+    await page.goto(`${HUB}/projects/${fromTable.id}#analysis`, { waitUntil: "networkidle" });
+    const quote = (s) => `"${s.replace(/"/g, '""')}"`;
+    await page.getByLabel("답변 파일").setInputFiles({ name: "답변.csv", mimeType: "text/csv", buffer: Buffer.from(`\uFEFFID,문의,답변\r\nQ-99,${quote(q.question)},"3회까지, 이후 잠금"\r\nQ-98,없는 문의,버림\r\n`) });
+    let after = [];
+    for (let i = 0; i < 40 && !after.some((x) => x.answer); i++) {
+      await page.waitForTimeout(250);
+      after = (await api(`/api/projects/${fromTable.id}`)).project.analysis.questions;
+    }
+    check("[문의] 답을 채운 파일을 한 번에 반영", after.find((x) => x.id === q.id).answer === "3회까지, 이후 잠금" && after.filter((x) => x.answer).length === 1);
+    const tcCsv = await (await fetch(`${HUB}/api/projects/${fromTable.id}/export?type=tc-csv`)).text();
+    check("[내보내기] TC 파일에 최근 결과 열", tcCsv.split("\r\n")[0].endsWith("최근 결과,실행 메모") && tcCsv.includes("미실행"));
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    // ── 파워포인트: 순서·숨김·취소선·합친 칸·화면에 적힌 글 ──
+    const A = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const ap = (t, rpr = "") => `<a:p><a:r><a:rPr ${rpr}/><a:t>${t}</a:t></a:r></a:p>`;
+    const sp = (body, ph = "", y = 0) => `<p:sp><p:nvSpPr><p:nvPr>${ph && `<p:ph ${ph}/>`}</p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="0" y="${y}"/></a:xfrm></p:spPr><p:txBody>${body}</p:txBody></p:sp>`;
+    const slide = (shapes, more = "") => `<p:sld ${A} ${more}><p:cSld><p:spTree>${shapes}</p:spTree></p:cSld></p:sld>`;
+    const tc = (t, more = "") => `<a:tc ${more}><a:txBody>${ap(t)}</a:txBody></a:tc>`;
+    const deck = zip({
+      "ppt/presentation.xml": `<p:presentation ${A}><p:sldIdLst><p:sldId id="1" r:id="b"/><p:sldId id="2" r:id="a"/><p:sldId id="3" r:id="c"/></p:sldIdLst></p:presentation>`,
+      "ppt/_rels/presentation.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="a" Target="slides/slide1.xml"/><Relationship Id="b" Target="slides/slide2.xml"/><Relationship Id="c" Target="slides/slide3.xml"/></Relationships>',
+      "ppt/slides/slide1.xml": slide(sp(ap("아래에 있는 규칙을 적용한다."), "", 9000000) + sp(ap("결제하기"), "", 100) + sp(ap("①"), "", 200) + sp(ap("결제"), 'type="title"') + `<p:graphicFrame><p:xfrm><a:off x="0" y="1000000"/></p:xfrm><a:graphic><a:graphicData><a:tbl><a:tr>${tc("구분")}${tc("설명")}</a:tr><a:tr>${tc("요금", 'rowSpan="2"')}${tc("30분당 1,000원")}</a:tr><a:tr>${tc("", 'vMerge="1"')}${tc("하루 최대 20,000원")}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`),
+      "ppt/slides/slide2.xml": slide(sp(ap("주차 예약"), 'type="title"') + sp(ap("차량은 2대까지 등록한다.") + ap("지운 규칙을 적용한다.", 'strike="sngStrike"'), 'idx="1"') + sp(ap("7"), 'type="sldNum"')),
+      "ppt/slides/slide3.xml": slide(sp(ap("숨긴 규칙을 적용한다."), 'idx="1"'), 'show="0"'),
+    });
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    const ppt = await load("주차장.pptx", deck);
+    check("[파워포인트] 슬라이드 순서대로 제목·설명·표를 읽고, 숨김·취소선·쪽 번호는 뺀다", ppt === "# 주차 예약\n- 차량은 2대까지 등록한다.\n\n## 결제\n| 구분 | 설명 |\n|---|---|\n| 요금 | 30분당 1,000원 |\n| 요금 | 하루 최대 20,000원 |\n\n- 아래에 있는 규칙을 적용한다.\n### 화면\n결제하기", JSON.stringify(ppt));
+    await load("옛날.ppt", Buffer.from("x"));
+    check("[파워포인트] 옛 형식은 저장할 형식을 알려 준다", (await page.locator(".callout.err").allInnerTexts()).join().includes("파워포인트(.pptx)로 저장"));
+    await load("기획.hwp", Buffer.from("x"));
+    check("[파일] 읽을 수 없는 형식은 방법을 안내", (await page.locator(".callout.err").allInnerTexts()).join() .includes(".docx)로 저장"));
+  } finally {
+    await browser.close();
+  }
+}
+
+async function policies() {
+  // ── 팀 정책과 기획서 대조: 충돌, 갭, 답변 반영, 좁은 창 ──
+  const p = await create({
+    domain: "custom", domainName: "부동산 중개", riskWords: "계약금",
+    spec: "# 매물 예약\n1. 매물 방문 예약은 하루 최대 3건까지 할 수 있다.\n2. 쿠폰 환불은 7일 이내에 신청한다.\n3. 집주인 연락처는 예약이 확정된 뒤에 노출한다.\n4. 계약금을 낸다.",
+    policy: "- [P-01] 방문 예약은 하루 최대 5건까지 허용한다\n- [P-02] 쿠폰은 30일 이내에 쓴다\n- [P-03] 미성년자는 계약할 수 없다\n- [P-04] 집주인 연락처는 예약 확정 전에는 마스킹한다\n- [P-05] 사무실 냉방은 26도 이상으로 한다",
+  });
+  const qs = (await p.act("analyze")).project.analysis.questions;
+  const clash = qs.filter((q) => q.category === "정책 충돌");
+  check("[정책] 기획서와 값이 다르면 P0로 묻고, 주제가 다르면 묻지 않음", clash.length === 1 && clash[0].priority === "P0" && clash[0].reqRef === "REQ-001" && clash[0].question.includes("최대 5건"), clash.map((q) => q.question).join(" / "));
+  const find = (s) => qs.find((q) => q.question.includes(s));
+  check("[정책] 정책에 답이 있으면 규칙을 다시 묻지 않음", !!find("[P-04]") && !find("마스킹 규칙은") && !find("[P-05]"));
+  await p.act("answerQuestions", { answers: [{ qid: clash[0].id, answer: "기획서가 오타입니다. 5건이 맞아요" }, { qid: find("[P-03]").id, answer: "네, 단 보호자 동의가 있으면 가능합니다" }, { qid: find("[P-04]").id, answer: "적용하지 않습니다" }] });
+  const { project } = await pipeline(p);
+  const reqs = project.design.requirements.map((r) => r.description);
+  check("[정책] 충돌 답변대로 경계값이 바뀜", project.tcs.some((t) => t.reqId === "REQ-001" && t.testData === "6건") && !reqs.join().includes("3건"));
+  check("[정책] '네'는 요구사항이 되고 '적용 안 함'은 빠짐", reqs.includes("미성년자는 계약할 수 없다") && reqs.includes("정책 P-03의 예외: 보호자 동의가 있으면 가능합니다") && !reqs.some((r) => r.includes("마스킹")), reqs.slice(4).join(" / "));
+  check("[정책] 때가 정해진 노출은 그 전 상태도 확인", project.tcs.some((t) => t.reqId === "REQ-003" && t.testData === "예약이 확정되기 전 상태"));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    const wide = [];
+    for (let i = 0; i < 4; i++) {
+      await page.locator(".step").nth(i).click();
+      await page.waitForTimeout(300);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(i);
+    }
+    check("[좁은 창] 단계 화면이 옆으로 넘치지 않음", !wide.length, wide.join());
+  } finally {
+    await browser.close();
+  }
+}
+
+async function troubles() {
+  // ── 실행이 순탄하지 않을 때: 죽은 서버, 중단, 늦게 온 결과 ──
+  const p = await create({ sample: "coupon" });
+  const { project } = await pipeline(p);
+  await p.act("updateSettings", { fields: { targetUrl: "http://localhost:3999/" } });
+  await p.act("startRun");
+  const dead = (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0];
+  check("[실행] 대상 서버가 죽어 있으면 TC를 돌리지 않고 이유를 알림", dead.status === "error" && dead.error.includes("서버가 꺼져 있거나") && !dead.results.length, dead.error);
+  await p.act("updateSettings", { fields: { targetUrl: HUB } });
+  const run = (await p.act("startRun")).project.runs[0];
+  const stopped = (await p.act("cancelRun", { runId: run.id })).project.runs[0];
+  const late = await api(`/api/worker/runs/${run.id}/result`, { projectId: p.id, result: { tcId: project.tcs[0].id, status: "PASS", message: "", logs: [], durationMs: 1, mode: "actions" } });
+  await api(`/api/worker/runs/${run.id}/complete`, { projectId: p.id });
+  const after = (await p.get()).project.runs[0];
+  check("[실행] 중단하면 늦게 온 결과를 받지 않음", stopped.status === "canceled" && late.cancel && after.status === "canceled" && after.results.length === stopped.results.length);
+  check("[실행] 끝난 실행은 다시 중단할 수 없음", /이미 끝난/.test(await refused(() => p.act("cancelRun", { runId: run.id }))));
+  await p.act("startRun", { tcIds: ["TC-001"] });
+  check("[실행] 중단한 뒤 다시 실행", (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0].results[0]?.status === "PASS");
+}
+
+async function game() {
+  // ── 게임: 확률, 보장, 1회 제한, 결함 제목 ──
+  const p = await create({ domain: "game", platforms: ["Android"], spec: "# 이벤트\n1. SSR 확률은 1.5%이다.\n2. 10회 뽑기에는 SR 등급이 1개 이상 나온다.\n3. 같은 계정은 보상을 한 번만 받을 수 있다.\n4. 7일 연속 출석하면 다이아 300개를 지급한다." });
+  const { design, project } = await pipeline(p);
+  const of = (id) => project.tcs.filter((t) => t.reqId === id);
+  check("[게임] 확률은 집계로 확인", design.gate.score === 100 && of("REQ-001").some((t) => t.type === "예외") && of("REQ-001")[0].expected.includes("1.5%는 114~186회"), of("REQ-001")[0].expected);
+  check("[게임] 보장된 결과는 반복해서 확인", of("REQ-002").every((t) => t.type !== "경계값") && of("REQ-002")[0].expected.startsWith("100번 모두 1개 이상"));
+  check("[게임] 한 번만 되는 일은 두 번째 시도로, 연속은 끊긴 기록으로", of("REQ-003").some((t) => t.depth3 === "두 번째 시도") && of("REQ-004").some((t) => t.depth3 === "중간에 끊김"));
+  const run = (await p.act("startManualRun", {})).project.runs[0];
+  await p.act("recordManual", { runId: run.id, tcId: of("REQ-003")[0].id, status: "FAIL", message: "재설치하면 또 받아짐" });
+  const { defects } = (await p.act("finishManualRun", { runId: run.id })).project;
+  check("[게임] 결함 제목에 QA가 본 내용", defects[0]?.title.endsWith(": 재설치하면 또 받아짐"), defects[0]?.title);
+}
+
+async function taxi() {
+  // ── 모빌리티: 할인 상한, 구간 요금, 심야 할증, 주기, 상태 순서 ──
+  const p = await create({ platforms: ["iOS"], spec: "# 택시 호출\n1. 기본요금은 1.6km까지 4,800원이고, 이후 131m마다 100원씩 올라간다.\n2. 심야(22시~익일 4시)에는 요금이 20% 할증된다.\n3. 쿠폰은 요금의 30%를 할인하며 최대 5,000원까지 할인한다.\n4. 기사 위치는 5초마다 갱신된다.\n5. 호출 상태는 대기 → 배차 → 탑승 → 완료 순서로 바뀐다.\n6. 탑승 인원은 최대 4명이며, 5명 이상이면 대형 택시를 안내한다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[택시] 할인 상한은 거부가 아니라 상한만큼", design.gate.score === 100 && at(3, "요금 16,600원").startsWith("할인액이 4,980원") && at(3, "요금 16,700원").startsWith("할인액이 5,000원"), at(3, "요금 16,700원"));
+  check("[택시] 한도를 넘은 뒤의 규칙을 기대 결과로", at(1, "1,600m").startsWith("4,800원이다") && at(1, "1,731m").startsWith("4,900원이다") && at(1, "1,862m").startsWith("5,000원이다") && at(6, "5명").includes("대형 택시"), at(6, "5명"));
+  check("[택시] 심야 밖에서는 할증되지 않음", at(2, "21:59").includes("일어나지 않는다") && at(2, "22:00").startsWith("조건에 해당") && at(2, "04:01").includes("일어나지 않는다"), at(2, "21:59"));
+  check("[택시] 주기는 간격으로, 상태는 순서로 확인", of(4)[0].depth3 === "간격 측정" && of(5).map((t) => t.depth3).join() === "순서대로 진행,순서를 건너뛰거나 되돌리기");
+  const asked = project.analysis.questions.filter((q) => q.category === "경계값").map((q) => q.reqRef);
+  check("[택시] 정해진 것은 묻지 않고 단위 미만만 질문", asked.join() === "REQ-001", asked.join());
+}
+
+async function defectEdits() {
+  // ── 결함: 저장하지 않은 수정을 지키기 ──
+  const p = await create({ platforms: ["iOS"], spec: "# 알림\n1. 알림을 끄면 배지가 사라진다." });
+  const { project } = await pipeline(p);
+  const run = (await p.act("startManualRun", {})).project.runs[0];
+  await p.act("recordManual", { runId: run.id, tcId: project.tcs[0].id, status: "FAIL", message: "배지가 남음" });
+  await p.act("finishManualRun", { runId: run.id });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    let asked = "";
+    page.on("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(5).click();
+    const title = page.locator("input.grow").first();
+    await title.fill("고친 제목");
+    await page.locator(".step").nth(3).click();
+    check("[결함] 저장하지 않고 옮기면 묻고 내용을 지킴", asked.includes("저장하지 않은") && (await title.inputValue()) === "고친 제목", asked);
+    await page.getByRole("button", { name: "해결로 닫기" }).click();
+    await page.getByText("해결로 닫았습니다").waitFor();
+    const d = (await p.get()).project.defects[0];
+    check("[결함] 닫을 때 고친 내용도 저장", d.title === "고친 제목" && d.status === "resolved", d.title);
+    asked = "";
+    await page.locator(".step").nth(3).click();
+    check("[결함] 저장한 뒤에는 묻지 않음", asked === "");
+  } finally {
+    await browser.close();
+  }
+}
+
+async function ott() {
+  // ── OTT 구독: 등급별 한도, 예약 알림, 만료, 청소년 제한, 그리고 숫자만 바뀐 개정 ──
+  const spec = "# OTT\n1. 동시 시청은 스탠다드 2대, 프리미엄 4대까지 가능하다.\n2. 결제일 3일 전에 결제 예정 알림을 보낸다.\n3. 재생을 시작하면 48시간 후 만료된다.\n4. 19세 미만 프로필에는 청소년 관람불가 콘텐츠를 노출하지 않는다.\n5. 프로필은 계정당 최대 5개까지 만들 수 있다.\n6. 14세 미만은 가입할 수 없다.";
+  const p = await create({ platforms: ["Android"], spec });
+  let v = (await pipeline(p)).project;
+  const of = (n) => v.tcs.filter((t) => t.reqId === `REQ-00${n}` && t.status !== "deleted");
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[OTT] 나열한 등급마다 한도 확인", at(1, "스탠다드 2대").startsWith("허용") && at(1, "스탠다드 3대").startsWith("조건") && at(1, "프리미엄 4대").startsWith("허용"), of(1).map((t) => t.testData).join());
+  check("[OTT] 예약 알림은 보내는 시점과 취소된 대상으로", of(2).map((t) => t.depth3).join() === "보내는 시점 확인,보낼 이유가 없어진 대상");
+  check("[OTT] 정해진 시간 뒤 만료", at(3, "47시간").includes("일어나지 않는다") && at(3, "48시간").startsWith("조건에 해당"), of(3).map((t) => t.testData).join());
+  check("[OTT] 막는 규칙은 조건 밖에서 제한 없음", at(4, "18세").startsWith("조건에 해당") && at(4, "19세").includes("제한을 받지 않는다") && at(6, "13세").startsWith("조건에 해당") && at(6, "14세").includes("제한을 받지 않는다") && !v.analysis.questions.some((q) => q.reqRef === "REQ-004"), at(4, "19세"));
+  const q = v.analysis.questions.find((x) => x.reqRef === "REQ-005");
+  await p.act("answerQuestion", { qid: q.id, answer: "추가 버튼을 숨긴다" });
+  await p.act("updateTc", { tcId: of(5)[0].id, patch: { note: "기존 회원은 예외인지 확인" } });
+  await p.act("reviseSpec", { spec: spec.replace("최대 5개", "최대 6개"), policy: "" });
+  await p.act("design");
+  v = (await p.act("generateTcs", { force: true })).project;
+  check("[OTT] 비고에 적은 메모도 보관", v.tcs.some((t) => t.status === "deleted" && t.note.includes("기존 회원은 예외인지 확인")));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    await page.goto(`${HUB}/projects/${p.id}#analysis`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /숫자만 바뀐 Q-\d+에 쓰기/ }).click();
+    await page.getByText("다시 확인할 이전 답변").waitFor({ state: "detached" });
+    const a = (await p.get()).project.analysis;
+    check("[OTT] 숫자만 바뀐 문의에 이전 답변 옮기기", a.questions.find((x) => x.reqRef === "REQ-005").answer === "추가 버튼을 숨긴다" && !a.parkedAnswers.length);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function leave() {
+  // ── 인사: 숫자 없이 말로 적힌 기준, 그리고 과제가 쌓인 첫 화면 ──
+  const p = await create({ name: "점검용 연차 신청", spec: "# 연차\n1. 반차는 0.5일, 반반차는 0.25일을 차감한다.\n2. 승인된 연차는 시작일 전날까지 취소할 수 있다.\n3. 잔여 연차보다 많이 신청하면 \"잔여 연차가 부족합니다\" 문구를 노출한다.\n4. 이미 신청한 날짜와 겹치면 신청할 수 없다.\n5. 미사용 연차는 매년 12월 31일에 소멸한다.\n6. 주말과 공휴일은 연차 일수에서 제외한다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  check("[연차] 항목마다 값 확인", design.gate.score === 100 && of(1).map((t) => t.testData + t.expected.slice(0, 5)).join() === "반차0.5일을,반반차0.25일", of(1).map((t) => t.expected).join(" / "));
+  check("[연차] 전날까지와 당일", of(2).map((t) => t.testData + t.expected.slice(0, 2)).join() === "시작일 전날 23:59허용,시작일 당일 00:00허용" && of(2)[1].expected.startsWith("허용되지 않고"), of(2).map((t) => t.testData).join());
+  check("[연차] 상대 기준은 같은 값까지", of(3).map((t) => (t.expected.includes("노출된다") ? "○" : "×")).join("") === "××○" && of(3)[1].testData === "잔여 연차와 같은 값", of(3).map((t) => t.testData).join());
+  check("[연차] 겹침과 맞닿음", of(4).map((t) => (t.expected.startsWith("막히고") ? "○" : "×")).join("") === "○○×");
+  check("[연차] 매년 정해진 날의 전날·당일·다음 날", of(5).map((t) => t.testData).join() === "12월 30일,12월 31일,1월 1일", of(5).map((t) => t.testData).join());
+  const extra = [];
+  for (let i = 0; i < 5; i++) extra.push(await create({ name: `점검용 목록 ${i}`, spec: "# 목록\n1. 제목을 보여 준다." }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    let broken = true;
+    await page.route("**/api/projects", (r) => (broken ? r.fulfill({ status: 500, contentType: "application/json", body: '{"error":"점검용 오류"}' }) : r.continue()));
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    check("[첫 화면] 불러오기 실패를 빈 목록으로 보이지 않음", (await page.getByText("불러오지 못했습니다").isVisible()) && !(await page.getByText("아직 과제가 없습니다").count()));
+    broken = false;
+    await page.getByRole("button", { name: "다시 시도" }).click();
+    await page.getByLabel("과제 검색").fill("점검용 연차");
+    const names = await page.locator("tbody tr a").allInnerTexts();
+    check("[첫 화면] 이름으로 찾고 링크로 열기", names.join() === "점검용 연차 신청" && (await page.locator("tbody tr a").getAttribute("href")) === `/projects/${p.id}`, names.join());
+    await page.locator("tbody tr a").press("Enter");
+    await page.waitForURL(`**/projects/${p.id}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function warehouse() {
+  // ── 물류: 두 조건이 섞인 문장, 이름으로 적힌 한도, 끊김, 중복 스캔, 파일 이름 ──
+  const p = await create({ name: "점검 창고: 입고/출고 <v1>", platforms: ["Android"], spec: "# 창고\n1. 바코드는 13자리 숫자이며 등록되지 않은 상품이면 \"미등록 상품입니다\" 문구를 노출한다.\n2. 유통기한이 30일 미만으로 남은 상품은 입고할 수 없다.\n3. 출고는 유통기한이 빠른 상품부터 한다.\n4. 출고 수량은 현재 재고를 초과할 수 없다.\n5. 안전 재고 이하로 떨어지면 담당자에게 알림을 보낸다.\n6. 냉장 구역 온도는 2~8℃를 유지하고 10분 이상 벗어나면 경보를 울린다.\n7. 한 팔레트에는 최대 40박스까지 적재한다.\n8. 네트워크가 끊겨도 스캔 기록을 저장하고 다시 연결되면 전송한다.\n9. 같은 바코드를 3초 안에 다시 스캔하면 한 번만 처리한다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[창고] 문구는 그 상황에만, 자릿수는 따로", design.gate.score === 100 && at(1, "13자리").startsWith("허용") && at(1, "12자리").startsWith("조건") && of(1).some((t) => t.testData.includes("등록되지 않은") && t.expected.includes("미등록 상품입니다")), at(1, "13자리"));
+  check("[창고] '미만으로 남은 상품은 …할 수 없다'", at(2, "29일").startsWith("조건에 해당") && at(2, "30일").includes("제한을 받지 않는다"));
+  check("[창고] 이름으로 적힌 한도", of(4).map((t) => (t.expected.startsWith("막히고") ? "○" : "×")).join("") === "××○" && of(5).map((t) => (t.expected.startsWith("조건에 해당") ? "○" : "×")).join("") === "○○×", of(4).map((t) => t.testData).join());
+  check("[창고] 유지 구간을 벗어나면 정해진 동작", at(6, "9℃").includes("경보를 울린다") && at(6, "9℃").startsWith("다음 규칙") && at(6, "8℃").startsWith("허용") && at(6, "10분").startsWith("조건에 해당"), at(6, "9℃"));
+  check("[창고] 박스를 박(숙박)으로 읽지 않음", at(7, "41박스") !== "없음", of(7).map((t) => t.testData).join());
+  check("[창고] 순서·끊김·중복 스캔", of(3)[0].depth3 === "순서 확인" && of(8)[0].depth3 === "끊긴 동안의 기록" && at(9, "4초").startsWith("두 번 모두"), at(9, "4초"));
+  const res = await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`);
+  const name = decodeURIComponent(res.headers.get("content-disposition").split("''")[1]);
+  check("[내보내기] 파일 이름에 못 쓰는 글자 바꾸기", !/[\\/:*?"<>|]/.test(name), name);
+}
+
+async function queue() {
+  // ── 여러 과제의 실행: 요청한 순서대로 ──
+  const spec = "# 순서\n1. 제목을 보여 준다.";
+  const [older, newer] = [await create({ spec, targetUrl: HUB }), await create({ spec, targetUrl: HUB })];
+  for (const p of [older, newer]) {
+    const { project } = await pipeline(p);
+    await p.act("updateTc", { tcId: project.tcs[0].id, patch: { actions: [{ type: "goto", target: "/" }, { type: "expectVisible", target: "css=h1" }] } });
+  }
+  await newer.act("startRun");
+  await new Promise((r) => setTimeout(r, 20));
+  const { project: q, env } = await older.act("startRun");
+  check("[대기열] 앞에 있는 실행 수를 알려 줌", q.runs[0].status !== "queued" || env.ahead >= 1, `앞에 ${env.ahead}건`);
+  const done = (x) => ["done", "error"].includes(x.runs[0].status);
+  const [a, b] = [await wait(newer, done), await wait(older, done)];
+  check("[대기열] 나중에 만든 과제라도 먼저 요청했으면 먼저 실행", a.runs[0].startedAt <= b.runs[0].startedAt);
+}
+
+async function restaurant() {
+  // ── 식당 예약: 오늘부터, 30분 단위, 이후 규칙, 1인당, 요일, 대체 수단, 금지 글자 ──
+  const p = await create({ spec: "# 식당 예약\n1. 예약은 오늘부터 30일 이내 날짜만 선택할 수 있다.\n2. 예약 시간은 11:30부터 20:30까지 30분 단위로 선택한다.\n3. 인원은 2명에서 8명까지이며 9명 이상은 전화로 문의하도록 안내한다.\n4. 예약금은 1인당 10,000원이다.\n5. 방문 24시간 전까지 취소하면 예약금을 전액 환불하고, 이후에는 50%만 환불한다.\n6. 휴무일인 매주 월요일에는 예약할 수 없다.\n7. 예약이 확정되면 알림톡을 보내고, 실패하면 문자로 다시 보낸다.\n8. 요청 사항은 100자까지 입력할 수 있고 이모지는 사용할 수 없다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[식당] 지난 날짜와 시간 단위", design.gate.score === 100 && at(1, "어제").startsWith("조건") && at(1, "오늘").startsWith("허용") && at(2, "11:45").startsWith("고를 수 없") && at(2, "12:00").startsWith("허용"), of(2).map((t) => t.testData).join());
+  check("[식당] 인원 구간을 깨끗하게 읽기", of(3).map((t) => t.testData).join() === "1명,2명,3명,7명,8명,9명,10명" && at(3, "9명").includes("전화로 문의"), of(3).map((t) => t.testData).join());
+  check("[식당] 1인당 금액과 기한 뒤의 규칙", at(4, "3인").startsWith("30,000원") && at(5, "23시간 전").includes("50%만 환불"), at(5, "23시간 전"));
+  check("[식당] 휴무 요일·대체 수단·금지 글자", at(6, "월요일").startsWith("막히고") && at(6, "화요일").includes("제한을 받지 않고") && of(7).some((t) => t.expected.startsWith("실패하면 문자로")) && of(8).some((t) => t.testData === "이모지 포함 값"));
+}
+
+async function market() {
+  // ── 중고거래 채팅, 세 플랫폼: 문구가 나오지 않아야 할 때, 켬·끔, 플랫폼별 수동 실행 ──
+  const p = await create({ platforms: ["Web", "iOS", "Android"], targetUrl: "", spec: "# 중고거래 채팅\n1. 계좌번호나 전화번호를 보내면 \"사기 피해에 주의하세요\" 경고를 노출한다.\n2. 알림을 끈 채팅방은 푸시를 보내지 않는다.\n3. 이메일 형식이 잘못되면 \"형식을 확인하세요\" 문구를 노출한다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}` && t.platform === "iOS");
+  check("[중고거래] 문구가 나오지 않아야 할 때도 확인", design.gate.score === 100 && of(1).length === 2 && of(1)[1].expected.includes("노출되지 않고"), of(1).map((t) => t.testData).join(" / "));
+  check("[중고거래] 켬·끔 둘 다, 오류 문구는 그대로 예외로", of(2).map((t) => t.testData).join() === "알림을 끈 채팅방,알림을 켠 채팅방" && of(3).length === 1 && of(3)[0].type === "예외", of(3).map((t) => t.type).join());
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    check("[수동 화면] 대상 URL이 없으면 자동 실행을 누를 수 없음", await page.getByRole("button", { name: /자동 실행$/ }).isDisabled());
+    await page.getByRole("button", { name: /수동 실행$/ }).click();
+    await page.getByRole("button", { name: /^iOS 0\// }).click();
+    const rows = page.locator("tr.clickable");
+    const all = await rows.allInnerTexts();
+    const title = () => page.locator(".panel h3").first().innerText();
+    const note = page.getByRole("textbox", { name: /실제 결과/ });
+    const first = await title();
+    await note.fill("푸시가 울림");
+    await rows.nth(1).click();
+    const empty = await note.inputValue();
+    await rows.nth(0).click();
+    check("[수동 화면] 플랫폼 하나만 보고, 적던 내용은 TC마다 유지", all.length === 5 && all.every((t) => t.includes("iOS")) && empty === "" && (await note.inputValue()) === "푸시가 울림", `${all.length}줄`);
+    await page.getByRole("button", { name: "FAIL", exact: true }).click();
+    await page.getByRole("button", { name: /^iOS 1\// }).waitFor({ timeout: 60000 });
+    const next = await title();
+    check("[수동 화면] 기록하면 같은 플랫폼의 다음 TC로", next !== first && (await rows.nth(1).getAttribute("class")).includes("selected"), next);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function savings() {
+  // ── 적금: 금액 단위, 선택지, 우대 금리, 휴일, 끝수 처리 → 결함 정리와 내보내기 ──
+  const p = await create({ domain: "finance", platforms: ["Android"], targetUrl: "", spec: "# 자유적금 가입\n1. 월 납입액은 1만원 이상 50만원 이하이며 1천원 단위로 입력한다.\n2. 가입 기간은 6개월, 12개월, 24개월 중에서 선택한다.\n3. 기본 금리는 연 3.0%이고 급여 이체 고객은 0.5%p 우대한다.\n4. 만기일이 휴일이면 다음 영업일에 지급한다.\n5. 1인당 1계좌만 가입할 수 있다.\n6. 자동이체가 실패하면 다음 날 한 번 더 출금한다.\n7. 이자는 원 단위 미만을 버린다.\n8. 수수료는 10원 미만은 반올림한다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[적금] 금액 단위와 선택지마다 확인", design.gate.score === 100 && at(1, "10,500원").startsWith("고를 수 없") && of(2).length === 4 && at(2, "12개월").includes("선택되고"), of(2).map((t) => t.testData).join());
+  check("[적금] 우대 금리를 더한 값, 휴일이면 옮겨지는 날", at(3, "급여 이체 고객").startsWith("3.5%") && at(4, "토요일인 날").startsWith("다음 월요일") && at(4, "평일인 날").startsWith("날짜가 옮겨지지"), at(3, "급여 이체 고객"));
+  check("[적금] 두 번째 계좌와 재출금 실패", of(5).some((t) => t.depth3 === "두 번째 시도") && of(6).some((t) => t.depth3 === "다시 해도 실패"));
+  check("[적금] 끝수 처리 값을 계산하고 다시 묻지 않음", at(7, "계산 결과 1,234.9원").startsWith("1,234원") && at(8, "계산 결과 12,345원").startsWith("12,350원") && !project.analysis.questions.some((q) => q.question.includes("소수점")), at(8, "계산 결과 12,345원"));
+  const run = (await p.act("startManualRun")).project.runs[0];
+  for (const tc of [of(1)[1], of(2)[0], of(3)[1], of(5)[1]]) await p.act("recordManual", { runId: run.id, tcId: tc.id, status: "FAIL", message: `${tc.testData} 확인 실패` });
+  const { defects } = (await p.act("finishManualRun", { runId: run.id })).project;
+  const twice = defects.find((d) => d.tcId === of(5)[1].id);
+  check("[결함] 테스트 데이터는 맨 앞에 한 번만, 근거는 전체 문장", defects.every((d) => d.steps.filter((s) => s.startsWith("테스트 데이터")).length <= 1) && twice.steps[0].startsWith("테스트 데이터를 준비한다") && !defects.some((d) => d.expected.includes("…")), twice.steps[0]);
+  await p.act("updateDefect", { defectId: twice.id, patch: { severity: "Critical" } });
+  const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=defects-csv`)).text();
+  check("[결함] CSV로 내보내기", csv.split("\r\n").length === 5 && csv.includes("Critical") && csv.includes("재현 절차"), `${csv.split("\r\n").length - 1}건`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(5).click();
+    const folded = page.getByRole("button", { name: "펼치기" });
+    await folded.first().waitFor({ timeout: 60000 });
+    const n = await folded.count();
+    check("[결함 화면] 심각한 것부터, 나머지는 접어서", n === 3 && (await page.getByLabel("심각도").inputValue()) === "Critical", `접힌 카드 ${n}개`);
+    await page.getByLabel("실제 결과").fill("고친 내용");
+    await page.getByRole("button", { name: "접기" }).click();
+    await page.getByText("저장 안 됨").waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "펼치기" }).first().click();
+    check("[결함 화면] 접었다 펴도 고치던 내용 유지", (await page.getByLabel("실제 결과").inputValue()) === "고친 내용");
+  } finally {
+    await browser.close();
+  }
+}
+
+async function civil() {
+  // ── 공공 민원 + 팀 정책: 다른 내용이 섞인 문장과 요금의 충돌, 평일 접수, 진행 중 상태, 가림 ──
+  const p = await create({ targetUrl: "", policy: "- [CIV-01] 증명서 발급 수수료는 온라인 신청 시 무료이다.\n- [CIV-02] 첨부 파일은 최대 5개까지 올릴 수 있다.", spec: "# 증명서 온라인 발급\n1. 증명서는 한 번에 최대 3종까지 신청할 수 있다.\n2. 첨부 파일은 최대 3개까지 올릴 수 있고 PDF, JPG만 가능하다.\n3. 발급 수수료는 1통에 1,000원이다.\n4. 주민등록번호 뒷자리는 가려서 표시한다.\n5. 접수 시간은 평일 09:00부터 18:00까지이고 이후 신청은 다음 날 접수된다.\n6. 심사 중에는 신청을 취소할 수 없다." });
+  const { project: a } = await p.act("analyze", { force: true });
+  const clash = a.analysis.questions.filter((q) => q.category === "정책 충돌");
+  check("[민원] 정책과 다른 요금·개수를 충돌로 묻기", clash.length === 2 && clash.some((q) => q.question.includes("무료")) && clash.some((q) => q.question.includes("최대 5개")), clash.map((q) => q.question).join(" / "));
+  check("[민원] 기획서에 있는 가림 규칙은 다시 묻지 않음", !a.analysis.questions.some((q) => /마스킹|주민등록번호/.test(q.question)));
+  await p.act("answerQuestion", { qid: clash.find((q) => q.question.includes("최대 5개")).id, answer: "정책이 맞습니다" });
+  await p.act("answerQuestion", { qid: clash.find((q) => q.question.includes("무료")).id, answer: "기획서가 맞아요" });
+  const { project: d } = await p.act("design", { force: true });
+  const { project } = await p.act("generateTcs", { force: true });
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[민원] 답변대로 5개까지, 수수료는 그대로", d.design.gate.score === 100 && at(2, "5개").startsWith("허용") && at(2, "6개").startsWith("조건") && at(3, "3통").startsWith("3,000원"), of(2).map((t) => t.testData).join());
+  check("[민원] 3종 경계와 평일 접수 시간", at(1, "4종").startsWith("조건") && at(5, "18:01").includes("다음 날 접수") && at(5, "토요일 10:00").startsWith("평일이 아니므로"), at(5, "18:01"));
+  check("[민원] 심사 직전에는 되고 심사 중에는 막힘, 가린 값은 응답까지", of(6).map((t) => (t.expected.startsWith("막히고") ? "×" : "○")).join("") === "○××" && of(4).some((t) => t.depth3 === "서버 응답") && ["R1", "R2"].includes(of(4)[0].risk), `${of(4)[0].risk} ${of(4).map((t) => t.depth3).join()}`);
+}
+
+async function doorlock() {
+  // ── 도어락(기기 + 앱): 잠금 횟수, 보관 기간, 출력 값, 끊긴 상태 → 받는 사람이 읽는 결과 리포트 ──
+  const p = await create({ platforms: ["기기", "Android"], targetUrl: "", spec: "# 스마트 도어락\n1. 비밀번호를 5회 틀리면 3분간 입력을 막는다.\n2. 문이 닫히면 5초 후 자동으로 잠긴다.\n3. 배터리가 20% 이하이면 앱으로 알림을 보낸다.\n4. 출입 기록은 최근 90일까지 보관한다.\n5. 와이파이가 끊겨도 비밀번호로 문을 열 수 있다.\n6. 침입 시도가 감지되면 80dB 이상의 경보음을 낸다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}` && t.platform === "기기");
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[도어락] 5회째에 잠기고 91일째 기록은 없음", design.gate.score === 100 && at(1, "5회").startsWith("조건에 해당") && at(1, "4회").includes("해당하지 않아") && at(4, "91일").startsWith("기간("), at(1, "4회"));
+  check("[도어락] 경보음은 재고, 끊긴 상태는 실제로 해 봄", of(6)[0].depth3 === "출력 값 측정" && !of(6).some((t) => t.type === "경계값") && of(5).length >= 3 && at(5, "와이파이가 끊긴 상태").startsWith("비밀번호로 문을"), `${of(6).map((t) => t.depth3).join()} · ${of(5).map((t) => t.testData).join(" / ")}`);
+  check("[도어락] 자동 잠금·알림 조건은 문구를 묻지 않음", !project.analysis.questions.some((q) => ["REQ-002", "REQ-003", "REQ-004", "REQ-006"].includes(q.reqRef)), project.analysis.questions.map((q) => q.reqRef ?? "-").join());
+  const run = (await p.act("startManualRun")).project.runs[0];
+  const mine = project.tcs.filter((t) => t.reqId === "REQ-004");
+  await p.act("recordManual", { runId: run.id, tcId: mine[0].id, status: "PASS" });
+  const bad = of(1)[0], wrong = of(3)[0];
+  await p.act("recordManual", { runId: run.id, tcId: bad.id, status: "FAIL", message: "잠기지 않음" });
+  await p.act("recordManual", { runId: run.id, tcId: wrong.id, status: "FAIL", message: "잘못 봄" });
+  await p.act("finishManualRun", { runId: run.id });
+  await p.act("judge", { runId: run.id, tcId: wrong.id, verdict: "false-fail" });
+  const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+  const left = project.tcs.length - 3;
+  check("[리포트] 남은 TC와 QA 재판정을 숨기지 않음", html.includes(`실패 1건을 고쳐야 합니다. 실행하지 않은 TC ${left}건도 남아 있습니다.`) && html.includes("QA 재판정"), html.match(/class="v">([^<]*)/)?.[1]);
+  check("[리포트] 일부만 해 본 요구사항을 통과로 적지 않고, 플랫폼을 나눠 보여 줌", html.includes(`일부만 통과 (1/${mine.length})`) && html.includes("플랫폼별 결과") && html.includes("<th>플랫폼</th><th>내용</th>"));
+}
+
+async function airline() {
+  // ── 정리되지 않은 기획서: 기호 없는 제목, Q. 메모, 엑셀 표와 환불표 ──
+  const p = await create({ targetUrl: "", spec: "항공 수하물 추가 구매 기획서 v0.9\n작성자: 김기획\n배경\n- 현재 공항 카운터에서만 살 수 있어 대기 시간이 길다.\n\n■ 무료 수하물\n좌석 등급\t무료 개수\t개당 무게\n이코노미\t1개\t23kg 이하\n비즈니스\t2개\t32kg 이하\n\n■ 추가 구매\n1) 출발 4시간 전까지 온라인으로 추가 구매할 수 있다.\n  - 이후에는 공항 카운터에서만 구매 가능\n※ 유아(만 2세 미만)는 추가 구매 불가\nQ. 환불 수수료는 얼마인지? (담당자 확인 필요)\n\n| 취소 시점 | 환불 |\n|---|---|\n| 출발 24시간 전까지 | 전액 |\n| 출발 4시간 전까지 | 50% |\n| 그 이후 | 환불 불가 |" });
+  const { design, project } = await pipeline(p);
+  const reqs = project.design.requirements;
+  const at = (word, data) => { const r = reqs.find((x) => x.description.startsWith(word)); return project.tcs.find((t) => t.reqId === r?.id && t.testData === data)?.expected ?? "없음"; };
+  check("[항공] 배경은 빼고, Q. 메모는 문의로 올리고, 제목을 대분류로", design.gate.score === 100 && !reqs.some((r) => r.description.includes("대기 시간")) && project.analysis.questions.some((q) => q.question.includes("환불 수수료는 얼마인지")) && project.tcs[0].depth1.startsWith("항공 수하물"), project.tcs[0].depth1);
+  check("[항공] '유아(2세 미만)는 불가'를 뒤집어 읽지 않음", at("유아", "1세").startsWith("조건에 해당") && at("유아", "2세").includes("제한을 받지 않는다"), at("유아", "1세"));
+  check("[항공] 구간을 벗어나면 다음 줄의 규칙", at("출발 24시간", "23시간 전").includes("50%") && at("출발 4시간 전까지: ", "3시간 전").includes("환불 불가") && at("출발 4시간 전까지 온라인", "3시간 전").includes("카운터에서만"), at("출발 24시간", "23시간 전"));
+}
+
+async function gym() {
+  // ── 헬스장: 결함을 찾은 뒤 기획서가 바뀜 → 결함이 새 번호로 이어지고, 바뀐 TC만 다시 ──
+  const v1 = "# 헬스장 회원권\n1. 회원권은 최대 2회까지 일시 정지할 수 있다.\n2. PT는 수업 12시간 전까지 취소할 수 있다.\n3. QR 코드는 1분마다 갱신된다.";
+  const p = await create({ platforms: ["Android"], targetUrl: "", spec: v1 });
+  let { project } = await pipeline(p);
+  const find = (word) => project.tcs.find((t) => (t.depth2 + t.depth3).includes(word) && t.status !== "deleted");
+  const fail = async () => {
+    const run = (await p.act("startManualRun")).project.runs[0];
+    for (const word of ["QR 코드", "시간 전까지 직전"]) await p.act("recordManual", { runId: run.id, tcId: find(word).id, status: "FAIL", message: `${word} 안 됨` });
+    ({ project } = await p.act("finishManualRun", { runId: run.id }));
+    return run.id;
+  };
+  const oldRun = await fail();
+  const before = find("QR 코드").id;
+  await p.act("reviseSpec", { spec: v1.replace("12시간", "24시간").replace("\n3. ", "\n3. PT 노쇼는 수업 1회를 차감한다.\n4. "), policy: "" });
+  await p.act("design", { force: true });
+  ({ project } = await p.act("generateTcs", { force: true }));
+  const [qr, pt] = ["QR 코드", "시간 전까지"].map((w) => project.defects.find((d) => d.title.includes(w)));
+  check("[헬스장] 기획서가 바뀌면 결함도 새 TC 번호로", qr.tcId === find("QR 코드").id && qr.tcId !== before && !qr.outdated && qr.expected.includes(qr.reqId), `${before} → ${qr.tcId}`);
+  check("[헬스장] 근거가 바뀐 결함은 확인하라고 알림", pt.outdated === true);
+  check("[헬스장] 예전 실행은 판정을 바꿀 수 없음", /다시 만들기 전/.test((await refused(() => p.act("judge", { runId: oldRun, tcId: before, verdict: "false-fail" }))) ?? ""));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(4).click();
+    await page.getByRole("button", { name: /바뀐 \d+건 직접/ }).click();
+    await page.getByRole("button", { name: "수동 실행 마무리" }).waitFor({ timeout: 60000 });
+    const run = (await p.get()).project.runs[0];
+    const changed = project.tcs.filter((t) => t.changed && t.status !== "deleted").map((t) => t.id);
+    check("[헬스장] 바뀐 TC만 골라 다시 실행", changed.length > 0 && run.tcIds.join() === changed.join() && changed.length < project.tcs.length, run.tcIds.join());
+    await p.act("finishManualRun", { runId: run.id });
+  } finally {
+    await browser.close();
+  }
+  await fail();
+  const same = project.defects.filter((d) => d.title.includes("QR 코드"));
+  check("[헬스장] 다시 실패해도 같은 결함으로", same.length === 1 && same[0].seen === 2, `결함 ${same.length}건, ${same[0].seen}회 재현`);
+}
+
+async function cinema() {
+  // ── 영화관(직접 입력 분야): 좌석 단위, 할인 대상, 회원 전용, 동시 선택, 정렬 ──
+  const p = await create({ domain: "custom", domainName: "영화관", riskWords: "좌석, 환불", targetUrl: "", spec: "# 영화 좌석 예매\n1. 한 번에 최대 8석까지 선택할 수 있다.\n2. 선택한 좌석은 10분 동안 다른 사람이 선택할 수 없다.\n3. 조조 영화는 오전 10시 이전 상영작이며 30% 할인한다.\n4. 장애인석은 장애인 회원만 선택할 수 있다.\n5. 인기 영화는 예매율 순으로 보여준다." });
+  const { design, project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  check("[영화관] 직접 정한 위험 단어와 좌석 수", design.gate.score === 100 && of(2)[0].risk === "R1" && at(1, "9석").startsWith("조건("), of(1).map((t) => t.testData).join());
+  check("[영화관] 할인 대상이 아니면 할인만 없음", at(3, "10:01").includes("다음이 일어나지 않는다") && at(3, "10:00").startsWith("조건에 해당") && !project.analysis.questions.some((q) => q.reqRef === "REQ-003"), at(3, "10:01"));
+  check("[영화관] 같은 좌석을 둘이 동시에, 회원 전용, 정렬", of(2).some((t) => t.depth3 === "두 사람이 동시에") && of(4).some((t) => t.depth3 === "대상이 아닌 사용자") && of(5)[0].depth3 === "순서 확인", of(4).map((t) => t.depth3).join());
+}
+
+async function insurance() {
+  // ── 보험: 문장이 같은 문의가 여러 개 → 답변이 제자리에, 비율의 하한·상한, 면책 기간 ──
+  const names = ["암", "치아", "펫"];
+  const p = await create({ domain: "finance", targetUrl: "", spec: `# 보험금 청구\n${names.map((n) => `- ${n} 보험금은 3년 이내에 청구할 수 있다.`).join("\n")}\n- 자기부담금은 20%이고 최소 1만원이다.\n- 면책 기간은 가입 후 90일이다.\n- 보험금은 계약자 본인만 청구할 수 있다.` });
+  await p.act("analyze");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const said = [];
+    page.on("dialog", (d) => { said.push(d.message()); d.accept(); });
+    const open = async () => {
+      await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+      await page.locator(".step").nth(1).click();
+    };
+    const load = (text) => page.locator('input[aria-label="답변 파일"]').setInputFiles({ name: "a.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+    const same = async () => (await p.get()).project.analysis.questions.filter((q) => q.question.includes("3년 이내"));
+    const until = async (ok) => { for (let i = 0; i < 40 && !(await ok()); i++) await page.waitForTimeout(250); };
+    const twins = await same();
+    const quote = (s) => `"${s.replace(/"/g, '""')}"`;
+    await open();
+    await load(`문의,답변\r\n${quote(twins[0].question)},어느 것인지 모름`);
+    await until(() => said.length);
+    check("[보험] 어느 문의인지 모르는 답변은 넣지 않음", said[0]?.includes("알 수 없는 답변 1건") && (await same()).every((q) => !q.answer), said[0]);
+    // 순서를 뒤집고 번호를 지워도 기획서 문장으로 찾는다
+    const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=questions-csv`)).text();
+    await load(["기획서 문장,문의,답변", ...[...twins].reverse().map((q) => [quote(q.basis), quote(q.question), `답 ${q.basis.split(" ")[0]}`].join(","))].join("\r\n"));
+    await until(async () => (await same()).every((q) => q.answer));
+    check("[보험] 문장이 같은 문의도 답변이 제자리에", csv.includes("기획서 문장") && (await same()).every((q) => q.answer === `답 ${q.basis.split(" ")[0]}`), (await same()).map((q) => q.answer).join());
+    for (const q of twins) await p.act("answerQuestion", { qid: q.id, answer: "" });
+    await p.act("answerQuestion", { qid: twins[1].id, answer: "안내 문구를 띄운다" });
+    await open();
+    check("[보험] 문의에 기획서 문장이 보임", await page.getByText("기획서: 펫 보험금은").count() === 1);
+    await page.getByRole("button", { name: "같은 문의 2건에도 적용" }).click();
+    await until(async () => (await same()).every((q) => q.answer));
+    check("[보험] 같은 문의에 한 번에 답하기", (await same()).every((q) => q.answer === "안내 문구를 띄운다" && q.status === "answered"));
+  } finally {
+    await browser.close();
+  }
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  check("[보험] 하한보다 적으면 하한만큼", of(4).some((t) => t.testData === "기준 금액 49,900원" && t.expected.startsWith("자기부담금이 10,000원이다")) && of(4).some((t) => t.testData === "기준 금액 50,100원" && t.expected.startsWith("자기부담금이 10,020원이다")), of(4).map((t) => t.testData).join());
+  check("[보험] 면책 기간의 끝과 본인 전용", of(5).some((t) => t.testData === "91일" && t.expected.startsWith("기간(")) && of(6).some((t) => t.depth3 === "대상이 아닌 사용자"), of(5).map((t) => t.testData).join());
+}
+
+async function library() {
+  // ── 도서관: 창 두 개로 같은 과제를 고침 → 서로의 수정을 지우지 않는다 ──
+  const spec = "# 도서관 대출\n1. 참고 도서는 대출할 수 없다.\n2. 1인당 최대 5권까지 대출할 수 있다.\n3. 예약자가 없으면 1회에 한해 7일 연장할 수 있다.";
+  const p = await create({ domain: "public", targetUrl: "", spec });
+  const first = await pipeline(p);
+  check("[도서관] 1회에 한해 되는 일은 두 번째도 확인", first.project.tcs.some((t) => t.reqId === "REQ-003" && t.depth3 === "두 번째 시도"), first.project.tcs.filter((t) => t.reqId === "REQ-003").map((t) => t.depth3).join());
+  const browser = await chromium.launch();
+  try {
+    const open = async (step) => {
+      const page = await browser.newPage();
+      page.on("dialog", (d) => d.accept());
+      await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+      await page.locator(".step").nth(step).click();
+      if (step === 3) await page.getByText("TC-001", { exact: true }).first().click();
+      return page;
+    };
+    const [A, B] = [await open(3), await open(3)];
+    const field = (x, name) => x.locator(".drawer").getByLabel(name);
+    const save = async (x) => {
+      const done = x.waitForResponse((r) => r.request().method() === "POST");
+      await x.locator(".drawer").getByRole("button", { name: "저장", exact: true }).click();
+      return (await done).status();
+    };
+    const tc = async () => (await p.get()).project.tcs[0];
+    await field(A, "테스트 데이터").fill("A가 고침");
+    await save(A);
+    await field(B, "비고").fill("B가 고침");
+    await save(B);
+    let t = await tc();
+    check("[도서관] 다른 칸을 고치면 둘 다 남음", t.testData === "A가 고침" && t.note === "B가 고침", `${t.testData} / ${t.note}`);
+    await field(A, "비고").fill("A의 메모");
+    const refused1 = await save(A);
+    const warned = await A.getByText(/다른 창에서 먼저 바꾼 칸이 있습니다: 비고.*B가 고침/).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    t = await tc();
+    check("[도서관] 같은 칸이면 덮어쓰지 않고 알림", refused1 === 409 && warned && t.note === "B가 고침" && (await field(A, "비고").inputValue()) === "A의 메모");
+    await A.waitForTimeout(800);
+    const again = await save(A);
+    check("[도서관] 알고 나서 한 번 더 저장하면 바뀜", again === 200 && (await tc()).note === "A의 메모");
+    await B.evaluate(() => window.dispatchEvent(new Event("focus")));
+    const fresh = await B.waitForFunction(() => [...document.querySelectorAll(".drawer textarea, .drawer input")].some((e) => e.value === "A의 메모"), null, { timeout: 5000 }).then(() => true, () => false);
+    check("[도서관] 창으로 돌아오면 최신 내용", fresh);
+    // B가 적는 동안 A 쪽에서 기획서를 바꿔 TC 번호가 밀린다
+    await field(B, "비고").fill("옛 TC에 쓴 메모");
+    await p.act("reviseSpec", { spec: spec.replace("\n1. ", "\n1. 반납함은 24시간 이용할 수 있다.\n1. "), policy: "" });
+    const { project } = await p.act("design").then(() => p.act("generateTcs", { force: true }));
+    const status = await save(B);
+    await B.getByRole("alert").filter({ hasText: "저장되지 않았습니다" }).waitFor({ timeout: 5000 });
+    check("[도서관] 번호가 밀린 TC에 저장하지 않고 적던 내용은 남김", status === 409 && !(await p.get()).project.tcs.some((x) => x.note === "옛 TC에 쓴 메모") && (await field(B, "비고").inputValue()) === "옛 TC에 쓴 메모", project.tcs[0].depth2);
+    if (process.env.SHOT) await B.screenshot({ path: process.env.SHOT });
+    await B.getByRole("button", { name: "최신 내용 불러오기" }).click();
+    await B.getByText("반납함은 24시간").first().waitFor({ timeout: 5000 });
+    check("[도서관] 최신 내용을 불러오면 이어서 쓸 수 있음", (await B.getByRole("alert").filter({ hasText: "저장되지 않았습니다" }).count()) === 0);
+    // PM 답변도 같은 방식
+    const [C, D] = [await open(1), await open(1)];
+    const answer = async (x, text) => {
+      await x.getByPlaceholder("답변 기록").first().fill(text);
+      const done = x.waitForResponse((r) => r.request().method() === "POST");
+      await x.getByRole("button", { name: "저장", exact: true }).first().click();
+      return (await done).status();
+    };
+    const codes = [await answer(C, "C의 답"), await answer(D, "D의 답")];
+    check("[도서관] 다른 창의 PM 답변을 덮어쓰지 않음", codes.join() === "200,409" && (await p.get()).project.analysis.questions[0].answer === "C의 답", codes.join());
+  } finally {
+    await browser.close();
+  }
+}
+
+async function survey() {
+  // ── 설문조사: 꾸민 라디오(입력란은 숨기고 라벨만 보임), 문항마다 같은 보기, 최대 3개 ──
+  const server = http.createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(`<title>조사</title><style>.v{position:absolute;opacity:0;width:0;height:0}.n{display:none}</style>
+<fieldset><legend>배송은 어떠셨나요?</legend><input class="v" type="radio" name="a" id="a1" value="5"><label for="a1">만족</label><input class="v" type="radio" name="a" id="a2" value="1"><label for="a2">불만족</label></fieldset>
+<div role="radiogroup" aria-label="상담은 어떠셨나요?"><label><input class="n" type="radio" name="b" value="5">만족</label><label><input class="n" type="radio" name="b" value="1">불만족</label></div>
+<fieldset><legend>이용한 서비스</legend>${["배송", "상담", "환불", "교환"].map((x) => `<label><input type="checkbox" name="s">${x}</label>`).join("")}</fieldset>
+<div id="age" role="combobox" tabindex="0" aria-label="연령대">선택</div><ul role="listbox" hidden id="ages"><li role="option">20대</li><li role="option">30대</li></ul>
+<div contenteditable="true" role="textbox" aria-label="의견" id="memo"></div><button id="go">제출</button><p role="status" id="st"></p>
+<script>const q=(s)=>document.querySelector(s),c=[...document.querySelectorAll("[name=s]")];c.forEach(x=>x.onchange=()=>{if(c.filter(y=>y.checked).length>3)x.checked=false});
+age.onclick=()=>{ages.hidden=false};document.querySelectorAll("[role=option]").forEach(o=>o.onclick=()=>{age.textContent=o.textContent;ages.hidden=true});
+go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("a")&&v("b")?[v("a"),v("b"),age.textContent,memo.textContent].join("/"):"모든 문항에 답해 주세요"}</script>`);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const p = await create({ spec: "# 만족도 조사\n1. 모든 문항에 답해야 제출할 수 있다.\n2. 이용한 서비스는 최대 3개까지 선택할 수 있다.", targetUrl: `http://127.0.0.1:${server.address().port}/` });
+    await p.act("scanScreen", { path: "/" });
+    const { screenMap } = await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
+    check("[설문] 숨긴 라디오도 문항별로 읽음", ["group=배송은 어떠셨나요? >> label=만족 ", "group=상담은 어떠셨나요? >> label=불만족 ", "role=combobox:연령대 ", "role=textbox:의견 "].every((t) => screenMap.includes(t)), screenMap.split("\n").length + "줄");
+    const { project } = await pipeline(p);
+    const ids = project.tcs.slice(0, 3).map((t) => t.id);
+    const G = (g, l) => `group=${g} >> label=${l}`;
+    const on = (l, type = "check") => ({ type, target: G("이용한 서비스", l) });
+    const home = { type: "goto", target: "/" };
+    const plans = [
+      [home, { type: "check", target: G("배송은 어떠셨나요?", "만족") }, { type: "click", target: G("상담은 어떠셨나요?", "불만족") }, { type: "expectChecked", target: G("배송은 어떠셨나요?", "만족") }, { type: "expectUnchecked", target: G("상담은 어떠셨나요?", "만족") }, { type: "click", target: "role=combobox:연령대" }, { type: "click", target: "role=option:30대" }, { type: "fill", target: "role=textbox:의견", value: "좋아요" }, { type: "click", target: "role=button:제출" }, { type: "expectText", target: "role=status", value: "5/1/30대/좋아요" }],
+      [home, on("배송"), on("상담"), on("환불"), on("교환", "click"), on("교환", "expectUnchecked"), on("환불", "expectChecked")],
+      [home, on("배송"), on("상담"), on("환불"), on("교환"), on("교환", "expectUnchecked")],
+    ];
+    for (const [i, actions] of plans.entries()) await p.act("updateTc", { tcId: ids[i], patch: { actions } });
+    await p.act("startRun", { tcIds: ids });
+    const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];
+    const r = ids.map((id) => run.results.find((x) => x.tcId === id));
+    check("[설문] 꾸민 라디오·선택 상자·의견란을 채워 제출", r[0]?.status === "PASS", r[0]?.message);
+    check("[설문] 네 번째가 선택되지 않는 것을 확인", r[1]?.status === "PASS", r[1]?.message);
+    check("[설문] 막힌 체크는 확인 방법을 안내", r[2]?.status === "BLOCKED" && r[2].message.includes("선택 안 됨"), r[2]?.message);
+  } finally {
+    server.close();
+  }
+}
+
+async function auction() {
+  // ── 온라인 경매: 다른 값과의 차이, 마감 직전, 못 미친 목표 ──
+  const p = await create({ domain: "commerce", targetUrl: "", spec: "# 경매\n1. 입찰 금액은 현재가보다 1,000원 이상 높아야 한다.\n2. 마감 5분 전에 입찰이 들어오면 마감이 5분 연장된다.\n3. 최저 낙찰가에 도달하지 못하면 유찰된다.\n4. 판매자는 자신의 상품에 입찰할 수 없다." });
+  const { project } = await pipeline(p);
+  const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData === v)?.expected ?? "없음";
+  check("[경매] '현재가보다 1,000원 이상'은 차이로 읽는다", at(1, "현재가보다 999원 높은 값").includes("허용되지 않고") && at(1, "현재가보다 1,000원 높은 값").startsWith("허용된다") && at(1, "현재가와 같은 값").includes("허용되지 않는다"), project.tcs.filter((t) => t.reqId === "REQ-001").map((t) => t.testData).join(" / "));
+  check("[경매] 마감 5분 전의 경계와 다시 연장", at(2, "마감 5분 1초 전").includes("일어나지 않는다") && at(2, "정확히 마감 5분 전").startsWith("조건에 해당") && at(2, "마감 1초 뒤").includes("일어나지 않는다") && at(2, "한 번 늘어난 뒤, 새 마감 1초 전").includes("다시 늘어난다"), project.tcs.filter((t) => t.reqId === "REQ-002").map((t) => t.testData).join(" / "));
+  check("[경매] 최저가에 못 미쳤을 때만 유찰", at(3, "최저 낙찰가에 조금 모자란 상태").startsWith("조건에 해당") && at(3, "최저 낙찰가에 꼭 맞는 상태").includes("일어나지 않는다"));
+  check("[경매] 자기 상품에 입찰하는 데이터", at(4, "판매자 계정과 그 사람의 상품").includes("막히고"));
+}
+
+async function meetingRoom() {
+  // ── 회의실 예약: PM이 실제로 쓰는 말로 답했을 때 ──
+  const p = await create({ domain: "saas", targetUrl: "", spec: "# 회의실 예약\n1. 한 번에 최대 3시간까지 예약할 수 있다.\n2. 예약은 최대 2주 전부터 할 수 있다.\n3. 반복 예약은 최대 12회까지 만들 수 있다.\n4. 참석자는 최대 30명까지 초대할 수 있다.\n5. 노쇼가 3번 쌓이면 예약할 수 없다.\n6. 앱을 강제로 종료해도 작성 중인 예약이 유지된다." });
+  const { questions } = (await p.act("analyze")).project.analysis;
+  const q = (n) => questions.find((x) => x.reqRef === `REQ-00${n}` && x.category === "경계값").id;
+  const { project: answered } = await p.act("answerQuestions", { answers: [
+    { qid: q(1), answer: '4시간으로 늘리고, 넘으면 "최대 4시간까지 예약할 수 있어요" 띄워 주세요' },
+    { qid: q(2), answer: "예약 버튼이 눌리지 않게 막아 주세요" },
+    { qid: q(3), answer: "넵 확인했습니다!" },
+    { qid: q(4), answer: "아직 논의 중이에요" },
+  ] });
+  const state = (n) => answered.analysis.questions.find((x) => x.id === q(n)).status;
+  check("[회의실] '넵'과 '논의 중'은 답변으로 치지 않는다", [1, 2, 3, 4].map(state).join() === "answered,answered,open,open", [1, 2, 3, 4].map(state).join());
+  await p.act("design");
+  const { design, tcs } = (await p.act("generateTcs", { force: true })).project;
+  const at = (n, s) => tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.startsWith(s))?.expected ?? "없음";
+  check("[회의실] '4시간으로 늘리고'라고 답하면 기준 값이 바뀐다", design.requirements[0].description.includes("최대 4시간까지") && at(1, "4시간").startsWith("허용된다") && at(1, "5시간").includes("띄워 주세요"), at(1, "5시간"));
+  check("[회의실] '예'로 시작하는 답변을 버리지 않는다", at(2, "3주 전").includes("예약 버튼이 눌리지 않게"), at(2, "3주 전"));
+  check("[회의실] 정해지지 않은 답변은 설계에 넣지 않는다", !JSON.stringify([design, tcs]).match(/논의 중|확인했습니다/));
+  check("[회의실] 3번 쌓이면의 경계와 웹에서의 종료", at(5, "2번").includes("받지 않는다") && at(5, "3번").startsWith("조건에 해당") && at(6, "브라우저 탭을 닫고") !== "없음", tcs.filter((t) => t.reqId === "REQ-006").map((t) => t.testData).join(" / "));
+}
+
+async function delivery() {
+  // ── 음식 배달: 구간 요금 계산, 할인 전 금액 기준, 기기 권한, 상황이 적힌 규칙 ──
+  const p = await create({ domain: "commerce", targetUrl: "", platforms: ["Android", "iOS"], spec: "# 배달\n1. 최소 주문 금액은 15,000원이며, 쿠폰 할인 전 금액을 기준으로 한다.\n2. 배달비는 거리 2km까지 3,000원이고 이후 500m마다 500원이 추가된다.\n3. 조리가 시작되면 주문을 취소할 수 없다.\n4. 품절된 메뉴는 장바구니에 담을 수 없다.\n5. 한 번에 한 가게의 메뉴만 담을 수 있으며, 다른 가게 메뉴를 담으면 기존 장바구니를 비울지 묻는다.\n6. 위치 권한을 거부하면 주소를 직접 입력한다.\n7. 앱을 강제로 종료해도 장바구니가 유지된다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}` && t.platform === "iOS");
+  const at = (n, s) => of(n).find((t) => t.testData.startsWith(s))?.expected ?? "없음";
+  check("[배달] 구간마다 배달비를 계산", at(2, "2,000m").startsWith("3,000원이다") && at(2, "2,500m").startsWith("3,500원이다") && at(2, "3,000m").startsWith("4,000원이다") && at(2, "2,001m").includes("PM 확인"), at(2, "3,000m"));
+  check("[배달] 할인 전 금액으로 최소 주문을 판단", at(1, "할인 전 15,000원").includes("허용된다"), at(1, "할인 전 15,000원"));
+  check("[배달] 막혀야 하는 상태와 상황을 적어 준다", at(3, '"조리가 시작되면"') !== "없음" && at(4, "품절된 메뉴") !== "없음" && at(5, "상황: 다른 가게 메뉴를 담으면") !== "없음", [3, 4, 5].map((n) => of(n)[0]?.testData).join(" / "));
+  check("[배달] 위치 권한은 사용자 역할이 아니라 기기 권한", of(6).some((t) => t.depth3 === "거부했다가 다시 허용") && !project.analysis.questions.some((q) => q.question.includes("역할별")));
+  check("[배달] 앱을 종료한 뒤의 유지", of(7).length === 2 && at(7, "작업 목록에서").startsWith("장바구니가 유지된다"));
+}
+
+async function lecture() {
+  // ── 온라인 강의: 넘었을 때의 동작이 적힌 제한, 문제 수, 함께 걸린 조건, 남는 점수 ──
+  const p = await create({ domain: "education", targetUrl: "", spec: "# 온라인 강의\n1. 동시에 2대까지 재생할 수 있고, 3대째 재생하면 먼저 재생하던 기기가 멈춘다.\n2. 퀴즈는 10문제 중 7문제 이상 맞히면 통과한다.\n3. 퀴즈는 3번까지 다시 풀 수 있으며 가장 높은 점수를 반영한다.\n4. 수강 시작 후 7일 이내이고 진도율이 10% 미만이면 전액 환불한다.\n5. 최종 점수는 마지막 점수를 반영한다.\n6. 로그인은 4회까지 시도할 수 있고, 다섯 회째 실패하면 잠긴다." });
+  const { project } = await pipeline(p);
+  const at = (n, s) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.startsWith(s));
+  check("[강의] 3대째의 동작이 적혀 있으면 그대로 기대하고 묻지 않는다", !!at(1, "3대")?.expected.includes("적용된다: 3대째 재생하면 먼저") && !!at(6, "5회")?.expected.includes("다섯 회째 실패하면 잠긴다") && !project.analysis.questions.some((q) => q.category === "경계값" && ["REQ-001", "REQ-006"].includes(q.reqRef)), at(1, "3대")?.expected);
+  check("[강의] 문제 수의 경계", ["6문제", "7문제", "8문제"].every((v) => at(2, v)) && !!at(2, "6문제")?.expected.includes("일어나지 않는다"), at(2, "6문제")?.expected);
+  check("[강의] 여러 번 풀었을 때 남는 점수", !!at(3, "70점, 90점")?.expected.startsWith("90점이 남는다") && !!at(5, "70점, 90점")?.expected.startsWith("80점이 남는다"), `${at(3, "70점, 90점")?.expected} / ${at(5, "70점, 90점")?.expected}`);
+  check("[강의] 함께 걸린 조건은 한쪽만 벗어나게", at(4, "8일")?.testData === "8일 (10% 미만 조건은 맞춰 둔다)" && at(4, "8일").expected.includes("일어나지 않는다") && !!at(4, "10%")?.testData.includes("7일 이내 조건"), `${at(4, "8일")?.testData} → ${at(4, "8일")?.expected}`);
+}
+
+async function hotel() {
+  // ── 숙소 예약: 이름 없는 +/− 버튼, 두 달짜리 달력, 늦게 뜨는 결과, 붙임 빈칸, 가려진 버튼 ──
+  const month=(m,n)=>`<div class="m"><h4>2027년 ${m}월</h4><table>${[0,1,2,3].map(w=>`<tr>${[1,2,3,4,5,6,7].map(d=>`<td><button class="d" data-d="2027-0${m}-${String(w*7+d).padStart(2,"0")}">${w*7+d}</button></td>`).join("")}</tr>`).join("")}</table></div>`;
+  const PAGE=`<title>숙소</title><style>#cal{display:none;position:absolute;background:#fff;border:1px solid}#cal.on{display:flex}#toast{position:fixed;bottom:9px;opacity:0;visibility:hidden}#toast.on{opacity:1;visibility:visible}</style>
+<label>여행지<input id="q" placeholder="도시, 숙소 이름"></label>
+<label>체크인<input id="ci" readonly placeholder="날짜 선택"></label><label>체크아웃<input id="co" readonly placeholder="날짜 선택"></label>
+<div id="cal">${month(1)}${month(2)}</div>
+<div class="r"><span>성인</span><button class="mi">−</button><b id="a">2</b><button class="pl">+</button></div>
+<div class="r"><span>아동</span><button class="mi">−</button><b id="c">0</b><button class="pl">+</button></div>
+<label>1박 최대 요금<input id="pr" type="range" min="50000" max="500000" step="10000" value="500000"></label><output id="po">500,000원</output>
+<button id="go">검색</button><p role="status" id="st"></p><div id="list"></div><div id="toast"></div>
+<script>const $=i=>document.getElementById(i);let act;const T=m=>{toast.textContent=m;toast.className="on";setTimeout(()=>{toast.className="";toast.textContent=""},1500)};
+ci.onclick=co.onclick=e=>{act=e.target;cal.className="on"};document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{act.value=b.dataset.d;if(act===ci){act=co}else cal.className=""});
+document.querySelectorAll(".r").forEach(r=>{const v=r.querySelector("b");r.querySelector(".pl").onclick=()=>{if(+$("a").textContent+ +$("c").textContent>=4)return T("최대 4명까지 예약할 수 있습니다");v.textContent=+v.textContent+1};r.querySelector(".mi").onclick=()=>{if(+v.textContent>(v.id=="a"?1:0))v.textContent=v.textContent-1}});
+pr.oninput=()=>po.textContent=(+pr.value).toLocaleString()+"원";
+go.onclick=()=>{if(!ci.value)return T("체크인 날짜를 골라 주세요");st.textContent="검색 중";setTimeout(()=>{st.textContent="숙소 2곳";list.innerHTML='<article><h3>바다 호텔</h3><p>1박&nbsp;120,000원</p><button>찜하기</button></article><article><h3>숲속 펜션</h3><p>1박 90,000원</p><button>찜하기</button></article>';list.querySelectorAll("button").forEach(b=>b.onclick=()=>T("찜 목록에 담았습니다"))},4000)}</script>`;
+  const server = http.createServer((q, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(PAGE + (q.url === "/ad" ? '<div id="ad" style="position:fixed;inset:0;background:#fff">광고</div>' : ""));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const p = await create({ spec: "# 숙소 예약\n1. 인원은 최대 4명까지 선택할 수 있다.\n2. 체크인 날짜를 골라야 검색할 수 있다.", targetUrl: `http://127.0.0.1:${server.address().port}/` });
+    await p.act("scanScreen", { path: "/" });
+    const { screenMap } = await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
+    check("[숙소] 이름 없는 +/− 버튼을 가까운 글자로 구분", ["near=성인 >> role=button:+ ", "near=아동 >> role=button:− "].every((t) => screenMap.includes(t)) && screenMap.includes("직접 입력 불가") && screenMap.includes("슬라이더 (50000~500000)"), screenMap);
+    const { project } = await pipeline(p);
+    const ids = project.tcs.slice(0, 5).map((t) => t.id);
+    const click = (target) => ({ type: "click", target });
+    const home = { type: "goto", target: "/" };
+    const kid = click("near=아동 >> role=button:+");
+    const plans = [
+      [home, kid, kid, kid, { type: "expectText", target: "css=#c", value: "2" }, { type: "expectText", target: "css=#a", value: "2" }],
+      [home, click("label=체크인"), click("near=2027년 2월 >> role=button:10"), click("near=2027년 2월 >> role=button:12"), { type: "expectValue", target: "label=체크인", value: "2027-02-10" }, click("role=button:검색"), { type: "expectText", target: "css=#st", value: "숙소 2곳" }, { type: "expectContains", target: "row=바다 호텔 >> css=p", value: "1박 120,000원" }],
+      [home, { type: "fill", target: "label=체크인", value: "2027-02-10" }, { type: "expectVisible", target: "label=체크인" }],
+      [{ type: "goto", target: "/ad" }, click("role=button:검색"), { type: "expectVisible", target: "role=button:검색" }],
+      [home, click("label=체크인"), click("role=button:10"), { type: "expectVisible", target: "label=체크인" }],
+    ];
+    for (const [i, actions] of plans.entries()) await p.act("updateTc", { tcId: ids[i], patch: { actions } });
+    await p.act("startRun", { tcIds: ids });
+    const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];
+    const r = ids.map((id) => run.results.find((x) => x.tcId === id));
+    check("[숙소] 아동만 늘리고 4명에서 멈춤", r[0]?.status === "PASS", r[0]?.message);
+    check("[숙소] 달력에서 2월 10일을 고르고, 4초 걸리는 검색 결과를 기다림", r[1]?.status === "PASS", r[1]?.message);
+    check("[숙소] 직접 입력할 수 없는 칸과 가려진 버튼은 까닭을 알려 준다", r[2]?.message.includes("직접 입력할 수 없는 칸") && r[3]?.message.includes("가리고 있어") && r[3].message.includes('id="ad"'), `${r[2]?.message} / ${r[3]?.message}`);
+    check("[숙소] 같은 날짜가 둘이면 달을 지정하라고 제안", !!r[4]?.message.includes("near=2027년 2월 >> role=button:10"), r[4]?.message);
+    const shot = HUB + r[0].screenshot;
+    const before = (await fetch(shot)).status;
+    await api(`/api/projects/${p.id}`, undefined, "DELETE");
+    check("[삭제] 과제를 지우면 실행 화면 사진도 지워진다", before === 200 && (await fetch(shot)).status === 404, String(before));
+  } finally {
+    server.close();
+  }
+}
+
+async function parking() {
+  // ── 주차장: 파워포인트에서 온 글의 분석, 요금 상한과 대상 할인 ──
+  const p = await create({ domain: "mobility", targetUrl: "", platforms: ["Android"], spec: "# 주차장\n- 하루 요금은 최대 20,000원이다.\n- 경차는 요금을 50% 할인한다.\n### 화면\n결제하기 · 취소 · 차량 번호\n\n## 정기권\n- 정기권은 최대 3대까지 등록한다." });
+  const { project } = await pipeline(p);
+  const at = (n, s) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.startsWith(s))?.expected ?? "없음";
+  check("[주차장] 화면에 적힌 글은 요구사항이 되지 않는다", project.design.requirements.length === 3, project.design.requirements.map((r) => r.description).join(" / "));
+  check("[주차장] 요금 상한을 넘으면 그만큼만, 할인은 대상만", at(1, "계산한 요금 20,001원").startsWith("요금이 20,000원이다") && at(2, "경차, 원래").startsWith("5,000원이다") && at(2, "경차에 해당하지 않는").startsWith("10,000원 그대로"), `${at(1, "계산한 요금 20,001원")} / ${at(2, "경차, 원래")}`);
+}
+
+async function telecom() {
+  // ── 통신 요금제 + 팀 정책: 단위와 기간이 다르게 적힌 충돌 ──
+  const p = await create({ domain: "general", targetUrl: "",
+    spec: "# 요금제\n1. 요금제는 한 달에 2번까지 변경할 수 있다.\n2. 약정 기간은 24개월이다.\n3. 청소년 요금제는 만 19세 미만만 가입할 수 있다.\n4. 본인 인증은 하루 최대 5회까지 할 수 있다.\n5. 데이터 사용량이 80%와 100%에 도달하면 문자를 보낸다.",
+    policy: "- [POL-01] 요금제 변경은 한 달에 1회까지만 가능하다.\n- [POL-02] 약정 기간은 2년이다.\n- [POL-03] 미성년자 가입에는 법정대리인 동의가 필요하다.\n- [POL-04] 본인 인증은 한 달에 최대 5회까지 할 수 있다.\n- [POL-05] 사무실 냉방은 26도 이상으로 한다." });
+  const { analysis } = (await p.act("analyze")).project;
+  const clash = analysis.questions.filter((q) => q.category === "정책 충돌");
+  const asked = (s) => analysis.questions.find((q) => q.question.includes(s));
+  check("[요금제] '2번'과 '1회', '하루'와 '한 달'의 충돌", clash.length === 2 && clash[0].reqRef === "REQ-001" && clash[1].reqRef === "REQ-004", clash.map((q) => q.question).join(" / "));
+  check("[요금제] 24개월과 2년은 같고, 관련 있는 정책만 묻는다", !asked("[POL-01]") && !asked("[POL-02]") && !!asked("[POL-03]") && !asked("[POL-05]") && !analysis.policyGaps.some((g) => g.includes("POL-02")), analysis.policyGaps.join(" / "));
+  await p.act("answerQuestions", { answers: clash.map((q) => ({ qid: q.id, answer: "정책이 맞습니다" })) });
+  await p.act("design");
+  const { design, tcs } = (await p.act("generateTcs", { force: true })).project;
+  const text = design.requirements.map((r) => r.description).join(" / ");
+  check("[요금제] 답변대로 요구사항과 TC가 바뀜", text.includes("한 달에 1회까지") && text.includes("본인 인증은 한 달에 최대 5회까지") && !text.includes("2번") && tcs.some((t) => t.reqId === "REQ-001" && t.testData === "2회" && t.expected.includes("허용되지 않고")), text);
+  check("[요금제] 기준에 닿을 때마다 한 번씩", ["80%", "100%"].every((x) => tcs.some((t) => t.reqId === "REQ-005" && t.testData.startsWith(`${x}에 막`))) && tcs.some((t) => t.reqId === "REQ-005" && t.expected.startsWith("같은 기준으로 다시")));
+}
+
+async function petcare() {
+  // ── 반려동물 돌봄: 등록 화면에서 적다가 다른 화면에 다녀옴 ──
+  const spec = "반려동물 돌봄\n- 돌봄은 1회 30분 단위로 예약하며 최대 8시간까지 가능하다.\n- 산책 중에는 5분마다 위치를 보호자에게 보낸다.\n- 공휴일에는 요금에 30%를 더한다.\n- 별점은 1점부터 5점까지 0.5점 단위로 준다.";
+  const browser = await chromium.launch();
+  let id;
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    const text = page.getByRole("textbox", { name: /^기획서/ });
+    const send = page.getByRole("button", { name: "등록하고 분석 시작" });
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    await text.fill(spec);
+    await page.getByLabel("Android").check();
+    await page.locator(`a[href="/"]`).first().click();
+    await page.waitForURL(`${HUB}/`);
+    await page.goBack();
+    const back = await page.getByText("적던 내용을 이어서 불러왔습니다").waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check("[반려동물] 다른 화면에 다녀와도 적던 글과 고른 것이 남는다", back && (await text.inputValue()) === spec && (await page.getByLabel("Android").isChecked()) && (await send.isEnabled()));
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "처음부터 쓰기" }).click();
+    check("[반려동물] 처음부터 다시 쓰기", (await text.inputValue()) === "" && !(await send.isEnabled()));
+    await text.fill(spec);
+    await send.click();
+    await page.waitForURL(/projects\/PRJ/, { timeout: 30000 });
+    id = page.url().match(/PRJ-\w+/)[0];
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    check("[반려동물] 등록한 뒤에는 빈 화면에서 시작", (await text.inputValue()) === "");
+    await api(`/api/projects/${id}`, { type: "design" });
+    const { tcs } = (await api(`/api/projects/${id}`, { type: "generateTcs", force: true })).project;
+    const at = (n, data) => tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData === data)?.expected ?? "없음";
+    check("[반려동물] 30분·0.5점 단위의 다음 값과 맞지 않는 값", at(1, "8시간 30분").includes("허용되지 않고") && at(1, "7시간 45분").includes("저장되지 않는다") && at(4, "5.5점").includes("허용되지 않고") && at(4, "1.25점").includes("저장되지 않는다"), tcs.filter((t) => ["REQ-001", "REQ-004"].includes(t.reqId)).map((t) => t.testData).join(" / "));
+    check("[반려동물] 5분마다 보내는 간격, 공휴일 요금 계산", tcs.some((t) => t.reqId === "REQ-002" && t.testData.includes("연속으로 전송된")) && at(3, "공휴일, 원래 요금 10,000원").startsWith("13,000원"), at(3, "공휴일, 원래 요금 10,000원"));
+  } finally {
+    await browser.close();
+    if (id) await api(`/api/projects/${id}`, undefined, "DELETE");
+  }
+}
+
+async function donation() {
+  // ── 기부: 키보드로 TC를 열고, 검수하며 넘어가고, 비슷한 TC를 복제 ──
+  const p = await create({ domain: "general", targetUrl: "", spec: "# 기부\n1. 정기 기부는 매월 5일, 15일, 25일 중에서 결제일을 고른다.\n2. 목표 금액을 달성하면 모금을 마감한다.\n3. 기부금 영수증은 다음 해 1월 15일부터 발급한다.\n4. 일부 단체는 정기 기부를 받지 않는다." });
+  const first = (await pipeline(p)).project;
+  const of = (n) => first.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const qs = first.analysis.questions;
+  check("[기부] '15일부터'는 모호한 표현이 아니고, '일부 단체'는 묻는다", !qs.some((q) => q.reqRef === "REQ-003" && q.question.includes("'일부'")) && qs.some((q) => q.reqRef === "REQ-004" && q.question.includes("'일부'")));
+  check("[기부] 결제일마다, 목표에 모자람·꼭 맞음·넘김", ["5일", "15일", "25일"].every((x) => of(1).some((t) => t.testData === x)) && of(2).length === 3 && of(2)[0].expected.includes("일어나지 않는다"), [...of(1), ...of(2)].map((t) => t.testData).join(" / "));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const asked = [];
+    page.on("dialog", (d) => { asked.push(d.message()); return d.accept(); });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    const drawer = page.getByRole("dialog");
+    const shown = (id) => page.getByRole("dialog", { name: `${id} 편집` }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    await page.locator("#row-TC-001").focus();
+    await page.keyboard.press("Enter");
+    const opened = await shown("TC-001");
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(/(\.png)?$/, "-tc.png") });
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "detached" });
+    check("[기부] 키보드로 열고 닫으면 보던 줄로 돌아온다", opened && (await page.evaluate(() => document.activeElement?.id)) === "row-TC-001");
+    await page.keyboard.press("Enter");
+    await drawer.getByLabel("비고").fill("확인함");
+    await drawer.getByRole("button", { name: /검수하고 다음/ }).click();
+    const moved = await shown("TC-002");
+    const t1 = (await p.get()).project.tcs[0];
+    check("[기부] 고친 내용을 저장하고 검수한 뒤 다음 초안으로", moved && t1.status === "reviewed" && t1.note === "확인함" && !asked.length, asked.join());
+    await drawer.getByRole("button", { name: "다음 TC" }).click();
+    await shown("TC-003");
+    await drawer.getByRole("button", { name: "복제" }).click();
+    const last = `TC-${String(first.tcs.length + 1).padStart(3, "0")}`;
+    await shown(last);
+    const copy = (await p.get()).project.tcs.at(-1);
+    const from = first.tcs[2];
+    check("[기부] 복제한 TC는 내용이 같고 QA가 쓴 초안", copy.id === last && copy.steps === from.steps && copy.expected === from.expected && copy.reqId === from.reqId && copy.status === "draft" && copy.origin === "manual", copy.note);
+    await drawer.getByRole("button", { name: "✕ 닫기" }).click();
+    await page.getByLabel("TC 검색").fill("선택하지 않은");
+    await page.locator("#row-TC-001").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+    const found = await page.locator("tbody tr").allInnerTexts();
+    check("[기부] 테스트 데이터로도 찾는다", found.length === 1 && found[0].startsWith("TC-004"), found.map((x) => x.slice(0, 6)).join());
+    const emptied = (await p.act("updateTc", { tcId: "TC-001", patch: { expected: "" } })).project.tcs[0];
+    check("[기부] 기대 결과를 비우면 검수 완료가 풀린다", emptied.status === "draft");
+  } finally {
+    await browser.close();
+  }
+}
+
+async function rental() {
+  // ── 렌터카: 테스트를 두 번 하고 결과 리포트와 결함 파일을 팀에 보냄 ──
+  const p = await create({ domain: "mobility", targetUrl: "", platforms: ["Android"], spec: "# 렌터카\n1. 만 21세 이상이고 면허 취득 후 1년이 지나야 빌릴 수 있다.\n2. 반납이 30분 넘게 늦으면 1시간 요금을 더 받는다.\n3. 최소 대여 시간은 4시간이다.\n4. 차량은 경차, 중형, SUV 중에서 고른다.\n5. 최대 할인 금액은 5,000원이다." });
+  const first = (await pipeline(p)).project;
+  const at = (n, data) => first.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData === data)?.expected ?? "없음";
+  check("[렌터카] 지나야·넘게·최소 시간의 경계", at(1, "0년").includes("허용되지 않고") && at(2, "30분").includes("일어나지 않는다") && at(2, "31분").startsWith("조건에 해당") && at(3, "3시간").includes("허용되지 않고"), [at(1, "0년"), at(2, "30분"), at(3, "3시간")].join(" / "));
+  check("[렌터카] 더 받는 조건의 반대쪽은 묻지 않고, 할인 상한은 입력값이 아니다", !first.analysis.questions.some((q) => /30분/.test(q.question)) && first.analysis.questions.some((q) => q.question.includes('"최소 4시간"')) && at(5, "5,001원") === "없음", first.analysis.questions.map((q) => q.question.slice(0, 20)).join(" / "));
+  const round = async (results) => {
+    const runId = (await p.act("startManualRun")).project.runs[0].id;
+    for (const [tcId, message] of results) await p.act("recordManual", { runId, tcId, status: message ? "FAIL" : "PASS", message });
+    await p.act("finishManualRun", { runId });
+    return runId;
+  };
+  const one = await round([["TC-001", "첫 실행: <b>오류</b>\n둘째 줄"], ["TC-002", "기획대로인 동작"], ["TC-003", ""]]);
+  await round([["TC-001", "둘째 실행에서 본 것"]]);
+  const wrong = (await p.get()).project.defects.find((d) => d.tcId === "TC-002");
+  await p.act("updateDefect", { defectId: wrong.id, patch: { status: "dismissed" } });
+  const file = async (type) => (await fetch(`${HUB}/api/projects/${p.id}/export?type=${type}&runId=${one}`)).text();
+  const html = await file("report-html");
+  const articles = html.split("<article>").slice(1);
+  check("[렌터카] 지난 실행의 리포트에도 그때의 결함이 남는다", articles.length === 1 && articles[0].includes("첫 실행") && !articles[0].split("실제 결과")[1].includes("둘째 실행"), `결함 ${articles.length}건`);
+  check("[렌터카] 기각한 실패를 따로 알린다", html.includes("실패 1건을 고쳐야") && html.includes("기각했습니다: TC-002"));
+  await round([["TC-001", "<b>오류</b>\n둘째 줄"]]);
+  const text = await file("defects-md");
+  check("[렌터카] 마크다운에서 태그와 줄바꿈이 사라지지 않는다", text.includes("\\<b>오류\\</b>  \n둘째 줄"), text.split("**실제 결과**")[1]?.slice(0, 40));
+}
+
+async function laundry() {
+  // ── 세탁 수거: 두 명이 수동 실행을 나눠 함 → 서로의 결과와 메모를 지우지 않는다 ──
+  const p = await create({ domain: "general", targetUrl: "", platforms: ["Android"], spec: "# 세탁\n1. 수거는 최소 3시간 전까지 신청한다.\n2. 세탁물은 수거 후 48시간 이내에 배송한다.\n3. 분실 시 세탁비의 20배까지 보상한다.\n4. 환불은 7일 이내에 신청한다." });
+  const first = (await pipeline(p)).project;
+  const of = (n) => first.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  check("[세탁] 회사가 지킬 기한은 걸린 시간을 재고, 늦으면 어떻게 할지 묻는다", of(2).some((t) => t.depth3 === "약속한 기한 확인") && first.analysis.questions.some((q) => /48시간 이내"를 지키지 못하면/.test(q.question)) && of(4).some((t) => t.testData === "8일" && t.expected.includes("허용되지 않고")), of(2).map((t) => t.expected).join());
+  check("[세탁] 보상 한도를 넘으면 한도만큼", of(3).some((t) => t.testData.includes("21배") && t.expected.includes("20배이다")), of(3).at(-1)?.expected);
+  check("[세탁] 절차의 조사", first.tcs[0].steps.includes("2시간 전으로 수행한다"), first.tcs[0].steps.split("\n")[1]);
+  const browser = await chromium.launch();
+  try {
+    const open = async () => {
+      const page = await browser.newPage();
+      page.asked = [];
+      page.on("dialog", (d) => { page.asked.push(d.message()); return page.refuse ? d.dismiss() : d.accept(); });
+      await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+      await page.locator(".step").nth(4).click();
+      return page;
+    };
+    const [A, B] = [await open(), await open()];
+    const press = async (x, name) => {
+      const done = x.waitForResponse((r) => r.request().method() === "POST");
+      await x.getByRole("button", { name, exact: true }).click();
+      return (await done).status();
+    };
+    const start = (x) => x.getByRole("button", { name: /건 수동 실행$/ }).click();
+    const run = async () => (await p.get()).project.runs[0];
+    const pass = (x) => x.getByRole("button", { name: "PASS", exact: true });
+    const row = (x, id) => x.locator("tbody tr", { hasText: id });
+    await start(A);
+    await pass(A).waitFor();
+    await start(B).catch(() => {});
+    const from = Date.now();
+    const joined = await pass(B).waitFor({ timeout: 30000 }).then(() => true, () => false);
+    const runs = (await p.get()).project.runs.length;
+    check("[세탁] 이미 시작한 수동 실행에 함께 들어간다", joined && runs === 1, `${joined} · ${Date.now() - from}ms · 실행 ${runs}개`);
+    // B의 자동 갱신을 막아, 서로 모르는 채 같은 TC를 기록한 상황을 만든다
+    await B.evaluate(() => Object.defineProperty(document, "hidden", { value: true, configurable: true }));
+    await A.locator("textarea").first().fill("2시간 전에도 신청됨");
+    await press(A, "FAIL");
+    const refused = await press(B, "PASS");
+    const kept = (await run()).results[0];
+    check("[세탁] 나중 PASS가 먼저 적은 FAIL을 말없이 지우지 않는다", refused === 409 && kept.status === "FAIL" && kept.message === "2시간 전에도 신청됨", `${refused} ${kept.status}`);
+    await row(B, "TC-001").getByText("FAIL").waitFor({ timeout: 5000 });
+    B.refuse = true;
+    await pass(B).click();
+    B.refuse = false;
+    check("[세탁] 남이 적은 결과를 바꿀 때는 묻는다", B.asked.some((m) => m.includes("이미 FAIL로 기록돼") && m.includes("2시간 전에도 신청됨")) && (await run()).results[0].status === "FAIL", B.asked.at(-1));
+    await B.evaluate(() => { delete document.hidden; });
+    await row(B, "TC-003").click();
+    await B.locator("textarea").first().fill("B가 적던 내용");
+    await press(A, "PASS");
+    check("[세탁] 다른 사람의 기록이 저절로 보이고, 적던 글은 그대로", await row(B, "TC-002").getByText("PASS").waitFor({ timeout: 9000 }).then(() => true, () => false) && (await B.locator("textarea").first().inputValue()) === "B가 적던 내용");
+    await press(A, "수동 실행 마무리");
+    check("[세탁] 다른 창에서 마무리해도 적던 글을 보여 준다", await B.getByRole("alert").getByText("B가 적던 내용").waitFor({ timeout: 9000 }).then(() => true, () => false));
+    const done = await run();
+    const again = await p.act("finishManualRun", { runId: done.id }).then(() => "", (e) => e.message);
+    const { defects } = (await p.get()).project;
+    check("[세탁] 두 번 마무리해도 결함은 한 번만 센다", /이미 마무리/.test(again) && defects.length === 1 && (defects[0].seen ?? 1) === 1, again);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function charger() {
+  // ── 전기차 충전: "최대 2시간 전부터", "80%가 되면", 반경 안, 단가, 상태 표시 ──
+  const p = await create({ domain: "mobility", targetUrl: "", platforms: ["Android"], spec: "# 충전\n1. 충전 예약은 최대 2시간 전부터 할 수 있다.\n2. 급속 충전 요금은 1kWh당 347원이다.\n3. 배터리가 80%가 되면 급속 충전을 멈춘다.\n4. 충전이 끝난 뒤 15분이 지나면 1분마다 100원의 점유 요금이 붙는다.\n5. 지도에는 반경 5km 안의 충전소를 가까운 순으로 보여 준다.\n6. 충전기 상태는 사용 가능, 충전 중, 고장 중 하나로 표시한다.\n7. 주차는 최대 2시간까지 할 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const at = (n, data) => of(n).find((t) => t.testData === data)?.expected ?? "없음";
+  const qs = project.analysis.questions;
+  check("[충전] '최대 2시간 전부터'는 시점, '최대 2시간'은 한도", at(1, "3시간 전").startsWith("조건(") && at(7, "3시간").includes("허용되지 않고"), at(7, "3시간"));
+  check("[충전] '80%가 되면'의 경계와 단가 계산", at(3, "79%").includes("다음이 일어나지 않는다") && at(3, "80%").startsWith("조건에 해당") && at(2, "3kWh").startsWith("1,041원이다"), at(2, "3kWh"));
+  check("[충전] 반경 밖은 나오지 않고, 순서도 확인", at(5, "6km").includes("다음이 일어나지 않는다") && of(5).some((t) => t.depth3 === "순서 확인"), at(5, "6km"));
+  check("[충전] 상태마다 표시와 바뀌는 순간", of(6).length >= 4 && of(6).some((t) => t.expected.startsWith('"고장"으로 표시된다')) && of(6).some((t) => t.depth3 === "화면을 연 사이에 바뀜"), of(6).map((t) => t.depth3).join());
+  check("[충전] 뻔한 문의는 묻지 않고 조사도 바르게", !qs.some((q) => /지나면|되면|5km/.test(q.question)) && qs.some((q) => q.question.startsWith("1분을 다 채우지")), qs.filter((q) => q.reqRef).map((q) => q.question.slice(0, 24)).join(" / "));
+}
+
+async function editor() {
+  // ── TC 편집 창: 액션 순서, 가져오기, 이 TC만 실행, 실행 중 편집 보존 ──
+  const server = http.createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    // 심은 결함: 상한 20자를 막지 않는다
+    res.end('<label>지원 동기<textarea id="m"></textarea></label><button onclick="msg.textContent=m.value.length>=10?\'완료\':\'짧음\'">지원하기</button><p id="msg" data-testid="result"></p>');
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const p = await create({ spec: "# 입사 지원\n1. 지원 동기는 10자 이상 20자 이하로 입력한다.", targetUrl: `http://127.0.0.1:${server.address().port}/` });
+    const { project } = await pipeline(p);
+    const by = (s) => project.tcs.find((t) => t.testData === s).id;
+    const [base, over] = [by("10자"), by("21자")];
+    await p.act("updateTc", { tcId: base, patch: { actions: [{ type: "goto", target: "/" }, { type: "click", target: "role=button:지원하기" }, { type: "fill", target: "label=지원 동기", value: "가나다라마바사아자차" }, { type: "expectText", target: "result", value: "완료" }] } });
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    const row = (id) => page.locator("tbody tr").filter({ hasText: id }).click();
+    const drawer = page.locator(".drawer");
+    const verdict = async () => { await drawer.locator(".badge.PASS,.badge.FAIL,.badge.BLOCKED").waitFor({ timeout: 300000 }); return drawer.locator(".badge.PASS,.badge.FAIL,.badge.BLOCKED").innerText(); };
+    await row(base);
+    await drawer.getByLabel("3번 액션 위로").click();
+    await drawer.getByRole("button", { name: /이 TC만 실행/ }).click();
+    // 실행 중에 다른 TC를 편집한다: 새로고침이 여러 번 지나가도 남아야 한다
+    await drawer.getByText("워커 대기 중").or(drawer.getByText("실행 중")).or(drawer.locator(".badge.PASS")).first().waitFor();
+    await drawer.getByRole("button", { name: /닫기/ }).click();
+    await row(over);
+    await drawer.getByLabel("다른 TC에서 액션 가져오기").selectOption(base);
+    await wait(p, (x) => x.runs[0].status === "done");
+    await page.waitForTimeout(2500);
+    const typed = await drawer.getByLabel("2번 액션 값").inputValue({ timeout: 3000 }).catch(() => "");
+    check("[편집] 가져온 액션을 글자 수에 맞추고, 실행 중 새로고침에도 지키기", typed.length === 21, `${typed.length}자`);
+    check("[편집] 순서를 바꾼 액션으로 이 TC만 실행", (await p.get()).project.runs[0].results.map((r) => r.tcId + r.status).join() === `${base}PASS`);
+    await drawer.getByLabel("4번 액션 종류").selectOption("expectNotText");
+    await drawer.getByRole("button", { name: /이 TC만 실행/ }).click();
+    check("[편집] 가져온 액션으로 심은 결함 찾기", (await verdict()) === "FAIL");
+    check("[편집] 저장하면 저장 단추가 꺼짐", await drawer.getByRole("button", { name: "저장", exact: true }).isDisabled());
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+function boundaries() {
+  // ── 5. 경계값: 실제 숫자와 조건 안/밖 판정 ──
+  const show = (t) => boundPoints(extractBounds(t)).map((p) => p.value + (p.inside ? "○" : "×")).join(" ");
+  const CASES = {
+    "비밀번호는 8자 이상 20자 이하로 입력한다": "7자× 8자○ 9자○ 19자○ 20자○ 21자×",
+    "월 10,000원 이상 500,000원 이하, 1,000원 단위": "9,000원× 10,000원○ 11,000원○ 499,000원○ 500,000원○ 501,000원×",
+    "30분 미만이면 무료": "29분○ 30분× 31분×",
+    "점수가 90점 초과": "89점× 90점× 91점○",
+    "하루 최대 4회까지": "3회○ 4회○ 5회×",
+    "우대금리는 최대 0.5%p": "0.4%p○ 0.5%p○ 0.6%p×",
+    "5회 연속 틀리면 잠근다": "4회× 5회○ 6회○",
+    "1회 200만원 이하": "1,999,999원○ 2,000,000원○ 2,000,001원×",
+    "체크인 7일 전까지 취소하면 전액 환불한다": "6일 전× 7일 전○ 8일 전○",
+    "체크인 3일 전 ~ 6일 전에 취소하면 50% 환불": "2일 전× 3일 전○ 4일 전○ 5일 전○ 6일 전○ 7일 전×",
+    "체크인 2일 전부터는 환불하지 않는다": "1일 전○ 2일 전○ 3일 전×",
+    "투숙 인원은 1~4명까지": "0명× 1명○ 2명○ 3명○ 4명○ 5명×",
+    "오후 11시 이후에는 받지 않는다": "22:59× 23:00○ 23:01○",
+    "상담은 09:00 ~ 18:00": "08:59× 09:00○ 09:01○ 17:59○ 18:00○ 18:01×",
+    "예약 후 10분 안에 결제": "9분○ 10분○ 11분×",
+    "24시간 이내 2026~2027년": "23시간○ 24시간○ 25시간×",
+    "레벨 20 이상만 참여할 수 있다": "19× 20○ 21○",
+    "이벤트 종료 후 7일 동안 유지한다": "6일○ 7일○ 8일×",
+    "80회 안에 나오지 않으면 80회째에 확정 지급": "79회× 80회○ 81회○",
+    "10분 안에 결제하지 않으면 취소된다": "9분× 10분× 11분○",
+    "5분 동안 입력이 없으면 로그아웃": "4분× 5분○ 6분○",
+    "통증은 0점에서 10점 사이로 선택": "0점○ 1점○ 9점○ 10점○ 11점×",
+    "수축기 120mmHg 미만, 이완기 80mmHg 미만이면 정상": "수축기 119mmHg○ 수축기 120mmHg× 수축기 121mmHg× 이완기 79mmHg○ 이완기 80mmHg× 이완기 81mmHg×",
+    "1월 3일부터 5일 사이": "1월 2일× 1월 3일○ 1월 4일○ 1월 5일○ 1월 6일×",
+    "1월 3일부터 5일 동안 접수": "1월 2일× 1월 3일○ 1월 4일○ 4일○ 5일○ 6일×",
+    "운송장 번호는 숫자 12자리만 입력": "11자리× 12자리○ 13자리×",
+    "배송 완료 후 3일이 지나면 연락처를 숨긴다": "2일× 3일○ 4일○",
+    "500자를 넘으면 입력이 막힌다": "499자× 500자× 501자○",
+    "첨부는 3장을 넘지 않아야 한다": "2장○ 3장○ 4장×",
+    "온도는 -40℃ 이상 125℃ 이하": "-41℃× -40℃○ -39℃○ 124℃○ 125℃○ 126℃×",
+    "영하 10도 이하이면 경보": "-11도○ -10도○ -9도×",
+    "비밀번호는 10-20자 이하": "19자○ 20자○ 21자×",
+    "분당 60회를 초과하면 429": "59회× 60회× 61회○",
+    "재전송은 3회를 초과할 수 없다": "2회○ 3회○ 4회×",
+    "알림은 3초 이내에 발송한다": "",
+    "인증번호는 3분 이내에 입력한다": "2분○ 3분○ 4분×",
+    "이벤트 기간은 12월 24일 00:00부터 1월 7일 23:59까지이다": "12월 23일 23:59× 12월 24일 00:00○ 12월 24일 00:01○ 1월 7일 23:58○ 1월 7일 23:59○ 1월 8일 00:00×",
+    "접수는 2026-12-24 ~ 2026-12-31": "12월 23일× 12월 24일○ 12월 25일○ 12월 30일○ 12월 31일○ 1월 1일×",
+    "1월 7일까지 신청한다": "1월 6일○ 1월 7일○ 1월 8일×",
+    "출석은 매일 오전 5시에 초기화된다": "04:59× 05:00○ 05:01○",
+    "7일 연속 출석하면 보상을 준다": "6일× 7일○",
+    "뽑기 80회까지 SSR이 없으면 다음에 확정 지급한다": "79회× 80회○",
+    "레벨 10부터 참여할 수 있다": "9× 10○ 11○",
+    "10회 뽑기에는 SR이 1개 이상 나온다": "",
+    "버전 2.0 화면 3번 항목": "",
+  };
+  for (const [t, want] of Object.entries(CASES)) check(`[경계값] ${t}`, show(t) === want, show(t) || "경계 없음");
+}
+
+async function extraction() {
+  // ── 6. 현실적인 기획서 읽기: 배경 제외, 표, 숫자 속 쉼표, 문구가 있는 경계 ──
+  const p = await create({ spec: '# 적금 v2\n## 배경\n- 가입 절차가 불편하다는 의견이 있어 개선한다.\n## 요구사항\n1. 월 납입액은 10,000원 이상이며 숫자로 입력한다.\n2. [가입] 버튼은 만 19세 이상일 때만 누를 수 있다. 미달이면 "만 19세부터 가입할 수 있습니다." 문구를 노출한다.\n\n| 항목 | 규칙 |\n|---|---|\n| 자동 이체 | 최대 3회 재시도 |' });
+  const { design, project } = await pipeline(p);
+  const d = design.requirements.map((r) => r.description);
+  check("[읽기] 배경 제외, 표 포함", d.length === 3 && d[2] === "자동 이체: 최대 3회 재시도", d.join(" | "));
+  check("[읽기] 숫자·버튼 이름 보존", design.requirements[0].title.includes("10,000원") && d[1].startsWith("[가입]"));
+  // 노션·한글 문서에서 복사한 기호 목록
+  const g = await create({ platforms: ["Android"], spec: '겨울 이벤트\n\n■ 소환\n① 다이아 300개를 소모해 1회 소환한다.\n② 다이아가 부족하면 "다이아가 부족합니다." 팝업을 띄우고 상점으로 이동하는 버튼을 제공한다.\n■ 보상\n· 앱이 종료되면 재접속 시 결과를 다시 보여준다.' });
+  const { design: gd, project: gp } = await pipeline(g);
+  check("[읽기] ①·■ 기호 목록", gd.requirements.length === 3 && gd.requirements.every((r) => /^[가-힣]/.test(r.title)), gd.requirements.map((r) => r.title).join(" | "));
+  check("[읽기] 문구 뒤 동작과 영역 이름 유지", gd.requirements[1].expected.includes("상점으로 이동하는 버튼") && gp.tcs[0].depth1 === "겨울 이벤트", gd.requirements[1].expected);
+  const age = (v) => project.tcs.find((t) => t.reqId === "REQ-002" && t.testData === v)?.expected ?? "";
+  check("[읽기] 조건 밖에서만 안내 문구를 기대", age("18세").includes("문구가 노출된다") && age("19세").includes("문구 없이 허용"), `18세: ${age("18세")} / 19세: ${age("19세")}`);
+}
+
+/** 로그인해야 보이는 작은 사이트. fixed를 켜면 결함이 고쳐진 상태가 된다. */
+async function loginSite() {
+  const site = { fixed: false, logins: 0 };
+  const server = http.createServer((req, res) => {
+    const page = (b) => { res.setHeader("Content-Type", "text/html; charset=utf-8"); res.end(b); };
+    if (req.url.startsWith("/enter")) { site.logins++; res.writeHead(302, { "Set-Cookie": "sid=1; Path=/", Location: "/home" }); return res.end(); }
+    if (!/sid=1/.test(req.headers.cookie ?? "")) return page('<form action="/enter"><label>아이디<input name="u"></label><button>로그인</button></form>');
+    page(`<h1>내 업무</h1><p id="left">${site.fixed ? "3일" : "2일"}</p>`);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  return { site, server, url: `http://127.0.0.1:${server.address().port}` };
+}
+
+async function loginAndRerun() {
+  // ── 7. 로그인 상태 공유 → 실패 → 재실행 → 결함 연결·해결 → 리포트 ──
+  const { site, server, url } = await loginSite();
+  try {
+    const p = await create({ name: "로그인 점검", spec: "# 휴가\n1. 남은 연차를 화면에 표시한다.\n2. 휴가를 신청할 수 있다.", targetUrl: url });
+    await p.act("updateSettings", { fields: { setup: [{ type: "goto", target: "/" }, { type: "fill", target: "label=아이디", value: "qa" }, { type: "click", target: "role=button:로그인" }, { type: "expectText", target: "css=h1", value: "내 업무" }] } });
+    await p.act("scanScreen", { path: "/home" });
+    const sc = await wait(p, (x) => ["done", "error"].includes(x.scan.status));
+    check("[로그인] 로그인 뒤 화면을 읽음", sc.screenMap.includes("css=#left"), sc.scan.message);
+    const { project } = await pipeline(p);
+    const [a, b] = project.tcs;
+    await p.act("updateTc", { tcId: a.id, patch: { actions: [{ type: "goto", target: "/home" }, { type: "expectText", target: "css=#left", value: "3일" }] } });
+    await p.act("updateTc", { tcId: b.id, patch: { actions: [{ type: "goto", target: "/home" }, { type: "expectVisible", target: "css=h1" }] } });
+    const go = async (tcIds) => { await p.act("startRun", { tcIds }); return wait(p, (x) => ["done", "error"].includes(x.runs[0].status)); };
+    site.logins = 0;
+    let v = await go([a.id, b.id]);
+    check("[결함] 실제 브라우저 이름 기록", /(Edge|Chrome|Chromium) \d+ \(Playwright\)/.test(v.defects[0]?.environment ?? ""), v.defects[0]?.environment);
+    check("[로그인] 한 번 로그인해 모든 TC가 공유", site.logins === 1 && v.runs[0].results.find((r) => r.tcId === b.id)?.status === "PASS", `로그인 ${site.logins}회`);
+    v = await go([a.id]);
+    check("[재실행] 같은 결함을 새로 만들지 않음", v.defects.length === 1 && v.defects[0].seen === 2, `결함 ${v.defects.length}건, ${v.defects[0]?.seen}회 재현`);
+    site.fixed = true;
+    v = await go([a.id]);
+    check("[재실행] 통과하면 해결 후보로 표시", !!v.defects[0].passedRunId);
+    await p.act("updateDefect", { defectId: v.defects[0].id, patch: { status: "resolved" } });
+    site.fixed = false;
+    v = await go([a.id]);
+    check("[재실행] 해결한 결함이 재발하면 다시 열림", v.defects.length === 1 && v.defects[0].status === "draft");
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+    check("[리포트] 결함·비교·스크린샷 포함", html.includes("새로 실패 " + a.id) && html.includes("data:image/png;base64") && html.includes("요구사항별 결과"), `${Math.round(html.length / 1024)}KB`);
+    await p.act("updateSettings", { fields: { setup: [{ type: "goto", target: "/" }, { type: "fill", target: "label=아이디", value: "{{ANTHROPIC_API_KEY}}" }] } });
+    v = await go([a.id]);
+    check("[로그인] TEST_ 아닌 비밀 값은 입력하지 않음", v.runs[0].status === "error" && /TEST_로 시작/.test(v.runs[0].error), v.runs[0].error);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+boundaries();
+const took = [];
+const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
+for (const r of await Promise.allSettled([auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
+  const start = Date.now();
+  await section();
+  took.push([section.name, Math.round((Date.now() - start) / 1000)]);
+}))) {
+  if (r.status === "rejected") {
+    failed++;
+    console.error("❌ 중단:", r.reason?.message);
+  }
+}
+for (const id of created) await api(`/api/projects/${id}`, undefined, "DELETE").catch(() => {});
+console.log("오래 걸린 부분:", took.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, t]) => `${n} ${t}초`).join(", "));
+console.log(failed ? `\n실패 ${failed}건` : "\n모두 통과");
+process.exit(failed ? 1 : 0);

@@ -1,15 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import TopBar from "./TopBar";
-import { call, fmtTime } from "./api";
-import { Badge, type View } from "./ui";
+import { ApiError, call, fmtTime } from "./api";
+import { unsaved, Badge, type View } from "./ui";
 import { SpecStage, AnalysisStage, DesignStage } from "./StageAnalysisDesign";
+import { isOpenDefect } from "@/lib/types";
 import { TcStage } from "./StageTc";
 import { RunStage, DefectStage } from "./StageRunDefect";
 
 const ENGINE: Record<string, string> = { claude: "Claude", demo: "데모 엔진 (사전 생성 결과)", rules: "규칙 엔진" };
+
+/** 화면이 보고 있는 문의표·설계·TC가 언제 만든 것인가. 다시 만들면 번호가 같아도 내용이 다르다. */
+const seenOf = ({ project: p }: View) => ({ analysis: p.analysis?.createdAt ?? "", design: p.design?.createdAt ?? "", tc: p.tcVersion ?? 0 });
+const STALE = "다른 창에서 기획서나 TC를 다시 만들었습니다.";
 
 export default function ProjectView({ id }: { id: string }) {
   const router = useRouter();
@@ -26,37 +31,78 @@ export default function ProjectView({ id }: { id: string }) {
     toastTimer.current = setTimeout(() => setToast(null), isErr ? 6000 : 2500);
   };
 
+  const seen = useRef<View | null>(null);
+  const [stale, setStale] = useState(false);
+  const acts = useRef(0);
+  const [epoch, setEpoch] = useState(0);
+  const show = useCallback((v: View) => { seen.current = v; setView(v); }, []);
+
   const load = useCallback(async () => {
+    const at = acts.current;
     try {
-      setView(await call<View>(`/api/projects/${id}`));
+      const v = await call<View>(`/api/projects/${id}`);
+      if (at !== acts.current) return; // 읽는 사이에 저장했으면 옛 내용이다
+      const rebuilt = seen.current && JSON.stringify(seenOf(seen.current)) !== JSON.stringify(seenOf(v));
+      // 적고 있던 내용이 사라지거나 다른 TC에 섞이지 않도록 바꾸지 않고 알린다
+      if (rebuilt && unsaved.current) return setStale(true);
+      if (rebuilt) setEpoch((n) => n + 1);
+      show(v);
     } catch (e) {
-      setErr((e as Error).message);
+      // 이미 화면이 떠 있으면 잠깐 끊긴 것만으로 적던 내용까지 치우지 않는다
+      if (!seen.current) setErr((e as Error).message);
     }
-  }, [id]);
+  }, [id, show]);
 
   useEffect(() => { load(); }, [load]);
 
+  // 다른 창에서 고친 내용을, 이 창으로 돌아왔을 때 보여 준다
+  useEffect(() => {
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, [load]);
+
+  const refresh = () => {
+    unsaved.current = false;
+    setStale(false);
+    load();
+  };
+
   // 실행 중이면 진행 상황을 폴링
-  const running = view?.project.runs.some((r) => r.status === "queued" || r.status === "running");
+  const waiting = (s?: string) => s === "queued" || s === "running";
+  const running = waiting(view?.project.scan?.status) || view?.project.runs.some((r) => r.kind !== "manual" && waiting(r.status));
   useEffect(() => {
     if (!running) return;
     const t = setInterval(load, 1500);
     return () => clearInterval(t);
   }, [running, load]);
 
+  // 수동 실행은 여러 명이 나눠 하므로 다른 창의 기록을 계속 가져온다
+  const together = tab === 4 && !!view?.project.runs.some((r) => r.kind === "manual" && r.status === "running");
+  useEffect(() => {
+    if (!together || running) return;
+    const t = setInterval(() => { if (!document.hidden) load(); }, 3000);
+    return () => clearInterval(t);
+  }, [together, running, load]);
+
   const act = useCallback(async (body: Record<string, unknown>, okMsg?: string) => {
     setBusy(String(body.type));
+    acts.current++;
     try {
-      setView(await call<View>(`/api/projects/${id}`, body));
+      const v = await call<View>(`/api/projects/${id}`, { ...body, seen: seen.current ? seenOf(seen.current) : undefined });
+      acts.current++;
+      show(v);
       if (okMsg) notify(okMsg);
       return true;
     } catch (e) {
-      notify((e as Error).message, true);
+      const code = e instanceof ApiError ? e.code : undefined;
+      if (code === "stale" && unsaved.current) setStale(true);
+      else notify(code === "stale" ? `${STALE} 최신 내용을 불러왔으니 확인하고 다시 해 주세요.` : (e as Error).message, true);
+      if (code) void load();
       return false;
     } finally {
       setBusy(null);
     }
-  }, [id]);
+  }, [id, load, show]);
 
   if (err) return (<><TopBar /><div className="container"><div className="callout err">{err}</div></div></>);
   if (!view) return (<><TopBar /><div className="container empty"><span className="spin" /></div></>);
@@ -64,20 +110,24 @@ export default function ProjectView({ id }: { id: string }) {
   const p = view.project;
   const openP0 = p.analysis?.questions.filter((q) => q.priority === "P0" && q.status === "open").length ?? 0;
   const lastRun = p.runs[0];
-  const liveDefects = p.defects.filter((d) => d.status !== "dismissed");
+  const liveDefects = p.defects.filter(isOpenDefect);
   const steps = [
     { t: "기획서", s: `${p.spec.split("\n").length}줄 · 정책 ${p.policy ? "있음" : "없음"}`, done: true },
     { t: "① 요구사항 분석", s: p.analysis ? `문의 ${p.analysis.questions.length}건${openP0 ? ` · P0 미해결 ${openP0}` : ""}` : "PM 문의표 생성", done: !!p.analysis },
     { t: "② 테스트 설계", s: p.design ? `REQ ${p.design.requirements.length} · 게이트 ${p.design.gate.score}점` : "인벤토리 · 매트릭스", done: !!p.design },
     { t: "③ TC 생성", s: p.tcs.length ? `${p.tcs.filter((t) => t.status !== "deleted").length}건 · 게이트 ${p.tcGate?.score ?? "-"}점` : "표준 16컬럼", done: p.tcs.length > 0 },
-    { t: "④ 실행", s: lastRun ? (lastRun.status === "done" ? `P ${lastRun.results.filter((r) => r.status === "PASS").length} / F ${lastRun.results.filter((r) => r.status === "FAIL").length} / B ${lastRun.results.filter((r) => r.status === "BLOCKED").length}` : lastRun.status === "error" ? "오류" : `실행 중 ${lastRun.results.length}/${lastRun.tcIds.length}`) : "워커가 브라우저 실행", done: lastRun?.status === "done" },
+    { t: "④ 실행", s: lastRun ? (lastRun.status === "done" ? `P ${lastRun.results.filter((r) => r.status === "PASS").length} / F ${lastRun.results.filter((r) => r.status === "FAIL").length} / B ${lastRun.results.filter((r) => r.status === "BLOCKED").length}` : lastRun.status === "error" ? "오류" : `${lastRun.kind === "manual" ? "수동 기록" : "실행 중"} ${lastRun.results.length}/${lastRun.tcIds.length}`) : "워커가 브라우저 실행", done: lastRun?.status === "done" },
     { t: "⑤ 결함", s: liveDefects.length ? `${liveDefects.length}건 (등록 ${liveDefects.filter((d) => d.status === "registered").length})` : "FAIL → 리포트", done: liveDefects.length > 0 },
   ];
   const nextTab = steps.findIndex((s) => !s.done);
   // 처음 열었을 때만 '다음 할 단계'로 이동하고, 이후에는 사용자가 고른 탭을 유지
   const current = tab ?? (nextTab === -1 ? 5 : Math.max(1, nextTab));
-  if (tab === null) queueMicrotask(() => setTab(current));
-  const props = { view, act, busy, go: setTab };
+  if (tab === null) queueMicrotask(() => setTab(window.location.hash === "#analysis" ? 1 : current));
+  const go = (i: number) => {
+    if (i !== current && unsaved.current && !confirm("저장하지 않은 수정이 있습니다. 버리고 이동할까요?")) return;
+    setTab(i);
+  };
+  const props = { view, act, busy, go };
 
   return (
     <>
@@ -89,7 +139,9 @@ export default function ProjectView({ id }: { id: string }) {
       </TopBar>
       <div className="container">
         <div className="row">
-          <h1 className="grow">{p.name}</h1>
+          <h1>{p.name}</h1>
+          <span className="badge accent">{view.domain.label}</span>
+          <span className="grow" />
           <span className="muted small">최근 변경 {fmtTime(p.updatedAt)}</span>
           <button className="btn sm danger" onClick={async () => { if (confirm("이 과제를 삭제할까요? 되돌릴 수 없습니다.")) { await call(`/api/projects/${id}`, undefined, "DELETE"); router.push("/"); } }}>삭제</button>
         </div>
@@ -101,9 +153,11 @@ export default function ProjectView({ id }: { id: string }) {
           </div>
         )}
 
-        <div className="stepper" style={{ gridTemplateColumns: "repeat(6, 1fr)" }}>
+        {stale && <div className="callout err row stale" role="alert"><span className="grow">{STALE} 지금 적은 내용은 <b>저장되지 않았습니다</b>. 필요한 부분을 복사해 둔 뒤 최신 내용을 불러오세요.</span><button className="btn sm" onClick={refresh}>최신 내용 불러오기</button></div>}
+
+        <div className="stepper">
           {steps.map((s, i) => (
-            <button key={s.t} className={`step ${s.done ? "done" : ""} ${current === i ? "active" : ""}`} onClick={() => setTab(i)}>
+            <button key={s.t} className={`step ${s.done ? "done" : ""} ${current === i ? "active" : ""}`} onClick={() => go(i)}>
               <div className="n">{s.done ? "✓ 완료" : i === nextTab ? "다음 단계" : "대기"}</div>
               <div className="t">{s.t}</div>
               <div className="s">{s.s}</div>
@@ -111,12 +165,14 @@ export default function ProjectView({ id }: { id: string }) {
           ))}
         </div>
 
+        <Fragment key={epoch}>
         {current === 0 && <SpecStage {...props} />}
         {current === 1 && <AnalysisStage {...props} />}
         {current === 2 && <DesignStage {...props} />}
         {current === 3 && <TcStage {...props} />}
         {current === 4 && <RunStage {...props} />}
         {current === 5 && <DefectStage {...props} />}
+        </Fragment>
 
         <div className="panel mt">
           <div className="panel-head"><h3>활동 로그</h3></div>

@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import TopBar from "@/components/TopBar";
 import { call, fmtTime } from "@/components/api";
+import { SAMPLES } from "@/lib/samples";
+import { DOMAINS } from "@/lib/domains";
+import type { Recovery } from "@/lib/types";
 
 type Row = {
-  id: string; name: string; updatedAt: string; engine: string; stage: number; openP0: number; tcCount: number; defects: number;
+  id: string; name: string; domain: string; updatedAt: string; engine: string; stage: number; openP0: number; tcCount: number; defects: number;
   metrics: { aiTotal: number; utilization: number; editRate: number };
 };
 
@@ -17,17 +20,34 @@ const ENGINE: Record<string, string> = { claude: "Claude", demo: "데모 엔진"
 export default function Home() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    call<Row[]>("/api/projects").then(setRows).catch(() => setRows([]));
+  const [err, setErr] = useState("");
+  const [lost, setLost] = useState<Recovery | null>(null);
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("recent");
+
+  const load = useCallback(() => {
+    setErr("");
+    call<Row[]>("/api/projects").then((r) => { setRows(r); return call<Recovery | null>("/api/recovery").then(setLost); }).catch((e) => setErr((e as Error).message));
   }, []);
+  useEffect(load, [load]);
 
-  async function startSample() {
-    setBusy(true);
-    const { id } = await call<{ id: string }>("/api/projects", { sample: true });
-    router.push(`/projects/${id}`);
+  async function startSample(sample: string) {
+    setBusy(sample);
+    try {
+      const { id } = await call<{ id: string }>("/api/projects", { sample });
+      router.push(`/projects/${id}`);
+    } catch (e) {
+      alert((e as Error).message);
+      setBusy(null);
+    }
   }
+
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (rows ?? [])
+    .filter((r) => words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w)))
+    .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name, "ko", { numeric: true }) : sort === "p0" ? b.openP0 - a.openP0 : sort === "defects" ? b.defects - a.defects : 0);
 
   const ai = rows?.reduce((s, r) => s + r.metrics.aiTotal, 0) ?? 0;
   const withAi = rows?.filter((r) => r.metrics.aiTotal) ?? [];
@@ -37,19 +57,40 @@ export default function Home() {
     <>
       <TopBar />
       <div className="container">
+        {lost && (
+          <div className="callout err row mb" role="alert">
+            <span className="grow">
+              {fmtTime(lost.at)}에 데이터 파일이 깨진 것을 발견했습니다. PC가 갑자기 꺼지면 생길 수 있습니다.{" "}
+              {lost.backupAt ? <><b>{fmtTime(lost.backupAt)}에 떠 둔 사본</b>으로 되살렸으니, 그 뒤에 바꾼 내용이 빠졌는지 확인해 주세요.</> : "쓸 수 있는 사본이 없어 빈 목록으로 시작했습니다."}{" "}
+              깨진 파일은 데이터 폴더에 <code>{lost.kept}</code>로 보관했습니다.
+            </span>
+            <button className="btn sm" onClick={() => call("/api/recovery", undefined, "DELETE").then(() => setLost(null)).catch((e) => setErr((e as Error).message))}>확인했습니다</button>
+          </div>
+        )}
         <section className="panel mb" style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
           <div className="grow" style={{ minWidth: 280 }}>
             <h1>반복 작성과 반복 수행은 시스템에, 판정은 QA에게</h1>
             <p className="muted" style={{ margin: "8px 0 0" }}>
               기획서를 올리면 AI가 PM 문의표와 테스트 설계, 표준 TC를 만들고 품질 게이트로 검사합니다.
               워커가 브라우저로 TC를 실행하고, FAIL은 결함 리포트 초안이 됩니다. QA는 검토와 판정에 집중합니다.
+              쇼핑·금융·의료·교육·게임·공공 등 분야를 고르면 고위험 기준과 점검 항목이 그 분야에 맞게 바뀝니다.
             </p>
           </div>
           <div className="row">
-            <button className="btn primary" onClick={startSample} disabled={busy}>
-              {busy ? <span className="spin" /> : "▶"} 샘플 과제로 시연
-            </button>
-            <Link className="btn" href="/projects/new">+ 새 기획서 등록</Link>
+            <Link className="btn primary" href="/projects/new">+ 새 기획서 등록</Link>
+          </div>
+        </section>
+
+        <section className="mb">
+          <div className="row" style={{ marginBottom: 8 }}><h2>샘플로 바로 시연</h2><span className="muted small">API 키 없이 분석부터 결함까지. 데모 화면마다 결함이 2개씩 숨어 있습니다.</span></div>
+          <div className="samples">
+            {SAMPLES.map((s) => (
+              <button key={s.id} className="sample" onClick={() => startSample(s.id)} disabled={!!busy}>
+                <span className="row"><span className="ic">{s.icon}</span><span className="badge accent">{DOMAINS.find((d) => d.id === s.domain)?.label}</span>{busy === s.id && <span className="spin" />}</span>
+                <b>{s.name}</b>
+                <span className="small muted">{s.tagline}</span>
+              </button>
+            ))}
           </div>
         </section>
 
@@ -61,21 +102,37 @@ export default function Home() {
         </div>
 
         <div className="panel">
-          <div className="panel-head"><h2>과제 목록</h2></div>
-          {rows === null ? (
+          <div className="panel-head">
+            <h2>과제 목록</h2>
+            {(rows?.length ?? 0) > 5 && (<>
+              <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·단계로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+              <select aria-label="정렬" style={{ width: 150 }} value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="recent">최근 변경순</option>
+                <option value="name">이름순</option>
+                <option value="p0">미해결 P0 많은 순</option>
+                <option value="defects">결함 많은 순</option>
+              </select>
+            </>)}
+          </div>
+          {err ? (
+            <div className="callout err row"><span className="grow">과제 목록을 불러오지 못했습니다. 저장된 과제가 지워진 것은 아닙니다. ({err})</span><button className="btn sm" onClick={load}>다시 시도</button></div>
+          ) : rows === null ? (
             <div className="empty"><span className="spin" /></div>
           ) : rows.length === 0 ? (
-            <div className="empty">아직 과제가 없습니다. <b>샘플 과제로 시연</b>을 눌러 전체 흐름을 바로 볼 수 있어요.</div>
+            <div className="empty">아직 과제가 없습니다. 위의 <b>샘플</b>을 눌러 전체 흐름을 바로 볼 수 있어요.</div>
+          ) : !shown.length ? (
+            <div className="empty">&quot;{q}&quot;에 맞는 과제가 없습니다. <button className="btn sm" onClick={() => setQ("")}>검색 지우기</button></div>
           ) : (
             <div className="table-wrap">
               <table>
                 <thead>
-                  <tr><th>과제</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th></tr>
+                  <tr><th>과제</th><th>분야</th><th>진행 단계</th><th>엔진</th><th>미해결 P0</th><th>TC</th><th>활용률 / 수정률</th><th>결함</th><th>최근 변경</th></tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => (
+                  {shown.map((r) => (
                     <tr key={r.id} className="clickable" onClick={() => router.push(`/projects/${r.id}`)}>
-                      <td><b>{r.name}</b></td>
+                      <td><Link href={`/projects/${r.id}`} style={{ color: "inherit" }} onClick={(e) => e.stopPropagation()}><b>{r.name}</b></Link></td>
+                      <td className="small nowrap">{r.domain}</td>
                       <td><span className="badge accent">{STAGES[r.stage]}</span></td>
                       <td>{ENGINE[r.engine] ?? r.engine}</td>
                       <td>{r.openP0 ? <span className="badge P0">{r.openP0}</span> : "-"}</td>

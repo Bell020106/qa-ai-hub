@@ -1,9 +1,12 @@
+import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
-import { rulesAnalyze, rulesDesign, rulesTcs } from "./engine/rules";
-import { SAMPLE_ANALYSIS, SAMPLE_BUDGET, SAMPLE_MATRIX, SAMPLE_REQUIREMENTS, SAMPLE_SPEC, sampleTestCases } from "./samples";
+import { rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
+import { carryAnswers, carryTcs, stashTcs } from "./carry";
+import { findSample } from "./samples";
+import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
-import type { Defect, EngineKind, Project, RunResult, TestCase } from "./types";
+import type { Defect, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
 
 // ─────────────────────────────────────────────────────────────
 // 파이프라인 오케스트레이터
@@ -12,22 +15,52 @@ import type { Defect, EngineKind, Project, RunResult, TestCase } from "./types";
 
 export function pickEngine(spec: string): EngineKind {
   if (hasClaude()) return "claude";
-  return spec.trim() === SAMPLE_SPEC.trim() ? "demo" : "rules";
+  return findSample(spec) ? "demo" : "rules";
 }
 
-export const isSample = (p: Project) => p.spec.trim() === SAMPLE_SPEC.trim();
-const engineOf = (p: Project): EngineKind => (p.engine === "claude" && !hasClaude() ? (isSample(p) ? "demo" : "rules") : p.engine);
+// 저장된 값보다 지금 상태를 우선한다: 키가 없어졌거나 샘플이 아니면 규칙 엔진
+function engineOf(p: Project): EngineKind {
+  if (p.engine === "claude" && hasClaude()) return "claude";
+  if (p.engine === "rules") return "rules";
+  return findSample(p.spec) ? "demo" : "rules";
+}
 
 const snapshot = (t: TestCase) => JSON.stringify({ steps: t.steps, expected: t.expected, testData: t.testData, precondition: t.precondition, type: t.type });
+
+/** 문의마다 근거가 된 요구사항 문장을 적어 둔다 */
+function stampBasis(questions: Question[], spec: string) {
+  const texts = splitRequirements(spec);
+  for (const q of questions) q.basis ??= q.reqRef ? texts[Number(q.reqRef.replace(/\D/g, "")) - 1] ?? "" : "";
+}
+
+/** 기획서·정책을 고치고 다시 분석한다. 고치기 전 내용은 보관한다. */
+export async function reviseSpec(id: string, spec: string, policy: string) {
+  updateProject(id, (x) => {
+    if (!spec.trim()) throw new HttpError(400, "기획서 내용을 입력하세요.");
+    if (spec.trim() === x.spec.trim() && policy.trim() === x.policy.trim()) throw new HttpError(400, "바뀐 내용이 없습니다.");
+    closeRuns(x);
+    stampBasis(x.analysis?.questions ?? [], x.spec);
+    x.specHistory = [{ spec: x.spec, policy: x.policy, replacedAt: now() }, ...(x.specHistory ?? [])].slice(0, 10);
+    x.spec = spec.trim();
+    x.policy = policy.trim();
+  }, "기획서 수정");
+  return analyze(id);
+}
 
 export async function analyze(id: string) {
   const p = mustGet(id);
   const engine = engineOf(p);
-  const a = engine === "claude" ? await claudeAnalyze(p.spec, p.policy) : engine === "demo" ? structuredClone(SAMPLE_ANALYSIS) : rulesAnalyze(p.spec, p.policy);
+  const dom = resolveDomain(p);
+  const a = engine === "claude" ? await claudeAnalyze(p.spec, p.policy, dom) : engine === "demo" ? structuredClone(findSample(p.spec)!.analysis) : rulesAnalyze(p.spec, p.policy, dom);
   return updateProject(id, (x) => {
-    x.analysis = { ...a, createdAt: now() };
+    stampBasis(x.analysis?.questions ?? [], x.spec);
+    stampBasis(a.questions, x.spec);
+    const parkedAnswers = carryAnswers(x.analysis?.questions ?? [], a.questions, x.analysis?.parkedAnswers);
+    x.analysis = { ...a, parkedAnswers, createdAt: now() };
+    stashTcs(x);
     // 앞 단계가 바뀌면 뒤 단계 산출물은 무효
     x.design = undefined;
+    closeRuns(x);
     x.tcs = [];
     x.tcGate = undefined;
   }, `① 요구사항 분석 완료 — PM 문의 ${a.questions.length}건 (P0 ${a.questions.filter((q) => q.priority === "P0").length}건)`);
@@ -37,16 +70,20 @@ export async function design(id: string) {
   const p = mustGet(id);
   if (!p.analysis) throw new HttpError(400, "요구사항 분석을 먼저 실행하세요.");
   const engine = engineOf(p);
-  const answers = p.analysis.questions.filter((q) => q.answer).map((q) => `${q.id} ${q.question}\n→ ${q.answer}`).join("\n");
+  const answers = p.analysis.questions.filter((q) => q.answer && !answerGap(q.question, q.answer)).map((q) => `${q.id} ${q.question}\n→ ${q.answer}`).join("\n");
+  const dom = resolveDomain(p);
+  const sample = findSample(p.spec);
   const d =
     engine === "claude"
-      ? await claudeDesign(p.spec, p.policy, answers, p.platforms)
-      : engine === "demo"
-        ? { requirements: structuredClone(SAMPLE_REQUIREMENTS), matrix: structuredClone(SAMPLE_MATRIX), budget: structuredClone(SAMPLE_BUDGET) }
-        : rulesDesign(p.spec, p.platforms);
+      ? await claudeDesign(p.spec, p.policy, answers, p.platforms, dom)
+      : engine === "demo" && sample
+        ? structuredClone({ requirements: sample.requirements, matrix: sample.matrix, budget: sample.budget })
+        : rulesDesign(p.spec, p.platforms, dom, p.analysis.questions);
   const gate = checkDesign(d.requirements, d.matrix, d.budget);
   return updateProject(id, (x) => {
+    stashTcs(x);
     x.design = { ...d, gate, engine, createdAt: now() };
+    closeRuns(x);
     x.tcs = [];
     x.tcGate = undefined;
   }, `② 테스트 설계 완료 — REQ ${d.requirements.length}개, 계획 TC ${d.matrix.reduce((s, m) => s + m.planned, 0)}건, 게이트 ${gate.score}점`);
@@ -57,21 +94,30 @@ export async function generateTcs(id: string, force = false) {
   if (!p.design) throw new HttpError(400, "테스트 설계를 먼저 실행하세요.");
   if (!p.design.gate.passed && !force) throw new HttpError(409, `설계 게이트 ${p.design.gate.score}점 — 100점이어야 TC를 생성할 수 있습니다.`);
   const engine = engineOf(p);
-  // 정답 TC: 다른 과제에서 QA가 검수 완료한 TC를 참조 예시로 주입
-  const golden = listProjects().filter((x) => x.id !== id).flatMap((x) => x.tcs.filter((t) => t.status === "reviewed"));
+  // 정답 TC: 다른 과제에서 QA가 검수 완료한 TC를 참조 예시로 주입 (같은 분야 우선)
+  const sameDomain = (x: Project) => Number(!!p.domain && x.domain === p.domain && x.domainName === p.domainName);
+  const golden = listProjects().filter((x) => x.id !== id).sort((a, b) => sameDomain(b) - sameDomain(a)).flatMap((x) => x.tcs.filter((t) => t.status === "reviewed"));
   const tcs =
     engine === "claude"
-      ? await claudeTcs(p.spec, p.policy, p.design.requirements, p.design.matrix, golden, p.screenMap)
+      ? await claudeTcs(p.spec, p.policy, p.design.requirements, p.design.matrix, golden, p.screenMap, resolveDomain(p))
       : engine === "demo"
-        ? sampleTestCases()
-        : rulesTcs(p.design.requirements, p.design.matrix);
-  tcs.forEach((t) => (t.aiSnapshot = snapshot(t)));
-  const gate = checkTcs(tcs, p.design.requirements, p.design.matrix);
+        ? findSample(p.spec)!.testCases()
+        : rulesTcs(p.design.requirements, p.design.matrix, p.spec);
+  tcs.forEach((t) => Object.assign(t, { aiSnapshot: snapshot(t), aiNote: t.note }));
+  const reqs = p.design.requirements;
+  const matrix = p.design.matrix;
   const openP0 = p.analysis?.questions.filter((q) => q.priority === "P0" && q.status === "open").length ?? 0;
   return updateProject(id, (x) => {
-    x.tcs = tcs;
-    x.tcGate = gate;
-  }, `③ TC ${tcs.length}건 생성 — 게이트 ${gate.score}점${openP0 ? ` (미해결 P0 문의 ${openP0}건 경고)` : ""}`);
+    closeRuns(x);
+    stashTcs(x);
+    const done = x.carry && carryTcs(x.carry, tcs, reqs, tcEdited);
+    x.tcs = done?.tcs ?? tcs;
+    x.carrySummary = done?.summary;
+    x.carry = undefined;
+    if (done) moveDefects(x, done.moved);
+    x.tcVersion = (x.tcVersion ?? 0) + 1;
+    x.tcGate = checkTcs(x.tcs, reqs, matrix);
+  }, `③ TC ${tcs.length}건 생성${openP0 ? ` (미해결 P0 문의 ${openP0}건 경고)` : ""}`);
 }
 
 export function regate(p: Project) {
@@ -108,23 +154,78 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
   if (!tc) return null;
   const req = p.design?.requirements.find((x) => x.id === tc.reqId);
   const highRisk = tc.risk === "R1";
+  // 직접 실행한 결함은 QA가 적은 내용이 가장 좋은 제목이다
+  const seen = r.mode === "manual" ? r.message.split("\n")[0].trim().replace(/[.。]$/, "") : "";
   return {
     id: uid("DEF"),
     runId,
     tcId: tc.id,
     reqId: tc.reqId,
-    title: `[${tc.depth1}] ${tc.depth2} - ${tc.depth3}: 기대 결과와 다름`,
+    title: seen ? `[${tc.depth1}] ${tc.depth2}: ${seen.length > 60 ? `${seen.slice(0, 60)}…` : seen}` : `[${tc.depth1}] ${tc.depth2} - ${tc.depth3}: 기대 결과와 다름`,
     severity: highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
     priority: highRisk ? "High" : "Medium",
-    environment: `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / Chromium (Playwright)`,
+    environment: r.mode === "manual" ? `${tc.platform} / QA 수동 실행` : `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / ${p.runs.find((x) => x.id === runId)?.browser ?? "Chromium"} (Playwright)`,
     precondition: tc.precondition,
-    steps: [...tc.steps.split("\n").map((s) => s.replace(/^\d+\.\s*/, "")), `테스트 데이터: ${tc.testData}`],
-    expected: tc.expected + (req ? ` (근거: ${req.id} ${req.title})` : ""),
+    // 절차에 값이 이미 적혀 있으면 되풀이하지 않고, 없으면 따라 하기 쉽게 맨 앞에 둔다
+    steps: [...(!tc.testData || tc.steps.includes(tc.testData) ? [] : [`테스트 데이터를 준비한다: ${tc.testData}`]), ...tc.steps.split("\n").map((s) => s.replace(/^\d+\.\s*/, ""))],
+    expected: tc.expected + (req ? ` (근거: ${req.id} ${req.description.replace(/\.$/, "")})` : ""),
     actual: r.message,
     screenshot: r.screenshot,
     status: "draft",
+    tcVersion: p.tcVersion,
     createdAt: now(),
   };
+}
+
+/** TC가 바뀌기 전에 진행 중인 실행을 정리한다. 두면 같은 번호의 다른 TC에 결과가 기록된다. */
+function closeRuns(p: Project) {
+  if (p.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"))) throw new HttpError(409, "자동 실행이 진행 중입니다. 끝나기를 기다리거나 ④ 실행에서 중단한 뒤 다시 만들어 주세요.");
+  // 수동 실행은 기록한 결과까지만 살려 마무리하고, 기록이 없으면 지운다
+  p.runs = p.runs.filter((r) => r.status !== "running" || r.results.length);
+  for (const r of p.runs.filter((x) => x.status === "running")) {
+    r.status = "done";
+    r.finishedAt = now();
+    syncDefects(p, r);
+  }
+}
+
+/** TC를 다시 만들면 번호가 바뀐다. 이어받은 TC의 결함은 새 번호로 옮겨, 다시 실패해도 같은 결함으로 이어지게 한다. */
+function moveDefects(p: Project, moved: Record<string, string>) {
+  for (const d of p.defects) {
+    if (d.tcVersion !== p.tcVersion) continue;
+    const tc = p.tcs.find((t) => t.id === moved[d.tcId]);
+    if (!tc) {
+      if (d.status !== "dismissed" && d.status !== "resolved") d.outdated = true;
+      continue;
+    }
+    d.expected = d.expected.replace(`(근거: ${d.reqId} `, `(근거: ${tc.reqId} `);
+    Object.assign(d, { tcId: tc.id, reqId: tc.reqId, tcVersion: (p.tcVersion ?? 0) + 1 });
+  }
+}
+
+/** 실행 결과를 결함에 반영한다. 같은 TC의 열린 결함이 있으면 이어서 쓴다. */
+export function syncDefects(p: Project, run: Run) {
+  let added = 0;
+  for (const r of run.results) {
+    // 해결로 닫은 결함이 다시 실패하면 그 결함을 다시 연다
+    const open = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.status !== "dismissed");
+    if (r.status === "PASS" && open) open.passedRunId = run.id;
+    if (r.status !== "FAIL") continue;
+    if (open && open.runId === run.id) continue;
+    const d = draftDefect(p, run.id, r);
+    if (!d) continue;
+    if (open) {
+      open.seen = (open.seen ?? 1) + 1;
+      open.passedRunId = undefined;
+      if (open.status === "resolved") open.status = open.jiraKey ? "registered" : "draft";
+      // QA가 다듬은 제목·절차는 그대로 두고 증적만 최신으로
+      Object.assign(open, { runId: run.id, actual: d.actual, screenshot: d.screenshot ?? open.screenshot });
+    } else {
+      p.defects.unshift({ ...d, seen: 1 });
+      added++;
+    }
+  }
+  return added;
 }
 
 function mustGet(id: string) {

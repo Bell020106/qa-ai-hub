@@ -1,0 +1,69 @@
+import fs from "node:fs";
+import path from "node:path";
+import { SCREEN_DIR } from "./db";
+import { resolveDomain } from "./domains";
+import { tcMetrics } from "./pipeline";
+import { compareRuns } from "./runs";
+import type { Project, Run, RunResult } from "./types";
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** 스크린샷을 파일 안에 넣어, 허브가 없는 사람도 이 파일 하나로 볼 수 있게 한다 */
+function image(url?: string) {
+  const m = url?.match(/^\/api\/screens\/([\w-]+)\/([\w-]+\.png)$/);
+  if (!m) return "";
+  const file = path.join(SCREEN_DIR, m[1], m[2]);
+  return fs.existsSync(file) ? `<img alt="스크린샷" src="data:image/png;base64,${fs.readFileSync(file).toString("base64")}">` : "";
+}
+
+export function reportHtml(p: Project, run: Run) {
+  // QA가 다시 판정했으면 그 판정을 결과로 본다
+  const final = (r?: RunResult) => (!r ? undefined : r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
+  const count = (s: string) => run.results.filter((r) => final(r) === s).length;
+  const total = run.tcIds.length;
+  const m = tcMetrics(p);
+  const diff = compareRuns(run, p.runs);
+  const same = run.tcVersion === p.tcVersion;
+  const tcOf = (id: string) => (same ? p.tcs.find((t) => t.id === id) : undefined);
+  // 다시 실패한 결함은 최신 실행으로 옮겨 가므로, 이 실행에서 실패한 TC로도 찾는다
+  const failed = new Set(run.results.filter((r) => final(r) === "FAIL").map((r) => r.tcId));
+  const own = (tcId: string) => p.defects.filter((d) => d.tcId === tcId && d.tcVersion === run.tcVersion);
+  const LEVEL = ["Critical", "Major", "Minor", "Trivial"];
+  const defects = p.defects.filter((d) => d.status !== "dismissed" && (d.runId === run.id || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
+    // 화면과 글은 이 실행에서 본 것으로
+    .map((d) => { const r = d.runId === run.id ? undefined : run.results.find((x) => x.tcId === d.tcId); return r ? { ...d, actual: r.message, screenshot: r.screenshot } : d; })
+    .sort((a, b) => LEVEL.indexOf(a.severity) - LEVEL.indexOf(b.severity));
+  const waived = [...failed].filter((id) => own(id).length && own(id).every((d) => d.status === "dismissed"));
+  const toFix = failed.size - waived.length;
+  const active = same ? (p.design?.requirements ?? []).filter((r) => r.scope === "진행" || r.scope === "회귀") : [];
+  const statusOf = (reqId: string) => {
+    const s = run.results.filter((r) => tcOf(r.tcId)?.reqId === reqId).map(final);
+    const all = p.tcs.filter((t) => t.reqId === reqId && t.status !== "deleted").length;
+    const [key, label] = !s.length ? ["", "미실행"] : s.includes("FAIL") ? ["FAIL", "실패"] : s.includes("BLOCKED") ? ["BLOCKED", "확인 불가"] : s.length < all ? ["PART", "일부만 통과"] : ["PASS", "통과"];
+    return { key, label: s.length ? `${label} (${s.filter((x) => x === "PASS").length}/${all})` : label };
+  };
+  const openQ = p.analysis?.questions.filter((q) => q.status === "open" && q.priority === "P0") ?? [];
+  const NAME: Record<string, string> = { PASS: "통과", FAIL: "실패", BLOCKED: "확인 불가" };
+  const left = total - run.results.length;
+  const rest = [left && `실행하지 않은 TC ${left}건`, count("BLOCKED") && `확인하지 못한 TC ${count("BLOCKED")}건`].filter(Boolean).join("과 ");
+  const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
+  const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
+  const bar = (["PASS", "FAIL", "BLOCKED"] as const).map((s) => `<i class="${s}" style="width:${(count(s) / Math.max(1, total)) * 100}%"></i>`).join("");
+
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.name)} 테스트 결과</title><style>
+:root{--p:#138a4f;--f:#d0342c;--b:#b36b00}*{box-sizing:border-box}body{margin:0 auto;max-width:960px;padding:32px 20px 60px;font:15px/1.6 "Malgun Gothic",system-ui,sans-serif;color:#1d1d27}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:36px 0 10px}.m{color:#6b6b7b}.v{font-size:18px;font-weight:700;margin:18px 0 10px}.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eee}.bar .PASS{background:var(--p)}.bar .FAIL{background:var(--f)}.bar .BLOCKED{background:var(--b)}
+.n{display:flex;gap:28px;flex-wrap:wrap;margin-top:12px}.n b{font-size:22px;display:block}table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #e4e4ec}th{color:#6b6b7b}
+td:first-child,td.PASS,td.FAIL,td.BLOCKED,td.PART{white-space:nowrap}td.PART{color:var(--b)}td.PASS,b.PASS{color:var(--p);font-weight:700}td.FAIL,b.FAIL{color:var(--f);font-weight:700}td.BLOCKED,b.BLOCKED{color:var(--b);font-weight:700}article{border:1px solid #e4e4ec;border-radius:10px;padding:16px;margin-bottom:14px;break-inside:avoid}article h3{margin:0 0 6px;font-size:16px}img{max-width:100%;border:1px solid #e4e4ec;border-radius:8px;margin-top:10px}dt{font-weight:700;margin-top:8px}dd{margin:0;white-space:pre-line}.w{white-space:pre-line}ol{margin:0;padding-left:20px}
+</style></head><body>
+<h1>${esc(p.name)}</h1><div class="m">${esc(resolveDomain(p).label)} · ${run.kind === "manual" ? "수동 실행" : "자동 실행"} · ${esc(new Date(run.createdAt).toLocaleString("ko-KR"))}${platforms.length ? ` · ${esc(platforms.join(", "))}` : ""}${run.baseUrl ? ` · 대상 ${esc(run.baseUrl)}` : ""}</div>
+<div class="v">${verdict}</div>${waived.length ? `<p>실패 ${failed.size}건 가운데 ${waived.length}건은 QA가 결함이 아니라고 판단해 기각했습니다: ${esc(waived.join(", "))}</p>` : ""}<div class="bar">${bar}</div>
+<div class="n"><span><b class="PASS">${count("PASS")}</b>통과</span><span><b class="FAIL">${count("FAIL")}</b>실패</span><span><b class="BLOCKED">${count("BLOCKED")}</b>확인 불가</span>${left ? `<span><b>${left}</b>미실행</span>` : ""}<span><b>${total}</b>전체 TC</span>${m.aiTotal ? `<span><b>${m.utilization}%</b>AI TC 활용률</span>` : ""}</div>
+${diff.compared ? `<p>지난 결과와 비교: 새로 실패 ${esc(diff.broken.join(", ") || "없음")} · 고쳐짐 ${esc(diff.fixed.join(", ") || "없음")} · 계속 실패 ${esc(diff.still.join(", ") || "없음")}</p>` : ""}
+${platforms.length > 1 ? `<h2>플랫폼별 결과</h2><table><tr><th>플랫폼</th><th>통과</th><th>실패</th><th>확인 불가</th><th>미실행</th></tr>${platforms.map((f) => { const ids = run.tcIds.filter((id) => tcOf(id)?.platform === f); const n = (s?: string) => ids.filter((id) => final(run.results.find((r) => r.tcId === id)) === s).length; return `<tr><td>${esc(f)}</td><td>${n("PASS")}</td><td>${n("FAIL")}</td><td>${n("BLOCKED")}</td><td>${n(undefined)}</td></tr>`; }).join("")}</table>` : ""}
+${defects.length ? `<h2>결함</h2>${defects.map((d) => `<article><h3>${esc(d.title)}</h3><div class="m">${esc(d.severity)} · ${esc(d.reqId)} · ${esc(d.tcId)} · ${esc(d.environment)}${(d.seen ?? 1) > 1 ? ` · ${d.seen}회 재현` : ""}</div><dl><dt>재현 절차</dt><dd><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></dd><dt>기대 결과</dt><dd>${esc(d.expected)}</dd><dt>실제 결과</dt><dd>${esc(d.actual)}</dd></dl>${image(d.screenshot)}</article>`).join("")}` : ""}
+${openQ.length ? `<h2>답변을 기다리는 P0 문의</h2><ul>${openQ.map((q) => `<li>${esc(q.question)}${q.basis ? `<div class="m">${esc(q.basis)}</div>` : ""}</li>`).join("")}</ul>` : ""}
+${active.length ? `<h2>요구사항별 결과</h2><table><tr><th>REQ</th><th>요구사항</th><th>리스크</th><th>결과</th></tr>${active.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.description.replace(/\.$/, ""))}</td><td>${r.risk}</td><td class="${statusOf(r.id).key}">${statusOf(r.id).label}</td></tr>`).join("")}</table>` : ""}
+<h2>전체 TC</h2><table><tr><th>TC</th>${platforms.length > 1 ? "<th>플랫폼</th>" : ""}<th>내용</th><th>결과</th><th>메모</th></tr>${run.tcIds.map((id) => { const r = run.results.find((x) => x.tcId === id); const t = tcOf(id); return `<tr><td>${esc(id)}</td>${platforms.length > 1 ? `<td>${esc(t?.platform ?? "-")}</td>` : ""}<td>${t ? `${esc(t.depth2)} › ${esc(t.depth3)}` : "-"}</td><td class="${final(r) ?? ""}">${NAME[final(r) ?? ""] ?? "미실행"}${r && final(r) !== r.status ? " (QA 재판정)" : ""}</td><td class="w">${r && r.status !== "PASS" ? esc(r.message) : ""}</td></tr>`; }).join("")}</table>
+</body></html>`;
+}

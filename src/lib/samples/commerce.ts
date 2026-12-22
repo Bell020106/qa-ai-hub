@@ -1,4 +1,5 @@
-import type { Action, Analysis, Budget, MatrixRow, Requirement, TestCase } from "./types";
+import type { Action, Analysis, Budget, MatrixRow, Requirement } from "../types";
+import { buildTcs, type Sample, type TcSeed } from "./kit";
 
 // ─────────────────────────────────────────────────────────────
 // 샘플 과제: "장바구니 쿠폰 적용" (가상의 커머스 기능)
@@ -7,9 +8,9 @@ import type { Action, Analysis, Budget, MatrixRow, Requirement, TestCase } from 
 // 데모 쇼핑몰(/demo-shop)에는 의도적인 결함 2개가 심어져 있다.
 // ─────────────────────────────────────────────────────────────
 
-export const SAMPLE_NAME = "장바구니 쿠폰 적용 v1.2";
+const SAMPLE_NAME = "장바구니 쿠폰 적용 v1.2";
 
-export const SAMPLE_SPEC = `# 장바구니 쿠폰 적용 기획서 v1.2
+const SAMPLE_SPEC = `# 장바구니 쿠폰 적용 기획서 v1.2
 
 ## 배경
 신규 회원의 첫 구매 전환율을 높이기 위해 장바구니에서 바로 쿠폰 코드를 입력해 할인받을 수 있게 한다.
@@ -31,7 +32,7 @@ export const SAMPLE_SPEC = `# 장바구니 쿠폰 적용 기획서 v1.2
 - 장바구니 > 주문 금액 영역 > 쿠폰 입력 영역 (Figma: Cart / Coupon v3)
 `;
 
-export const SAMPLE_POLICY = `# 도메인 마스터 정책 — 쿠폰·결제
+const SAMPLE_POLICY = `# 도메인 마스터 정책 — 쿠폰·결제
 
 - [CPN-01] 할인 금액은 원 단위 미만을 절사(내림)한다.
 - [CPN-02] 쿠폰은 주문당 1장만 사용할 수 있으며 중복 적용은 불가하다.
@@ -42,7 +43,7 @@ export const SAMPLE_POLICY = `# 도메인 마스터 정책 — 쿠폰·결제
 - [ORD-01] 장바구니 금액이 바뀌어 쿠폰 최소 주문금액 미만이 되면 쿠폰을 자동 해제하고 안내한다.
 `;
 
-export const SAMPLE_SCREEN_MAP = `경로: /demo-shop?amount={상품금액}  (테스트 데이터 시드: 장바구니에 해당 금액 상품 1개)
+const SAMPLE_SCREEN_MAP = `경로: /demo-shop?amount={상품금액}  (테스트 데이터 시드: 장바구니에 해당 금액 상품 1개)
 coupon-input    쿠폰 코드 입력란
 coupon-apply    [적용] 버튼
 coupon-message  적용 결과/오류 문구
@@ -53,7 +54,7 @@ discount        쿠폰 할인 금액 (예: 2,500원)
 shipping        배송비 (예: 3,000원 / 0원)
 total           결제 예정 금액`;
 
-export const SAMPLE_ANALYSIS: Omit<Analysis, "createdAt"> = {
+const SAMPLE_ANALYSIS: Omit<Analysis, "createdAt"> = {
   engine: "demo",
   summary:
     "장바구니에서 쿠폰 코드(WELCOME10, 10% · 최대 5,000원 · 최소 20,000원)를 입력해 할인받는 기능. 결제 예정 금액과 무료배송(30,000원) 계산이 함께 바뀌므로 금액 계산·경계값 리스크가 가장 크다. 기획서 11번(앱 푸시 발송)은 본 과제 범위 밖이다.",
@@ -111,7 +112,7 @@ const R = (
   conditions: string[], expected: string, risk: Requirement["risk"],
 ): Requirement => ({ id, title, description, scope, conditions, expected, risk });
 
-export const SAMPLE_REQUIREMENTS: Requirement[] = [
+const SAMPLE_REQUIREMENTS: Requirement[] = [
   R("REQ-001", "쿠폰 입력 영역 노출", "장바구니 하단에 쿠폰 코드 입력란과 [적용] 버튼 제공", "진행", ["장바구니에 상품 1개 이상"], "입력란과 [적용] 버튼이 보인다", "R4"),
   R("REQ-002", "코드 대소문자 무시", "쿠폰 코드는 대소문자를 구분하지 않음", "진행", ["소문자/대소문자 혼합 입력"], "WELCOME10과 같은 할인이 적용된다", "R3"),
   R("REQ-003", "정률 할인과 최대 할인", "상품 금액의 10%, 최대 5,000원, 원 단위 미만 절사(CPN-01)", "진행", ["상품 금액 20,000원 이상"], "할인 금액 = min(내림(상품 금액×10%), 5,000)", "R1"),
@@ -129,7 +130,7 @@ export const SAMPLE_REQUIREMENTS: Requirement[] = [
 
 const M = (reqId: string, axis: MatrixRow["axis"], planned: number, note: string): MatrixRow => ({ reqId, axis, platform: "Web", planned, note });
 
-export const SAMPLE_MATRIX: MatrixRow[] = [
+const SAMPLE_MATRIX: MatrixRow[] = [
   M("REQ-001", "UI", 1, "입력란·버튼 노출"),
   M("REQ-002", "정상", 1, "소문자 입력"),
   M("REQ-003", "정상", 1, "일반 구간 10%"),
@@ -145,7 +146,7 @@ export const SAMPLE_MATRIX: MatrixRow[] = [
   M("REQ-013", "회귀", 1, "쿠폰 미적용 무료배송 경계"),
 ];
 
-export const SAMPLE_BUDGET: Budget[] = [
+const SAMPLE_BUDGET: Budget[] = [
   { platform: "Web", estimated: 18, cap: 24, rationale: "진행 REQ 10개 × 평균 1.6축. R1(금액 계산) 3개에 경계값 TC를 집중 배정하고, UI 상태 조합은 2건으로 제한." },
 ];
 
@@ -156,8 +157,6 @@ const apply = (code: string): Action[] => [
   { type: "click", target: "coupon-apply" },
 ];
 const see = (target: string, value: string): Action => ({ type: "expectText", target, value });
-
-type TcSeed = Pick<TestCase, "reqId" | "depth2" | "depth3" | "type" | "priority" | "risk" | "precondition" | "testData" | "steps" | "expected"> & { actions: Action[]; note?: string };
 
 const seeds: TcSeed[] = [
   {
@@ -290,15 +289,20 @@ const seeds: TcSeed[] = [
   },
 ];
 
-export function sampleTestCases(): TestCase[] {
-  return seeds.map((s, i) => ({
-    id: `TC-${String(i + 1).padStart(3, "0")}`,
-    platform: "Web",
-    depth1: "장바구니",
-    automatable: true,
-    status: "draft",
-    note: s.note ?? "",
-    origin: "ai",
-    ...s,
-  }));
-}
+export const commerceSample: Sample = {
+  id: "coupon",
+  domain: "commerce",
+  icon: "🛒",
+  name: SAMPLE_NAME,
+  tagline: "할인 계산, 최소 주문금액, 무료배송 기준",
+  demoPath: "/demo-shop?amount=25000",
+  demoLabel: "데모 쇼핑몰",
+  spec: SAMPLE_SPEC,
+  policy: SAMPLE_POLICY,
+  screenMap: SAMPLE_SCREEN_MAP,
+  analysis: SAMPLE_ANALYSIS,
+  requirements: SAMPLE_REQUIREMENTS,
+  matrix: SAMPLE_MATRIX,
+  budget: SAMPLE_BUDGET,
+  testCases: () => buildTcs("장바구니", seeds),
+};
