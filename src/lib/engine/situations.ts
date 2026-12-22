@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2809,6 +2809,20 @@ function everyScreen(text: string): Situations | undefined {
     { label: "끝까지 내림", value: "긴 화면을 끝까지 내림", applies: true, expected: "화면과 함께 밀려 사라지지 않는다" },
     { label: "좁은 창", value: "창을 가장 작게 줄임", applies: true, expected: "잘리거나 다른 것과 겹치지 않는다" },
     { label: "오류가 난 화면", value: "불러오기에 실패한 화면이나 불러오는 중인 화면", applies: true, expected: "그때도 보이고 눌린다" },
+  ] };
+}
+
+/** "시계를 차지 않은 동안에는 걸음 수를 세지 않는다" */
+function notWorn(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[을를]\s*(차|끼|착용하|쓰)지 않(?:은|는)\s*(?:동안|때|사이)(?:에는|에|은)?\s+([가-힣 ]{1,12}?)[을를은는]\s*(?:세|재|기록하|측정하)지 않는다/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, gear, wear, what] = m;
+  const on = { 차: "참", 끼: "낌", 착용하: "착용함", 쓰: "씀" }[wear];
+  return { axis: "경계값", note: `${gear} 벗은 동안`, ask: `${josa(gear, "을", "를")} 벗은 동안의 빈 시간은 어떻게 보여 주는지에 따라`, points: [
+    { label: "벗음", value: `${josa(gear, "을", "를")} 벗어 들고 흔듦`, applies: false, expected: `${josa(what, "이", "가")} 늘지 않는다` },
+    { label: "다시 씀", value: `${josa(gear, "을", "를")} 다시 ${on}`, applies: true, expected: "벗기 전의 값에 이어서 늘어난다" },
+    { label: "느슨함", value: `${josa(gear, "을", "를")} 느슨하게 ${on}`, applies: true, open: true, expected: "벗은 것으로 보는지 기록해 PM에게 확인한다" },
+    { label: "충전 중", value: `${josa(gear, "을", "를")} 충전기에 올려 둠`, applies: false, expected: `${josa(what, "이", "가")} 늘지 않는다` },
   ] };
 }
 
