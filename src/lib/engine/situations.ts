@@ -4162,7 +4162,7 @@ function agedWith(text: string): Situations | undefined {
   const m = text.match(/^(보호자|부모|어른|성인)[이가]? (?:함께|같이|동반) ?(?:오면|하면|있으면) (?:만 )?(\d+)세(?:부터|도|\s이상이면) (?:가능하다|할 수 있다|이용할 수 있다|예약할 수 있다)/);
   if (!m) return undefined;
   const [, who, n] = m;
-  return { axis: "경계값", note: `${josa(who, "과", "와")} 함께면 만 ${n}세부터`, ask: `${josa(who, "으로", "로")} 볼 수 있는 나이나 관계에 따라`, points: [
+  return { axis: "경계값", note: `${josa(who, "과", "와")} 함께면 만 ${n}세부터`, ask: `${josa(who, "으로", "로")} 보는 사람이 부모뿐인지, 다른 어른도 되는지에 따라`, points: [
     { label: "생일 당일", value: `오늘 만 ${n}세가 된 사람, ${josa(who, "과", "와")} 함께`, applies: true, expected: "가능하다" },
     { label: "하루 모자람", value: `내일 만 ${n}세가 되는 사람, ${josa(who, "과", "와")} 함께`, applies: false, expected: "가능하지 않다" },
     { label: "혼자 옴", value: `만 ${n}세, ${who} 없음`, applies: false, expected: "가능하지 않다" },

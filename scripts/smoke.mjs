@@ -1481,6 +1481,7 @@ async function escapeRoom() {
   check("[방탈출] 순위표를 성공하지 못한 때와 같은 기록으로 확인한다", want("순위표", "못하고 끝남").includes("올라가지 않는다") && want("순위표", "같음").includes("PM에게") && asked("순위표").includes("빼 달라고"), `${data("순위표")} | ${asked("순위표")}`);
   const rules = await read("이 페이지는 로그인한 사용자만 볼 수 있다.\n버전: 1.2 미만은 업데이트해야 한다.\n목표: 하루 10,000보를 채우면 배지를 준다.\n이 문서는 앱의 요구사항을 정의한다.\n버전: 1.0");
   check("[방탈출] '이 페이지는 로그인해야 볼 수 있다', '목표를 채우면 배지를 준다'는 요구사항으로 남긴다", rules.keyRequirements.length === 3 && !rules.keyRequirements.some((k) => k.includes("이 문서는")), rules.keyRequirements.join(" / "));
+  check("[방탈출] 보호자가 누구인지 묻는 문장이 자연스럽다", asked("보호자가") === "보호자로 보는 사람이 부모뿐인지, 다른 어른도 되는지 정해 주세요.", asked("보호자가"));
   // (방탈출 점검 끝)
 }
 
