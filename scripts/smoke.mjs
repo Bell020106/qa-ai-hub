@@ -1003,6 +1003,7 @@ async function blood() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[헌혈] 남자와 여자의 기준을 섞지 않는다", want(1, "여자 45kg").startsWith("허용된다") && want(1, "남자 45kg").includes("허용되지 않는다") && want(1, "남자 49kg").includes("허용되지 않고") && asked(1).includes("남자 49kg"), data(1));
+  check("[헌혈] 기다려야 하는 기간의 하루 전과 되는 날", want(2, "8주가 되기 하루 전").includes("막히고") && want(3, "꼭 4주가 된 때").startsWith("허용된다"), `${data(2)} | ${data(3)}`);
   // (헌혈 점검 끝)
 }
 

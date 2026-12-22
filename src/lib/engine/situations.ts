@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -351,6 +351,19 @@ function groupLimit(text: string): Situations | undefined {
       { label: `${at(who, v)} (경계)`, value: at(who, v), applies: true, expected: "허용된다" },
     ]),
     { label: `${loose} 기준을 ${strict}에게`, value: at(strict, easy), applies: false, expected: `${loose}에게는 되지만 ${strict}에게는 허용되지 않는다` },
+  ] };
+}
+
+/** "8주 뒤부터 다시 할 수 있다", "4주가 지나지 않으면 할 수 없다": 되기 하루 전과 되는 날 */
+function waitSpan(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(분|시간|일|주|개월|년)\s*(?:(?:뒤|후)부터\s[^.]*수 있|[이가]\s*(?:지나지|되지) ?않으면\s[^.]*(?:수 없|못))/);
+  if (!m || /"/.test(text)) return undefined;
+  const span = `${m[1]}${m[2]}`;
+  const step = /분|시간/.test(m[2]) ? "1분" : "하루";
+  return { axis: "경계값", note: `${span} 기다리기`, points: [
+    { label: `${span} ${step} 전`, value: `${josa(span, "이", "가")} 되기 ${step} 전`, applies: false, expected: "아직 막히고, 언제부터 되는지 알 수 있다" },
+    { label: `${span} 되는 때`, value: `꼭 ${josa(span, "이", "가")} 된 때`, applies: true, expected: "허용된다" },
+    { label: `${span} 지난 뒤`, value: `${josa(span, "이", "가")} 되고 ${step} 지난 때`, applies: true, expected: "허용된다" },
   ] };
 }
 
