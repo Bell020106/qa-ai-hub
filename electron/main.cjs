@@ -4,7 +4,7 @@
 // 자식 프로세스로 띄우고, 서버가 준비되면 창에 화면을 연다.
 // 데이터·AI 키(.env)는 사용자 데이터 폴더(%APPDATA%\QA AI Hub)에 둔다.
 // ─────────────────────────────────────────────────────────────
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, screen, shell, dialog } = require("electron");
 const { fork } = require("node:child_process");
 const fs = require("node:fs");
 const net = require("node:net");
@@ -38,9 +38,11 @@ async function start() {
   writeEnvTemplate();
   buildMenu();
 
+  const last = lastWindow();
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
+    ...last.bounds,
     minWidth: 480,
     minHeight: 480,
     title: "QA AI Hub",
@@ -48,7 +50,13 @@ async function start() {
     backgroundColor: "#f6f6fa",
     show: false,
   });
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+    if (last.maximized) mainWindow.maximize();
+  });
+  mainWindow.on("close", () => {
+    try { fs.writeFileSync(windowFile(), JSON.stringify({ bounds: mainWindow.getNormalBounds(), maximized: mainWindow.isMaximized() })); } catch {}
+  });
   mainWindow.loadURL(splash("허브 서버를 시작하는 중…"));
   wireWindow(mainWindow);
 
@@ -92,6 +100,21 @@ function spawn(name, script, opts) {
   });
   children.push(child);
   return child;
+}
+
+const windowFile = () => path.join(dataDir, "window.json");
+
+/** 지난번에 닫을 때의 창 크기와 위치. 그 자리에 모니터가 없으면 처음 크기로 연다 */
+function lastWindow() {
+  try {
+    const { bounds: b, maximized } = JSON.parse(fs.readFileSync(windowFile(), "utf8"));
+    if (![b.x, b.y, b.width, b.height].every(Number.isInteger)) return {};
+    // 창 위쪽(제목 표시줄)이 보여야 끌어 옮길 수 있다
+    const seen = screen.getAllDisplays().some(({ workArea: a }) => b.x + b.width > a.x + 100 && b.x < a.x + a.width - 100 && b.y >= a.y - 10 && b.y < a.y + a.height - 50);
+    return seen ? { bounds: { x: b.x, y: b.y, width: b.width, height: b.height }, maximized: maximized === true } : {};
+  } catch {
+    return {};
+  }
 }
 
 function wireWindow(win) {
