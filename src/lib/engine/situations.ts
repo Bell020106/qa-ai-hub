@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2707,6 +2707,21 @@ function offlineView(text: string): Situations | undefined {
     { label: "앱을 새로 켬", value: "비행기 모드에서 앱을 껐다 켬", applies: true, expected: "로그인 화면에서 막히지 않고 열린다" },
     { label: "오래된 것", value: `${how} 뒤 다른 기기에서 고친 ${josa(what, "을", "를")} 인터넷 없이 엶`, applies: true, expected: "언제 저장한 것인지 알 수 있다" },
     { label: "다시 이어짐", value: "인터넷이 다시 이어짐", applies: true, expected: "최신 내용으로 바뀐다" },
+  ] };
+}
+
+/** "항공편이 지연되면 뒤의 일정을 뒤로 미룬다" */
+function pushBack(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[이가]\s*(지연되|늦어지|밀리|길어지)면\s+(?:그\s*)?(?:뒤의?|다음|이후|나머지)\s+([가-힣]+)[을를도]\s*(?:모두\s*|자동으로\s*|함께\s*)*(?:뒤로\s*)?(?:미룬|미뤄|늦춘|옮긴|조정)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, first, how, next] = m;
+  const late = { 지연되: "지연됨", 늦어지: "늦어짐", 밀리: "밀림", 길어지: "길어짐" }[how];
+  return { axis: "경계값", note: `${next} 미루기`, ask: `예약해 둔 ${next}처럼 시간을 바꿀 수 없는 것은`, points: [
+    { label: "조금 늦음", value: `${josa(first, "이", "가")} 1시간 ${late}`, applies: true, expected: `뒤의 ${josa(next, "이", "가")} 모두 1시간씩 밀리고, 순서와 간격은 그대로다` },
+    { label: "앞의 것", value: `${josa(first, "이", "가")} ${late}. 그 앞의 ${next} 확인`, applies: false, expected: "시간이 바뀌지 않는다" },
+    { label: "하루를 넘김", value: `밀린 ${josa(next, "이", "가")} 자정을 넘김`, applies: true, expected: "다음 날로 넘어가고, 다음 날의 것과 겹치면 알 수 있다" },
+    { label: "다시 제시간", value: `${first} 시간이 원래대로 돌아옴`, applies: false, open: true, expected: "밀린 것도 돌아오는지 기록해 PM에게 확인한다" },
+    { label: "손으로 바꾼 것", value: `내가 시간을 고쳐 둔 ${next}`, applies: true, expected: "말없이 덮어쓰지 않는다" },
   ] };
 }
 

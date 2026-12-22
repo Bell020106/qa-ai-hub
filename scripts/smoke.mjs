@@ -1028,6 +1028,7 @@ async function trip() {
   check("[여행] 경비 나누기를 나누어떨어지지 않음, 빠진 사람, 나중에 바뀜으로 확인", want(2, "10,000원을 3명").includes("1원이") && want(2, "쓰지 않은").includes("PM에게") && want(2, "정산을 마친 뒤").includes("다시 계산"), data(2));
   check("[여행] 여러 통화를 섞임, 소수가 없는 돈, 환율이 바뀜으로 확인", want(3, "엔, 유로").includes("더한") && want(3, "10.55유로").includes("소수점") && want(3, "환율이 바뀜").includes("PM에게"), data(3));
   check("[여행] 인터넷 없이 보기를 저장하지 않은 것, 앱을 새로 켬, 다시 이어짐으로 확인", want(4, "저장하지 않은").includes("있어야") && want(4, "껐다 켬").includes("로그인") && want(4, "다시 이어짐").includes("최신"), data(4));
+  check("[여행] 뒤 일정 미루기를 앞의 것, 하루를 넘김, 다시 제시간으로 확인", want(5, "그 앞의").includes("바뀌지") && want(5, "자정").includes("다음 날로") && want(5, "원래대로").includes("PM에게"), data(5));
   // (여행 점검 끝)
 }
 
