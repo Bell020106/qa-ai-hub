@@ -1038,6 +1038,13 @@ async function locker() {
     await page.getByText("리포트에 싣는 말").waitFor();
     html = await report();
     check("[리포트] QA가 적은 말을 리포트 맨 위에 싣는다", html.includes('<p class="w">요금 &#60;계산&#62;을 고친 뒤 배포하세요.</p>') && (await page.getByText("요금 <계산>을").isVisible()));
+    const small = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    await small.setContent(html);
+    const over = await small.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const wide = await small.locator("table.t").last().locator("tr").nth(1).locator("td").nth(1).evaluate((e) => e.getBoundingClientRect().width);
+    await small.locator("details").first().evaluate((e) => { e.open = true; });
+    if (process.env.SHOT) await small.screenshot({ path: process.env.SHOT, fullPage: true });
+    check("[리포트] 휴대폰에서도 옆으로 넘치지 않고 내용이 한 줄을 다 쓴다", over <= 0 && wide > 300, `${over} / ${Math.round(wide)}`);
     // (사물함 화면 끝)
   } finally {
     await browser.close();
