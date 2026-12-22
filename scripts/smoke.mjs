@@ -1024,6 +1024,7 @@ async function trip() {
   const ended = await report();
   check("[리포트] 끝나지 않은 실행이면 어디까지 기록한 결과인지 알려 준다", html.includes("아직 진행 중인 실행입니다") && html.includes("가운데 3건까지") && !ended.includes("아직 진행 중"));
   check("[여행] 경고하는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", of(6).length === 3 && !project.analysis.questions.some((q) => q.reqRef === "REQ-006"), project.analysis.questions.map((q) => q.reqRef).join());
+  check("[여행] 일정 공유를 받지 않은 사람, 함께 고침, 그만 공유로 확인", want(1, "받지 않은 사람").includes("나오지 않는다") && want(1, "동시에").includes("사라지지") && want(1, "뺌").includes("더는"), data(1));
   // (여행 점검 끝)
 }
 

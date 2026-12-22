@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2651,6 +2651,20 @@ function allBut(text: string): Situations | undefined {
     { label: "안 되는 것", value: `${josa(free, "이", "가")} 아닌 ${rest}`, applies: true, expected: "막히고, 무엇이 안 되는지 알 수 있다" },
     { label: "함께", value: `${josa(free, "과", "와")} 다른 ${josa(rest, "을", "를")} 함께`, applies: true, expected: "안 되는 것이 섞여 있음을 알 수 있다" },
     { label: "헷갈리는 것", value: `${free}인지 아닌지 헷갈리는 것`, applies: true, open: true, expected: "어느 쪽으로 보는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "일정을 함께 여행하는 사람과 공유할 수 있다" */
+function shareWith(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[을를]\s*(?:함께 [가-힣]+(?:하는|한)\s*)?(?:다른\s*)?(사람|친구|가족|동료|팀원|일행)(?:들)?(?:과|와|에게)\s*(?:함께\s*)?공유할 수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `${what} 공유`, ask: `공유받은 사람이 ${josa(what, "을", "를")} 고칠 수 있는지에 따라`, points: [
+    { label: "받은 사람", value: `공유받은 사람이 ${josa(what, "을", "를")} 엶`, applies: true, expected: "내가 보는 것과 같은 내용이 나온다" },
+    { label: "받지 않은 사람", value: `공유받지 않은 사람이 ${what} 주소를 엶`, applies: false, expected: "내용이 나오지 않는다" },
+    { label: "고친 뒤", value: `공유한 뒤 내가 ${josa(what, "을", "를")} 고침`, applies: true, expected: "받은 사람에게도 고친 내용이 나온다" },
+    { label: "함께 고침", value: "두 사람이 같은 곳을 거의 동시에 고침", applies: true, expected: "한쪽이 쓴 것이 말없이 사라지지 않는다" },
+    { label: "그만 공유", value: "한 사람을 공유에서 뺌", applies: false, expected: "그 사람은 더는 볼 수 없고, 다른 사람은 그대로 볼 수 있다" },
   ] };
 }
 
