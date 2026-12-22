@@ -34,7 +34,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -265,6 +265,19 @@ function meter(text: string): Situations | undefined {
   const [base, n, unit, add] = [toNumber(m[1]), Number(m[2]), m[3], toNumber(m[4])];
   const won = (k: number) => `${(base + add * k).toLocaleString("ko-KR")}원`;
   return { axis: "경계값", note: `기본 ${m[1]}원에 ${n}${unit}마다 ${m[4]}원`, points: [1, 2, 10].map((k) => ({ label: `${n * k}${unit}`, value: `${n * k}${unit} 이용`, applies: true, expected: `${won(k)}이다(기본 ${m[1]}원 + ${m[4]}원 × ${k})` })) };
+}
+
+/** "최고 속도는 시속 25km이며, 어린이 보호구역에서는 시속 15km로 줄어든다" */
+function zoneSpeed(text: string): Situations | undefined {
+  const m = text.match(/속도[는은]\s*(?:최대\s*)?(?:시속\s*)?(\d+)\s*(km(?:\/h)?)[^.\d]*?[고며],?\s*([가-힣 ]{2,15}?)에서는?\s*(?:최대\s*)?(?:시속\s*)?(\d+)\s*km/);
+  if (!m) return undefined;
+  const [, fast, , zone, slow] = m;
+  return { axis: "경계값", note: `${zone} 안팎의 속도`, points: [
+    { label: `${zone} 밖`, value: `${zone} 밖에서 끝까지 가속`, applies: true, expected: `시속 ${fast}km를 넘지 않는다` },
+    { label: `${zone} 안`, value: `${zone} 안에서 끝까지 가속`, applies: true, expected: `시속 ${slow}km를 넘지 않는다` },
+    { label: "빠르게 들어감", value: `시속 ${fast}km로 ${zone}에 들어간 순간`, applies: true, expected: `갑자기 멈추지 않고 시속 ${slow}km까지 줄어든다. 줄어드는 데 걸린 시간과 거리를 기록한다` },
+    { label: "빠져나옴", value: `${zone}에서 나온 뒤 가속`, applies: true, expected: `다시 시속 ${fast}km까지 올라간다` },
+  ] };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */

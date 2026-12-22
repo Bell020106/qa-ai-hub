@@ -1004,6 +1004,7 @@ async function scooter() {
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[킥보드] 밤 요금 시간 밖은 이용 금지가 아니라 평소 요금", want(1, "21:59").includes("평소 요금") && want(1, "05:59").includes("1,500원") && !data(1).includes("허용되지") && asked(1).includes("도중에 22:00"), asked(1));
   check("[킥보드] 기본 요금에 1분마다 붙는 금액을 계산", want(2, "10분 이용").startsWith("2,500원") && want(2, "1분 이용").startsWith("1,150원"), data(2));
+  check("[킥보드] 구역 안팎과 드나들 때의 속도를 나눠 확인", want(3, "안에서 끝까지").includes("15km") && want(3, "밖에서 끝까지").includes("25km") && want(3, "들어간 순간").includes("갑자기 멈추지"), data(3));
   // (킥보드 점검 끝)
 }
 
