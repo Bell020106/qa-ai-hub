@@ -1014,6 +1014,10 @@ async function bus() {
     page.on("dialog", (d) => d.accept());
     const open = async (n) => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(n).click(); };
     const { project } = await pipeline(p);
+    await open(3);
+    await page.getByRole("button", { name: "기획서 탭에서 읽어 오기" }).click();
+    await page.getByRole("button", { name: "화면에서 읽어 오기" }).waitFor();
+    check("[문장 실행] 화면을 읽지 않았으면 어디에서 읽는지 알려 준다", true);
     // (버스 준비 끝)
     await p.act("scanScreen", { path: "/" });
     await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");

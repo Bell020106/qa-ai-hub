@@ -120,6 +120,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
         <RunBtn busy={busy} id="x" onClick={() => go(4)}>다음: ④ 실행 →</RunBtn>
       </div>
 
+      {!screens.length && p.targetUrl && p.tcs.some((t) => t.platform === "Web" && t.status !== "deleted" && !t.actions.length) && <div className="callout small row"><span className="grow">화면 요소를 읽어 오면 기획서 문장만으로 자동 실행할 수 있는 TC를 찾아 드립니다.</span><button className="btn sm" onClick={() => go(0)}>기획서 탭에서 읽어 오기</button></div>}
       {drafted.length > 0 && <details className="callout small">
         <summary className="row"><span className="grow">기획서 문장과 화면 요소만으로 자동 실행할 수 있는 TC가 {drafted.length}건 있습니다. 눌러서 무엇을 할지 확인하세요.</span><button className="btn sm primary" disabled={!!busy} onClick={(e) => { e.preventDefault(); if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 채울까요?")) return; act({ type: "fillActions", tcIds: drafted.map((d) => d.id) }, `TC ${drafted.length}건에 실행 액션을 채웠습니다`).then((ok) => { if (ok) { setDirty(false); setSel(null); } }); }}>실행 액션 채우기</button></summary>
         {drafted.map((d) => <div key={d.id} style={{ marginTop: 8 }}><b>{d.id}</b> {d.title}<div className="muted">{d.actions.map((a) => `${ACTION_LABEL[a.type]} ${a.target?.replace(/^(role=\w+:|\w+=)/, "") ?? ""}${a.value === undefined ? "" : ` “${a.value}”`}`).join(" → ")}</div></div>)}
