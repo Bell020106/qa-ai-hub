@@ -1010,6 +1010,7 @@ async function meeting() {
   check("[회의] 꺼진 마이크로 말할 때를 기침, 주변 소리, 켠 상태, 1분 동안으로 확인", want(2, "3초 동안").includes("꺼진 것을") && want(2, "기침").includes("알리지") && want(2, "1분 동안").includes("쌓이지"), data(2));
   check("[회의] 한 사람만 되는 것을 동시에 누름, 하던 사람이 끊김으로 확인", want(3, "1초 안에").includes("한 사람만") && want(3, "끊김").includes("다른 사람이 시작할") && asks.some((x) => x.includes("막는지 이어받는지 정해 주세요")), data(3));
   check("[회의] 주최자가 나갈 때를 혼자, 돌아옴, 잠깐 끊김, 새 권한으로 확인", want(4, "세 사람이 남음").includes("한 사람만") && want(4, "10초 끊겼다").includes("바로 넘기지") && want(4, "1분 뒤 돌아옴").includes("둘이 되지"), data(4));
+  check("[회의] 녹화 알림을 나중에 들어온 사람, 계속 보임, 멈춤으로 확인", want(5, "도중에 들어온").includes("들어오자마자") && want(5, "10분 뒤").includes("남아 있다") && want(5, "멈춤").includes("사라지고"), data(5));
   // (회의 점검 끝)
 }
 
