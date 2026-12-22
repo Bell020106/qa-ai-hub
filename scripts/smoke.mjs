@@ -1311,6 +1311,7 @@ async function kidsCafe() {
   check("[키즈] '12개월 미만 무료'를 생일 하루 전과 당일, 예약한 뒤 자란 때로 확인한다", want("12개월 미만", "내일 12개월").startsWith("무료") && want("12개월 미만", "오늘 12개월").startsWith("요금") && !asked("12개월 미만").includes("벗어나면") && asked("12개월 미만").includes("무엇으로"), `${data("12개월 미만")} | ${asked("12개월 미만")}`);
   check("[키즈] '양말이 없으면 사야 한다'를 가져온 사람과 한 명만 없는 때로 확인한다", want("양말", "가져온").includes("않아도 된다") && want("양말", "한 명만").includes("1개 값만") && asked("양말").includes("다 떨어지면"), `${data("양말")} | ${asked("양말")}`);
   check("[키즈] '동의서는 1년에 한 번'을 1년이 되기 하루 전과 지난 다음 날로 확인한다", want("동의서", "하루 전").includes("않아도 된다") && want("동의서", "지난 다음 날").includes("다시 쓴다") && want("동의서", "내용이 바뀜").includes("PM에게"), `${data("동의서")} | ${asked("동의서")}`);
+  check("[키즈] '30분 안에 돌아오면'을 1초 차이와 표를 넘겨준 사람으로 확인한다", want("나갔다가", "1초 전에").includes("입장할 수 있다") && want("나갔다가", "1초가 지나").includes("할 수 없다") && want("나갔다가", "다른 사람").includes("할 수 없다") && asked("나갔다가").includes("이용 시간이 흐르는지"), `${data("나갔다가")} | ${asked("나갔다가")}`);
   // (키즈 점검 끝)
   const browser = await chromium.launch();
   try {
