@@ -1007,6 +1007,25 @@ async function blood() {
   check("[헌혈] 15분 늦으면을 14분과 15분으로", want(4, "14분 늦은").includes("아직") && want(4, "15분 늦은").includes("취소된다"), data(4));
   check("[헌혈] 당일에만 되는 것은 전날과 다음 날에 막힌다", want(5, "전날 23:59").includes("막히고") && want(5, "당일 23:59").startsWith("허용된다") && want(5, "다음 날").startsWith("막힌다"), data(5));
   check("[헌혈] 보낼 시각이 지난 뒤에 잡은 예약을 묻는다", asked(6).includes("오후 6시가 지난 뒤에 잡은 예약은") && want(6, "취소한 사람").includes("받지 않는다"), asked(6));
+  // 과제가 많을 때 찾아서 열고 돌아오기
+  const extra = [];
+  for (let i = 0; i < 6; i++) extra.push(await create({ name: `찾기 시험 ${i}`, spec: "# 가\n1. 이름은 10자까지 쓴다." }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(HUB, { waitUntil: "networkidle" });
+    await page.getByLabel("과제 검색").fill("찾기 시험 3");
+    await page.getByLabel("정렬").selectOption("name");
+    await page.getByRole("link", { name: "찾기 시험 3" }).click();
+    await page.waitForURL(/projects/);
+    await page.goBack();
+    const box = page.getByLabel("과제 검색");
+    await box.waitFor();
+    await page.getByRole("link", { name: "찾기 시험 3" }).waitFor();
+    check("[첫 화면] 과제를 열었다가 돌아와도 검색과 정렬이 그대로", (await box.inputValue()) === "찾기 시험 3" && (await page.getByLabel("정렬").inputValue()) === "name" && (await page.locator("tr.clickable").count()) === 1, await box.inputValue());
+  } finally {
+    await browser.close();
+  }
   // (헌혈 점검 끝)
 }
 

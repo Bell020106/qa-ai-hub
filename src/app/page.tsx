@@ -14,6 +14,7 @@ type Row = {
   metrics: { aiTotal: number; utilization: number; editRate: number };
 };
 
+const FILTER = "qa-hub:home";
 const STAGES = ["기획서 등록", "① 분석", "② 설계", "③ TC", "④ 실행", "⑤ 결함"];
 const ENGINE: Record<string, string> = { claude: "Claude", demo: "데모 엔진", rules: "규칙 엔진" };
 
@@ -26,6 +27,20 @@ export default function Home() {
   const [lost, setLost] = useState<Recovery | null>(null);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("recent");
+
+  // 과제를 열었다가 돌아와도 찾던 목록 그대로이게 한다
+  useEffect(() => {
+    try {
+      const f = JSON.parse(sessionStorage.getItem(FILTER) ?? "null");
+      if (f) { setQ(String(f.q ?? "")); setSort(String(f.sort ?? "recent")); }
+    } catch {}
+  }, []);
+  const find = (next: { q?: string; sort?: string }) => {
+    const f = { q, sort, ...next };
+    setQ(f.q);
+    setSort(f.sort);
+    try { sessionStorage.setItem(FILTER, JSON.stringify(f)); } catch {}
+  };
 
   const load = useCallback(() => {
     setErr("");
@@ -44,7 +59,8 @@ export default function Home() {
     }
   }
 
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  // 과제를 지워 검색 칸이 사라졌으면 남은 검색어로 목록을 거르지 않는다
+  const words = ((rows?.length ?? 0) > 5 ? q : "").toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (rows ?? [])
     .filter((r) => words.every((w) => `${r.name} ${r.domain} ${STAGES[r.stage]}`.toLowerCase().includes(w)))
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name, "ko", { numeric: true }) : sort === "p0" ? b.openP0 - a.openP0 : sort === "defects" ? b.defects - a.defects : 0);
@@ -105,8 +121,8 @@ export default function Home() {
           <div className="panel-head">
             <h2>과제 목록</h2>
             {(rows?.length ?? 0) > 5 && (<>
-              <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·단계로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
-              <select aria-label="정렬" style={{ width: 150 }} value={sort} onChange={(e) => setSort(e.target.value)}>
+              <input aria-label="과제 검색" style={{ maxWidth: 240 }} placeholder="이름·분야·단계로 찾기" value={q} onChange={(e) => find({ q: e.target.value })} />
+              <select aria-label="정렬" style={{ width: 150 }} value={sort} onChange={(e) => find({ sort: e.target.value })}>
                 <option value="recent">최근 변경순</option>
                 <option value="name">이름순</option>
                 <option value="p0">미해결 P0 많은 순</option>
@@ -121,7 +137,7 @@ export default function Home() {
           ) : rows.length === 0 ? (
             <div className="empty">아직 과제가 없습니다. 위의 <b>샘플</b>을 눌러 전체 흐름을 바로 볼 수 있어요.</div>
           ) : !shown.length ? (
-            <div className="empty">&quot;{q}&quot;에 맞는 과제가 없습니다. <button className="btn sm" onClick={() => setQ("")}>검색 지우기</button></div>
+            <div className="empty">&quot;{q}&quot;에 맞는 과제가 없습니다. <button className="btn sm" onClick={() => find({ q: "" })}>검색 지우기</button></div>
           ) : (
             <div className="table-wrap">
               <table>
