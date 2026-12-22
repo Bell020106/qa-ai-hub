@@ -1007,6 +1007,22 @@ async function apartment() {
   check("[아파트] 늦게 내면 막지 않고 연체료를 날짜만큼 더한다", want(3, "25일 23:59").includes("붙지 않는다") && want(3, "26일").includes("50원") && want(3, "27일").includes("100원") && asked(3).includes("공휴일"), `${data(3)} | ${asked(3)}`);
   check("[아파트] 무료 시간을 넘기면 막힌다고 단정하지 않고 묻는다", want(4, "61시간").includes("무료가 아니다") && want(4, "다음 달").includes("다시 60시간") && asked(4).includes("요금을 받는지"), `${data(4)} | ${asked(4)}`);
   check("[아파트] 세대당 한 표를 다른 가족과 동시 시도로 확인", want(5, "같은 세대의 다른 사람").includes("한 표만 남는다") && want(5, "동시에").includes("하나만"), data(5));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/new`, { waitUntil: "networkidle" });
+    const stopped = await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(["# 끌기\n1. 이름은 10자까지 쓴다."], "끌어온 기획.txt"));
+      const box = document.querySelector("textarea");
+      return ["dragover", "drop"].every((type) => !box.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true })));
+    });
+    await page.waitForFunction(() => document.querySelector("textarea").value, null, { timeout: 5000 }).catch(() => {});
+    const got = await page.locator("textarea").first().inputValue();
+    check("[파일] 끌어다 놓은 기획서를 읽고 화면을 떠나지 않는다", stopped && got.startsWith("# 끌기") && (await page.getByPlaceholder("예: 회원가입").inputValue()) === "끌어온 기획", got.slice(0, 40));
+  } finally {
+    await browser.close();
+  }
   // (아파트 점검 끝)
 }
 
