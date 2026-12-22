@@ -344,7 +344,7 @@ export function extractBounds(text: string): Bound[] {
       // "3번 실패하면 직원을 부른다", "30분 전부터는 받지 않는다": 벗어난 값에서는 평소대로이므로 문구를 물을 것이 없다
       const fires = (/^(번|회)$/.test(unit) && /^[^.,]*?(실패|틀리|틀렸|오류)[가-힣]*면(?=\s|$)/.test(whole.slice(whole.indexOf(unit) + unit.length) + after)) || (/전부터$/.test(whole.trim()) && /^는?\s[^.]*(받지|않는다|못한다|수 없|마감|중단)/.test(after));
       // "20명을 넘으면 대기 시간을 보여 준다": 넘지 않으면 보여 주지 않으면 그만이다
-      const shows = conditional && /^\s*[은는]?\s*무료(?:로|이다|입니다|다)/.test(after) || conditional && /^[^."]*(?:보여 ?준다|보여줍니다|표시한다|알린다|안내한다|연결한다|넘긴다|보낸다|띄운다|옮긴다)\.?$/.test(after) && !/(않으면|못하면|없으면)/.test(after);
+      const shows = conditional && /^\s*[은는]?\s*무료(?:로|이다|입니다|다)/.test(after) || conditional && /^[^."]*(?:보여 ?준다|보여줍니다|표시한다|알린다|안내한다|연결한다|넘긴다|보낸다|띄운다|옮긴다|끝낸다|종료한다|다시 찾는다|켠다|끈다)\.?$/.test(after) && !/(않으면|못하면|없으면)/.test(after);
       // "30초 이상 들어야 재생 횟수로 집계된다": 모자라면 막히는 것이 아니라 세지 않을 뿐이다
       const counted = after.match(/^\s*[가-힣]{1,4}야\s([^."]*?)(집계|인정|반영)(?:된다|한다|됩니다|합니다)/);
       const uncounted = counted ? `오류 없이 ${counted[1]}${counted[2]}되지 않는다` : undefined;
