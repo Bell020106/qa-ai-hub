@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return retries(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return retries(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -199,6 +199,21 @@ function retries(text: string): Situations | undefined {
     { label: `${n - 1}${unit} 실패한 뒤 성공`, value: `${n - 1}${unit} 실패하고 ${n}${unit}째에 성공하는 상태`, applies: false, expected: `성공한 순간 멈추고 한 번만 처리된다. 다음은 일어나지 않는다: ${act}` },
     { label: `${n}${unit} 모두 실패`, value: `${n}${unit} 모두 실패하는 상태`, applies: true, expected: `더 시도하지 않고 다음이 한 번 일어난다: ${act}. 첫 시도도 ${n}${unit}에 들어가는지 기록한다` },
     { label: "기다리는 사이 직접 해결", value: "한 번 실패한 뒤 다음 시도 전에 사용자가 직접 처리한 상태", applies: false, expected: "남은 시도가 취소되어 두 번 처리되지 않는다" },
+  ] };
+}
+
+/** "첫 구독은 30% 할인하고, 두 번째 배송부터는 10% 할인한다" */
+function firstThen(text: string): Situations | undefined {
+  const m = text.match(/첫 ?(?:번째 )?([가-힣]{2,4}?)(?:은|는|에는|에)?\s[^.]*?(\d+(?:\.\d+)?)\s*%[^.]*?두 번째 ?(?:[가-힣]{2,4})?부터는?\s[^.]*?(\d+(?:\.\d+)?)\s*%/);
+  if (!m) return undefined;
+  const [, what, a, b] = m;
+  const price = (rate: string) => `${a}%와 ${b}% 가운데 ${rate}%만 적용된다. 10,000원이면 ${Math.round(10000 * (1 - Number(rate) / 100)).toLocaleString("ko-KR")}원`;
+  if (!/할인/.test(text)) return undefined;
+  return { axis: "경계값", note: "순서마다 다른 비율", points: [
+    { label: "첫 번째", value: `첫 ${what}`, applies: true, expected: price(a) },
+    { label: "두 번째", value: "두 번째", applies: true, expected: price(b) },
+    { label: "세 번째", value: "세 번째", applies: true, expected: price(b) },
+    { label: "그만뒀다가 다시 시작", value: `해지하거나 취소한 뒤 다시 시작한 첫 ${what}`, applies: true, expected: `첫 ${what} 할인을 되풀이해 받을 수 있는지 기록해 PM에게 확인한다` },
   ] };
 }
 

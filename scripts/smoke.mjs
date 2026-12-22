@@ -1024,6 +1024,7 @@ async function subscription() {
     await browser.close();
   }
   check("[정기배송] 3회 모두 실패와 마지막 성공을 나눠 확인", want(2, "2회 실패하고 3회째에 성공").includes("일어나지 않는다") && want(2, "3회 모두 실패").includes("일시정지"), data(2));
+  check("[정기배송] 첫 번째와 두 번째부터의 할인을 나눠 확인", want(3, "첫 구독").includes("7,000원") && want(3, "세 번째").includes("9,000원"), data(3));
   // (정기배송 점검 끝)
 }
 
