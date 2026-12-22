@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function meal() {
+  // ── 학교 급식과 과제 관리 ──
+  const p = await create({ name: "급식 시험", domain: "custom", domainName: "급식", platforms: ["Android"], targetUrl: "", spec: "# 급식\n1. 결석하면 이틀 전까지 알려야 급식비를 돌려받는다.\n2. 한 끼는 4,500원이고 셋째 자녀부터는 무료다.\n3. 식단은 영양사만 고칠 수 있다.\n4. 식단표는 매주 금요일 오후 5시에 다음 주 것이 올라온다.\n5. 남은 음식 양은 g 단위로 소수점 첫째 자리까지 적는다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[급식] 말로 적은 '이틀 전까지'도 경계로 확인", want(1, "이틀 전 23:59").includes("돌려받는다") && want(1, "하루 전 00:00").includes("되지 않고") && asked(1).includes("하루 전이 되어"), `${data(1)} | ${asked(1)}`);
+  // (급식 점검 끝)
+}
+
 async function salon() {
   // ── 미용실 예약과 TC 검수 ──
   const p = await create({ domain: "booking", platforms: ["Android"], targetUrl: "", spec: "# 미용실\n1. 예약 시간 3시간 전까지 취소하면 예약금을 전액 돌려주고, 그 뒤에는 돌려주지 않는다.\n2. 마지막 예약은 문 닫기 1시간 전까지 받는다.\n3. 같은 디자이너의 같은 시간에는 한 명만 예약할 수 있다.\n4. 첫 방문 고객은 20% 할인받는다." });
@@ -1834,7 +1846,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
