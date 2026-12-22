@@ -218,7 +218,7 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
     precondition: tc.precondition,
     // 절차에 값이 이미 적혀 있으면 되풀이하지 않고, 없으면 따라 하기 쉽게 맨 앞에 둔다
     steps: [...(!tc.testData || tc.steps.includes(tc.testData) ? [] : [`테스트 데이터를 준비한다: ${tc.testData}`]), ...tc.steps.split("\n").map((s) => s.replace(/^\d+\.\s*/, "")).filter((s) => !/^결과를 기대 결과와 비교한다\.?$/.test(s))],
-    expected: tc.expected + (req ? ` (근거: ${req.id} ${req.description.replace(/\.$/, "")})` : ""),
+    expected: tc.expected + (req ? ` (근거: ${req.id}${tc.expected.includes(req.description.replace(/\.$/, "")) ? "" : ` ${req.description.replace(/\.$/, "")}`})` : ""),
     actual: r.message,
     screenshot: r.screenshot,
     status: "draft",
@@ -248,7 +248,7 @@ function moveDefects(p: Project, moved: Record<string, string>) {
       if (d.status !== "dismissed" && d.status !== "resolved") d.outdated = true;
       continue;
     }
-    d.expected = d.expected.replace(`(근거: ${d.reqId} `, `(근거: ${tc.reqId} `);
+    d.expected = d.expected.replace(`(근거: ${d.reqId}`, `(근거: ${tc.reqId}`);
     Object.assign(d, { tcId: tc.id, reqId: tc.reqId, tcVersion: (p.tcVersion ?? 0) + 1 });
   }
 }

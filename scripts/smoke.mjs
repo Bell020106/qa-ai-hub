@@ -1172,6 +1172,7 @@ async function golf() {
   const draft = (m) => drafts.find((d) => d.actual === m);
   check("[골프] 앱이 꺼지거나 자료가 사라진 결함은 Critical로 적는다", draft(SEEN[0]).severity === "Critical" && draft(SEEN[0]).priority === "Highest" && draft(SEEN[2]).severity === "Critical" && draft(SEEN[1]).severity === "Major" && draft(SEEN[3]).severity === "Major", drafts.map((d) => `${d.actual}: ${d.severity}`).join(" / "));
   check("[골프] 재현 절차에 '기대 결과와 비교한다'를 넣지 않는다", drafts.every((d) => d.steps.length > 0 && !d.steps.some((s) => s.includes("기대 결과와 비교"))), drafts[0].steps.join(" / "));
+  check("[골프] 결함의 기대 결과에 같은 문장을 두 번 적지 않는다", drafts.every((d) => { const rule = project.design.requirements.find((r) => r.id === d.reqId).description.replace(/\.$/, ""); return d.expected.split(rule).length === 2 && d.expected.includes(d.reqId); }), drafts[0].expected);
   // (골프 점검 끝)
 }
 
