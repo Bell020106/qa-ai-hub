@@ -262,7 +262,7 @@ export async function POST(req: Request, { params }: Ctx) {
           p.design.gate = checkDesign(p.design.requirements, p.design.matrix, p.design.budget);
           if (p.tcs.length) p.design.tcsBehind = true;
           regate(p);
-        }, `② ${b.reqId} ${[b.patch?.scope && `범위를 ${b.patch.scope}(으)로`, b.patch?.risk && `리스크를 ${b.patch.risk}(으)로`].filter(Boolean).join(", ")} 바꿈`));
+        }, `② ${b.reqId} ${[b.patch?.scope && `범위를 ${b.patch.scope}${b.patch.scope === "진행" ? "으로" : "로"}`, b.patch?.risk && `리스크를 ${b.patch.risk}${b.patch.risk === "R3" ? "으로" : "로"}`].filter(Boolean).join(", ")} 바꿈`));
       case "updateTc":
         return view(updateProject(id, (p) => {
           const t = p.tcs.find((x) => x.id === b.tcId);

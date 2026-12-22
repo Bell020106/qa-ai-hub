@@ -1122,6 +1122,7 @@ async function museum() {
     await page.getByLabel("REQ-003 범위").selectOption("제외");
     await wait(p, (x) => x.design.requirements[2].scope === "제외");
     check("[박물관] 요구사항을 제외하면 예산 설명의 개수도 줄어든다", (await now()).design.budget[0].rationale.startsWith("진행 REQ 8개"), (await now()).design.budget[0].rationale);
+    check("[박물관] 활동 기록에 '(으)로'를 남기지 않는다", (await page.locator("body").innerText()).includes("REQ-003 범위를 제외로 바꿈"), (await page.locator("body").innerText()).slice(-200));
     // (박물관 화면 끝)
   } finally {
     await browser.close();
