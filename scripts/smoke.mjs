@@ -1901,6 +1901,10 @@ async function careHome() {
     const still = (await find.inputValue()) === "면회" && (await tab.locator("tbody tr").count()) === few;
     await find.fill("");
     check("[요양원] 다른 단계에 다녀와도 TC 검색 조건이 남는다", still && few < project.tcs.length, `면회 ${few}건`);
+    await tab.goto(`${HUB}/projects/PRJ-none`);
+    await tab.getByRole("button", { name: "과제 목록으로" }).click();
+    const home = await tab.getByText("+ 새 기획서 등록").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check("[요양원] 지운 과제의 주소로 들어오면 목록으로 갈 수 있다", home && new URL(tab.url()).pathname === "/", tab.url());
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }

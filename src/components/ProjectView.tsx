@@ -145,7 +145,7 @@ export default function ProjectView({ id }: { id: string }) {
     return () => { document.title = "QA AI Hub"; };
   }, [heading]);
 
-  if (err) return (<><TopBar /><div className="container"><div className="callout err">{err}</div></div></>);
+  if (err) return (<><TopBar /><div className="container"><div className="callout err row"><span className="grow">{err}</span><button className="btn sm" onClick={() => { setErr(""); load(); }}>다시 시도</button><button className="btn sm primary" onClick={() => router.push("/")}>과제 목록으로</button></div></div></>);
   if (!view) return (<><TopBar /><div className="container empty"><span className="spin" /></div></>);
 
   const p = view.project;
