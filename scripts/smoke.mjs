@@ -1467,6 +1467,9 @@ async function escapeRoom() {
   const read = async (text) => (await (await create({ name: "방탈출 읽기", domain: "custom", domainName: "방탈출 카페", platforms: ["Android"], targetUrl: "", spec: text })).act("analyze")).project.analysis;
   check("[방탈출] '본 문서는 …', '목표: 비중을 줄인다'를 요구사항으로 만들지 않는다", !reqOf("본 문서는") && !reqOf("비중을") && !!reqOf("힌트는"), reqs.length);
   check("[방탈출] '문서 상태: 검토 중'을 PM에게 묻지 않는다", !project.analysis.questions.some((q) => q.question.includes("문서 상태")), project.analysis.questions.filter((q) => !q.reqRef).map((q) => q.question.slice(0, 30)).join(" / "));
+  check("[방탈출] '2. 예약', '3. 요금'처럼 번호만 붙인 제목을 TC 대분류로 쓴다", by("예약금은 한 팀")[0]?.depth1 === "예약" && by("2명: 평일")[0]?.depth1 === "요금" && by("힌트는")[0]?.depth1 === "이용", [...new Set(project.tcs.map((x) => x.depth1))].join(" / "));
+  const steps = await read("앱 기획서\n\n가입 순서\n1. 휴대폰 인증\n2. 약관 동의\n3. 비밀번호 입력\n\n비밀번호는 8자 이상이어야 한다.");
+  check("[방탈출] 번호를 매긴 순서 목록은 제목으로 보지 않는다", steps.keyRequirements.some((k) => k.includes("8자 이상")) && !steps.keyRequirements.some((k) => k === "비밀번호 입력"), steps.keyRequirements.join(" / "));
   // (방탈출 점검 끝)
 }
 

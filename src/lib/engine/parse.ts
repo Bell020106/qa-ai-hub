@@ -147,6 +147,18 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
       bare = false;
       return;
     }
+    // "2. 예약", "2.1 인원"처럼 번호를 붙인 제목. 이어지는 줄이 같은 번호 목록이거나 들여쓴 항목이면 제목이 아니라 목록이다
+    const no = raw.search(/\S/) === 0 ? l.match(/^(\d{1,2}(?:\.\d{1,2}){0,2})[.)]?\s+(.{1,20})$/) : null;
+    const after = no && lines.slice(i + 1).find((x) => x.trim());
+    const deep = (s = "") => s.match(/^\d{1,2}((?:\.\d{1,2}){0,2})[.)]?\s/)?.[1].split(".").length;
+    if (no && after && !/^\s/.test(after) && isLabel(plain(no[2])) && !/[|:：]/.test(no[2]) && (deep(after) ?? 9) > no[1].split(".").length) {
+      const title = plain(no[2]);
+      section = PROSE.test(title) ? "prose" : EXCLUDED.test(title) ? "excluded" : OPEN.test(title) && !/자주/.test(title) ? "open" : "rule";
+      enter(6 + no[1].split(".").length, title);
+      parents = [put({ text: title, indent: -1, kind: "heading" })];
+      bare = false;
+      return;
+    }
     // 기호 없는 짧은 줄 바로 아래에 목록이 오면 제목으로 본다
     if (l.length <= 14 && isLabel(l) && !BULLET.test(l) && !/[|:：]/.test(l) && BULLET.test(lines.slice(i + 1).find((x) => x.trim())?.trim() ?? "")) {
       const kind = PROSE.test(l) ? "prose" : EXCLUDED.test(l) ? "excluded" : OPEN.test(l) ? "open" : "rule";
