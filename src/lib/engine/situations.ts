@@ -5607,8 +5607,8 @@ function payAgainLater(text: string): Situations | undefined {
   const [, span] = m;
   return { axis: "경계값", note: `결제가 안 되면 ${span} 뒤 다시`, ask: `그사이 주문을 어떻게 보여 주고, 사는 사람에게 알리는지에 따라`, points: [
     { label: "다시 해서 됨", value: `처음에 잔액이 모자랐다가 ${span} 안에 채움`, applies: true, expected: `${span} 뒤 한 번만 결제된다` },
-    { label: "그사이 직접 결제", value: `${span}이 되기 전에 사는 사람이 직접 결제`, applies: true, expected: "또 결제되지 않는다" },
-    { label: "그사이 취소", value: `${span}이 되기 전에 주문을 취소`, applies: true, expected: "다시 결제하지 않는다" },
+    { label: "그사이 직접 결제", value: `${josa(span, "이", "가")} 되기 전에 사는 사람이 직접 결제`, applies: true, expected: "또 결제되지 않는다" },
+    { label: "그사이 취소", value: `${josa(span, "이", "가")} 되기 전에 주문을 취소`, applies: true, expected: "다시 결제하지 않는다" },
     { label: "처음부터 됨", value: "처음에 결제됨", applies: false, expected: "다시 결제하지 않는다" },
   ] };
 }
