@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1560,6 +1560,21 @@ function turnsFree(text: string): Situations | undefined {
     { label: "당일 시작", value: `${day} 00:00`, applies: true, expected: "돈을 내지 않아도 된다" },
     { label: "이미 산 사람", value: `${day} 하루 전에 산 ${what}`, applies: true, expected: `${josa(day, "이", "가")} 지나도 산 기록이 남고 그대로 볼 수 있다` },
     { label: "결제 도중에 바뀜", value: `전날 23:59에 결제 화면을 열고 ${day} 00:01에 결제`, applies: false, expected: "돈이 빠지지 않고, 무료로 바뀌었다는 것을 알 수 있다" },
+  ] };
+}
+
+/** "종료 버튼은 2초 동안 길게 눌러야 한다": 2초는 끝나는 때가 아니라 채워야 하는 때다 */
+function longPress(text: string): Situations | undefined {
+  const m = text.match(/(\d+(?:\.\d+)?)\s*초\s*(?:동안|간|이상)?\s*(?:길게\s*|꾹\s*|계속\s*)?(?:눌러야|누르고 있어야|누르면|누르고 있으면)/);
+  if (!m || /"/.test(text) || !/(동안|간|이상|길게|꾹|있)/.test(m[0])) return undefined;
+  const n = Number(m[1]);
+  const t = (x: number) => `${Math.round(x * 10) / 10}초`;
+  return { axis: "경계값", note: `${t(n)} 누름`, points: [
+    { label: "짧게 누름", value: `${t(n - 0.5)} 누르고 뗌`, applies: false, expected: "일어나지 않고, 더 길게 눌러야 한다는 것을 알 수 있다" },
+    { label: "꼭 채움", value: `${t(n)} 누름`, applies: true, expected: "일어난다" },
+    { label: "더 오래 누름", value: `${t(n + 3)} 누름`, applies: true, expected: "한 번만 일어난다" },
+    { label: "나눠 누름", value: `${t(n / 2)}씩 두 번 누름`, applies: false, expected: "일어나지 않는다. 누른 시간을 더하지 않는다" },
+    { label: "누르다가 벗어남", value: "누른 채 손가락을 버튼 밖으로 옮김", applies: false, expected: "일어나지 않는다" },
   ] };
 }
 
