@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -712,6 +712,20 @@ function onlyLetters(text: string): Situations | undefined {
   return { axis: "경계값", note: `${name.trim()}에 쓸 수 있는 글자`, ask: `${name.trim()}에 쓸 수 없는 글자를 넣으면(예: ${kinds.find((k) => !k[2])?.[0]})`, points: [
     { label: "허용된 글자를 모두 섞음", value: mix, applies: true, expected: "저장된다" },
     ...kinds.filter((k) => !k[2]).map(([kind, sample]) => ({ label: `${kind} 섞음`, value: `${ok[0]?.[1] ?? ""}${sample}`, applies: false, expected: `저장되지 않고, ${josa(kind, "은", "는")} 쓸 수 없다는 것을 알 수 있다` })),
+  ] };
+}
+
+/** "한 시간에 6곡까지 건너뛸 수 있다": 다 쓴 뒤 언제 다시 되는지가 빠지기 쉽다 */
+function perHour(text: string): Situations | undefined {
+  const m = text.match(/(?:한|1) ?(시간|분)에\s+(?:최대 )?(\d+)\s*(곡|번|회|건|개|명)까지(?:만)?\s+([^."]+?) 수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, span, num, unit, act] = m;
+  const n = Number(num);
+  return { axis: "경계값", note: `한 ${span}에 ${n}${unit}`, ask: `${n}${josa(unit, "을", "를")} 다 쓰고 한 ${span}이 지나기 전에 시계가 다음 ${span === "시간" ? "정각" : "분"}이 되면`, points: [
+    { label: `${n}${unit}째`, value: `한 ${span} 안에 ${n}${unit}째`, applies: true, expected: "된다" },
+    { label: `${n + 1}${unit}째`, value: `한 ${span} 안에 ${n + 1}${unit}째`, applies: false, expected: "막히고, 언제 다시 되는지 알 수 있다" },
+    { label: `한 ${span} 뒤`, value: `${n}${josa(unit, "을", "를")} 다 쓰고 처음 쓴 때부터 한 ${span}이 지남`, applies: true, expected: "다시 된다" },
+    { label: "앱을 껐다 켬", value: `${n}${josa(unit, "을", "를")} 다 쓰고 앱을 껐다 켬`, applies: false, expected: "센 수가 처음으로 돌아가지 않고 그대로 막힌다" },
   ] };
 }
 
