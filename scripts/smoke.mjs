@@ -994,6 +994,27 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function kiosk() {
+  // ── 매장 키오스크 ──
+  const lines = ["한 번에 최대 20개까지 주문할 수 있다.", "카드 결제에 3번 실패하면 직원 호출 화면을 띄운다.", "주류를 담으면 성인 인증을 해야 결제할 수 있다.", "60초 동안 화면을 만지지 않으면 처음 화면으로 돌아간다.", "영업 종료 30분 전부터는 주문을 받지 않는다."];
+  const spec = (list) => "# 키오스크\n" + list.map((x, i) => `${i + 1}. ${x}`).join("\n");
+  const p = await create({ domain: "commerce", platforms: ["Web"], targetUrl: "", spec: spec(lines) });
+  const { project } = await pipeline(p);
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  // 마침표와 띄어쓰기만 다듬은 요구사항은 답변과 검수가 풀리지 않아야 한다
+  await p.act("answerQuestion", { qid: project.analysis.questions.find((q) => q.reqRef === "REQ-001").id, answer: "담기 버튼이 비활성화됩니다" });
+  await p.act("design");
+  let v = (await p.act("generateTcs", { force: true })).project;
+  await p.act("setTcStatus", { tcId: "*", tcIds: v.tcs.filter((t) => ["REQ-001", "REQ-002"].includes(t.reqId)).map((t) => t.id), patch: { status: "reviewed" } });
+  await p.act("reviseSpec", { spec: spec(["한 번에 최대 20개까지  주문할 수 있다", lines[1].replace("3번", "5번"), ...lines.slice(2)]), policy: v.policy });
+  await p.act("design");
+  v = (await p.act("generateTcs", { force: true })).project;
+  const kept = v.tcs.filter((t) => t.reqId === "REQ-001");
+  check("[키오스크] 마침표·띄어쓰기만 바뀌면 답변과 검수를 이어받는다", v.analysis.questions.some((q) => q.reqRef === "REQ-001" && q.answer === "담기 버튼이 비활성화됩니다") && kept.length > 0 && kept.every((t) => t.status === "reviewed") && v.tcs.filter((t) => t.reqId === "REQ-002").every((t) => t.status !== "reviewed"), kept.map((t) => t.status).join(", "));
+  // (키오스크 점검 끝)
+}
+
 async function budget() {
   // ── 가계부 ──
   const p = await create({ domain: "finance", platforms: ["Android"], targetUrl: "", spec: "# 가계부\n1. 한 달 예산의 80%를 쓰면 경고 알림을, 100%를 넘으면 초과 알림을 보낸다.\n2. 매달 말일에 고정 지출이 자동으로 등록된다.\n3. 이번 달 지출은 지난달 같은 날짜까지의 지출과 비교해 보여 준다.\n4. 외화 지출은 원화로 바꾸고 소수점은 반올림한다." });
@@ -1565,7 +1586,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

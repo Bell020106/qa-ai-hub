@@ -6,9 +6,12 @@ import type { Project, Question, Requirement, TestCase } from "./types";
 // 바뀌지 않은 요구사항의 답변·검수·수정·실행 액션은 그대로 두고, 바뀐 것만 새 초안으로 만든다.
 // ─────────────────────────────────────────────────────────────
 
+/** 띄어쓰기와 문장 끝 마침표만 다른 글은 같은 글로 본다 */
+const plain = (s: string) => s.replace(/\s+/g, "").replace(/[.。]+$/, "");
+
 /** 이전 문의에 달린 답변을 새 문의로 옮긴다. 근거 요구사항까지 같을 때만 옮기고, 나머지는 다시 확인할 답변으로 남긴다. */
 export function carryAnswers(prev: Question[], next: Question[], parked: Question[] = []) {
-  const key = (q: Question) => `${q.question}\n${q.basis ?? ""}`;
+  const key = (q: Question) => `${plain(q.question)}\n${plain(q.basis ?? "")}`;
   const answered = [...prev, ...parked].filter((q) => q.answer);
   const used = new Set<Question>();
   for (const q of next) {
@@ -36,7 +39,7 @@ export function stashTcs(p: Project) {
 
 export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requirement[], isEdited: (t: TestCase) => boolean) {
   const textOf = (list: CarrySource["reqs"], id: string) => list.find((r) => r.id === id)?.description ?? "";
-  const key = (t: TestCase, list: CarrySource["reqs"]) => [textOf(list, t.reqId), t.platform, t.depth3, t.aiSnapshot].join("\n");
+  const key = (t: TestCase, list: CarrySource["reqs"]) => [textOf(list, t.reqId), t.platform, t.depth3, t.aiSnapshot ?? ""].map(plain).join("\n");
   const rest = [...source.tcs];
   /** 이전 TC 번호 → 새 번호. 결함이 같은 TC를 계속 가리키게 한다 */
   const moved: Record<string, string> = {};
@@ -65,7 +68,7 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
   };
   for (const o of rest) {
     const old = source.reqs.find((r) => r.id === o.reqId);
-    const same = old && reqs.find((r) => r.description === old.description);
+    const same = old && reqs.find((r) => plain(r.description) === plain(old.description));
     if (o.origin === "manual" && same) add({ ...o, reqId: same.id });
     else if (o.origin === "manual" || (o.status !== "deleted" && (isEdited(o) || o.actions.length || (o.aiNote !== undefined && o.note !== o.aiNote)))) {
       if (o.status !== "deleted") parked++;
