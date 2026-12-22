@@ -250,6 +250,9 @@ const bannedState = (text: string) => {
   // "판매자는 자신의 상품에 입찰할 수 없다"
   const own = text.match(/^([가-힣]{2,8})[은는]\s+(?:자신|본인|자기)(?:의|이 [가-힣]+)\s+([가-힣 ]{1,12}?)(?:에게?|을|를|은|는)\s/);
   if (own) return `${own[1]} 계정과 그 사람의 ${own[2]}`;
+  // "본인이 올린 문서는 본인이 승인할 수 없다"
+  const mine = text.match(/^(?:본인|자신|자기)[이가] ([가-힣]+) ([가-힣]+)[은는을를] (?:본인|자신|스스로)/);
+  if (mine) return `${mine[2]} 하나와, 그 ${mine[2]}${(mine[2].charCodeAt(mine[2].length - 1) - 0xac00) % 28 ? "을" : "를"} ${mine[1]} 계정`;
   const when = text.match(/^([^.,"]{3,30}?(?:면|때는?|후에는|뒤에는))\s/)?.[1];
   return when ? `"${when}"에 해당하는 상태` : text.match(/^([가-힣 ]{1,15}[된한인] [가-힣]{1,8})[은는]\s/)?.[1];
 };
