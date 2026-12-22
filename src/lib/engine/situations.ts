@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1079,6 +1079,21 @@ function repeatKinds(text: string): Situations | undefined {
     매년: ["2월 29일에 매년 반복 시작", "윤년이 아닌 해에 언제 나오는지(2월 28일, 3월 1일, 나오지 않음) 기록해 PM에게 확인한다"],
   };
   return { axis: "경계값", note: kinds.join("/"), ask: "반복이 끝나는 날을 정하지 않으면 언제까지 만들어지고,", points: kinds.map((k) => ({ label: k, value: DATES[k][0], applies: true, expected: DATES[k][1], ...(k === "매년" && { open: true }) })) };
+}
+
+/** "31일이 없는 달에는 마지막 날에 표시한다" */
+function noSuchDay(text: string): Situations | undefined {
+  const m = text.match(/(29|30|31)일이 없는 달(?:에는?|은|이면)\s+([^."]+)/);
+  if (!m) return undefined;
+  const act = m[2].trim();
+  const day = Number(m[1]);
+  return { axis: "경계값", note: `${day}일이 없는 달`, points: [
+    { label: "있는 달", value: `${day === 31 ? "3월 31일" : `3월 ${day}일`}`, applies: false, expected: `${day}일 그대로 한 번만 나온다` },
+    ...(day === 31 ? [{ label: "30일까지인 달", value: "4월", applies: true, expected: `4월 30일을 기준으로: ${act}` }] : []),
+    { label: "2월", value: "2월(윤년이 아닌 해)", applies: true, expected: `2월 28일을 기준으로: ${act}` },
+    ...(day > 29 ? [{ label: "윤년 2월", value: "2월(윤년)", applies: true, expected: `2월 29일을 기준으로: ${act}` }] : []),
+    { label: "그다음 달", value: "2월을 지난 3월", applies: false, expected: `다시 ${day}일로 돌아온다. 28일로 굳어지지 않는다` },
+  ] };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */
