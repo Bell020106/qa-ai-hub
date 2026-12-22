@@ -56,6 +56,8 @@ export function readReply(text: string, questions: { id: string; question: strin
     // 카카오톡에서 복사하면 "[이름] [오후 3:21] 1번 …", 대화를 내보내면 "2026. 12. 23. 오후 3:21, 이름 : 1번 …"이 된다
     if (/^-{5,}.*-{5,}$/.test(raw.trim())) continue;
     let line = raw.trim().replace(/^\[[^\]]{1,30}\]\s*\[(?:오전|오후)?\s*\d{1,2}:\d{2}(?::\d{2})?\]\s*/, "").replace(/^\d{4}(?:[.년/-]\s*)\d{1,2}(?:[.월/-]\s*)\d{1,2}[.일]?\s*(?:오전|오후)?\s*\d{1,2}:\d{2},\s*[^:]{1,30}?\s:\s/, "").replace(/^[>*•]\s*/, "");
+    // "① …", "(1) …"도 번호다
+    line = line.replace(/^[①-⑳]\s*/, (c) => `${c.charCodeAt(0) - 0x245f}. `).replace(/^\((\d{1,3})\)\s*/, "$1. ");
     const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번(?:\s*[.):\-–→]+|은|\s+(?!이상|이하|초과|미만|넘|틀|연속|까지|안에|만))|[.):](?!\d)))\s*/i);
     const several = severalOf(line);
     if (several) {
