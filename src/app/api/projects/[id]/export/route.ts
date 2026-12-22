@@ -5,7 +5,8 @@ import { byUrgency } from "@/lib/types";
 import { reportHtml } from "@/lib/report";
 import { traceOf, traceText } from "@/lib/trace";
 import { toFile } from "@/lib/transfer";
-import { TC_BATCH, TC_COLUMNS } from "@/lib/types";
+import { TC_BATCH, TC_COLUMNS, type Project } from "@/lib/types";
+import { writeXlsx, type Sheet } from "@/lib/xlsx";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,25 @@ const cell = (v: unknown) => {
 
 const STATUS: Record<string, string> = { draft: "초안", reviewed: "검수 완료", deleted: "삭제" };
 
+function tcRows(p: Project, ids?: string[]): unknown[][] {
+  const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));
+  // 지금 TC로 실행한 가장 최근 결과
+  const last = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id);
+  return [[...TC_COLUMNS.map(([, label]) => label), "최근 결과", "실행 메모", TC_BATCH], ...rows.map((t) => [...TC_COLUMNS.map(([k]) => (k === "status" ? STATUS[t.status] : k === "automatable" ? (t.automatable ? "Y" : "N") : t[k])), last(t.id)?.status ?? "미실행", last(t.id)?.message, p.tcVersion ?? 0])];
+}
+
+const tcSheet = (p: Project, ids?: string[]): Sheet => ({
+  name: "TC",
+  rows: tcRows(p, ids),
+  widths: { "TC-ID": 9, "REQ-ID": 10, 플랫폼: 10, 대분류: 14, 중분류: 24, 소분류: 18, "테스트 유형": 10, 우선순위: 10, 리스크: 8, "사전 조건": 26, "테스트 데이터": 26, "테스트 절차": 42, "기대 결과": 46, "자동 실행": 9, "검수 상태": 10, 비고: 24, "최근 결과": 11, "실행 메모": 28, [TC_BATCH]: 9 },
+  lists: { "REQ-ID": reqList(p), 플랫폼: p.platforms, "테스트 유형": ["기능", "UI", "예외", "경계값", "회귀"], 우선순위: ["High", "Medium", "Low"], 리스크: ["R1", "R2", "R3", "R4"] },
+});
+/** 고르는 칸의 목록은 255자까지만 담긴다 */
+const reqList = (p: Project) => { const ids = p.design?.requirements.map((r) => r.id) ?? []; return ids.join(",").length <= 255 ? ids : []; };
+
+const excel = (name: string, sheets: Sheet[]) =>
+  new Response(new Uint8Array(writeXlsx(sheets)), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename*=UTF-8''${name}.xlsx` } });
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const url = new URL(req.url);
@@ -28,12 +48,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   if (type === "project-json")
     return new Response(JSON.stringify(toFile(p), null, 1), { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}.qahub.json` } });
+  // 칸 너비와 고르는 칸까지 갖춘 엑셀 파일
+  if (type === "tc-xlsx") return excel(`${fname}_TC`, [tcSheet(p, url.searchParams.get("ids")?.split(","))]);
   if (type === "tc-csv") {
-    const ids = url.searchParams.get("ids")?.split(",");
-    const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));
-    // 지금 TC로 실행한 가장 최근 결과
-    const last = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id);
-    const csv = [[...TC_COLUMNS.map(([, label]) => label), "최근 결과", "실행 메모", TC_BATCH].join(","), ...rows.map((t) => [...TC_COLUMNS.map(([k]) => cell(k === "status" ? STATUS[t.status] : t[k])), cell(last(t.id)?.status ?? "미실행"), cell(last(t.id)?.message), cell(p.tcVersion ?? 0)].join(","))].join("\r\n");
+    const csv = tcRows(p, url.searchParams.get("ids")?.split(",")).map((r) => r.map(cell).join(",")).join("\r\n");
     // BOM: 엑셀에서 한글이 깨지지 않도록
     return new Response("﻿" + csv, {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename*=UTF-8''${fname}_TC.csv` },

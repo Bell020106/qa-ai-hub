@@ -1,6 +1,7 @@
 // 실행 중인 허브(서버 + 워커)를 API로 끝까지 돌려 보는 점검 스크립트
 //   npm run dev  →  다른 터미널에서  npm run smoke
 // 만든 과제는 끝나면 지운다.
+import { copyFileSync, readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
 import http from "node:http";
@@ -1012,6 +1013,23 @@ async function vacuum() {
   check("[청소기] 방마다 다른 값을 하나만 바꿈, 정하지 않음, 이름을 바꿈으로 확인", want(6, "하나의 흡입력만").includes("그대로다") && want(6, "정하지 않은 방").includes("PM에게") && want(6, "이름을 바꿈").includes("남아 있다"), data(6));
   check("[청소기] 가족 초대를 수락하기 전, 동시에 조작, 내보냄, 두 번 초대로 확인", want(7, "아직 답하지").includes("기다리는 중") && want(7, "1초 안에").includes("같아진다") && want(7, "가족을 내보냄").includes("더 조작할 수 없다"), data(7));
   check("[청소기] 필터를 갈 때를 하루 전, 간 뒤, 표시하지 않음, 미룸으로 확인", want(8, "하루 전").includes("알리지 않는다") && want(8, "했다고 표시함").includes("다시 센다") && want(8, "뒤 표시하지 않음").includes("PM에게"), data(8));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const said = [];
+    page.on("dialog", (d) => { said.push(d.message()); d.accept(); });
+    const open = async (n) => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(n).click(); };
+    const down = async (name) => { const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name }).click()]); return { name: d.suggestedFilename(), path: await d.path() }; };
+    await open(3);
+    const got = await down("엑셀 내보내기");
+    if (process.env.KEEP) copyFileSync(got.path, `${process.env.KEEP}/tc.xlsx`);
+    const put = async (label, buffer) => { const n = said.length; await page.getByLabel(label).setInputFiles({ name: "고친 파일.xlsx", mimeType: "", buffer }); for (let i = 0; i < 50 && said.length === n; i++) await page.waitForTimeout(100); return said.at(-1); };
+    const back = await put("엑셀에서 고친 파일", readFileSync(got.path));
+    check("[엑셀] 내보낸 엑셀을 그대로 가져오면 달라진 것이 없다", got.name.endsWith("_TC.xlsx") && back === "지금 TC와 달라진 내용이 없습니다.", back);
+    // (청소기 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (청소기 점검 끝)
 }
 

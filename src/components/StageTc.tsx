@@ -111,6 +111,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h2>테스트 케이스</h2>
         <RunBtn primary={false} busy={busy} id="generateTcs" onClick={() => confirm("TC를 다시 생성할까요? 초안이 바뀌지 않은 TC의 검수·수정 내용은 이어받습니다.") && act({ type: "generateTcs", force: true }, "TC를 다시 생성했습니다")}>다시 생성</RunBtn>
+        <a className="btn" title="칸 너비와 고르는 칸이 갖춰진 엑셀 파일. 고친 뒤 [고친 엑셀 가져오기]로 되돌릴 수 있습니다" href={`/api/projects/${p.id}/export?type=tc-xlsx${filtered ? `&ids=${shown.join(",")}` : ""}`}>{filtered ? `보이는 ${shown.length}건 엑셀` : "엑셀 내보내기"}</a>
         <a className="btn" href={`/api/projects/${p.id}/export?type=tc-csv${filtered ? `&ids=${shown.join(",")}` : ""}`}>{filtered ? `보이는 ${shown.length}건 CSV` : "CSV 내보내기"}</a>
         <RunBtn busy={busy} id="x" onClick={() => go(4)}>다음: ④ 실행 →</RunBtn>
       </div>
@@ -150,7 +151,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} /> 삭제된 TC 보기</label>
           <span className="muted small grow" role="status">{filtered && `${p.tcs.filter((t) => showDeleted || t.status !== "deleted").length}건 중 ${rows.length}건`}</span>
           <input ref={file} type="file" accept=".xlsx,.csv,.tsv,.txt" hidden aria-label="엑셀에서 고친 파일" onChange={(e) => { bring(e.target.files?.[0]); e.target.value = ""; }} />
-          <button className="btn sm" disabled={!!busy} title="[CSV 내보내기]로 받은 파일을 엑셀에서 고쳐 저장한 뒤 고르세요(.csv, .xlsx). TC-ID를 비운 줄은 새 TC로 추가합니다." onClick={() => file.current?.click()}>고친 엑셀 가져오기</button>
+          <button className="btn sm" disabled={!!busy} title="[엑셀 내보내기]나 [CSV 내보내기]로 받은 파일을 엑셀에서 고쳐 저장한 뒤 고르세요(.csv, .xlsx). TC-ID를 비운 줄은 새 TC로 추가합니다." onClick={() => file.current?.click()}>고친 엑셀 가져오기</button>
           <button className="btn sm" onClick={() => add()}>+ TC 추가</button>
           <button className="btn sm primary" disabled={!drafts.length} onClick={() => confirm(`${filtered ? "목록에 보이는 " : ""}초안 ${drafts.length}건을 검수 완료로 바꿀까요? 검수 완료한 TC는 다음 과제의 정답 예시로 쓰입니다.`) && act({ type: "setTcStatus", tcId: "*", tcIds: drafts, patch: { status: "reviewed" } }, "검수 완료로 바꿨습니다 (내용이 빈 TC는 제외)")}>{filtered ? "보이는 " : ""}초안 {drafts.length}건 일괄 검수 완료</button>
         </div>

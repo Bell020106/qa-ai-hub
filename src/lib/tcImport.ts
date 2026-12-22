@@ -16,7 +16,7 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
   const [head = [], ...body] = rows;
   const at = new Map(TC_COLUMNS.map(([k, label]) => [k as TcField, head.findIndex((h) => h.trim() === label)]));
   const plan: ImportPlan = { changes: [], adds: [], errors: [] };
-  if (at.get("id")! < 0) return { ...plan, errors: ["TC-ID 칸을 찾지 못했습니다. [CSV 내보내기]로 받은 파일의 첫 줄은 그대로 두고 고쳐 주세요."] };
+  if (at.get("id")! < 0) return { ...plan, errors: ["TC-ID 칸을 찾지 못했습니다. [엑셀 내보내기]로 받은 파일의 첫 줄은 그대로 두고 고쳐 주세요."] };
   const made = head.findIndex((h) => h.trim() === TC_BATCH);
   if (made >= 0 && body.some((r) => r[made]?.trim() && Number(r[made]) !== batch)) return { ...plan, errors: ["TC를 다시 만들기 전에 받은 파일입니다. 같은 번호가 다른 TC일 수 있어 가져오지 않습니다. 새로 내보낸 파일에 고친 내용을 옮겨 주세요."] };
   const choices = { ...CHOICES, reqId: reqIds, platform: platforms };
