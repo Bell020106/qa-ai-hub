@@ -1525,11 +1525,21 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-for (const r of await Promise.allSettled([medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name)).map(async (section) => {
+const sections = [medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+// 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
+const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
+const quick = sections.filter((f) => !SLOW.includes(f));
+const runSection = async (section) => {
   const start = Date.now();
   await section();
   took.push([section.name, Math.round((Date.now() - start) / 1000)]);
-}))) {
+};
+const lane = async () => {
+  const errors = [];
+  for (let next; (next = quick.shift()); ) await runSection(next).catch((e) => errors.push(`${next.name}: ${e.message ?? e}`));
+  if (errors.length) throw new Error(errors.join("\n"));
+};
+for (const r of await Promise.allSettled([...sections.filter((f) => SLOW.includes(f)).map(runSection), ...Array.from({ length: 6 }, lane)])) {
   if (r.status === "rejected") {
     failed++;
     console.error("❌ 중단:", r.reason?.message);
