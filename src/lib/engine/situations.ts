@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -821,6 +821,19 @@ function ownPassword(text: string): Situations | undefined {
     { label: "틀린 비밀번호", value: `틀린 비밀번호로 ${act}`, applies: false, expected: "되지 않고 비밀번호가 다르다는 것을 알 수 있다. 내용은 그대로 남는다" },
     { label: "다른 글의 비밀번호", value: `다른 ${what}에 정한 비밀번호로 ${act}`, applies: false, expected: "되지 않는다" },
     { label: "빈 값", value: `비밀번호를 비운 채 ${act}`, applies: false, expected: "되지 않는다" },
+  ] };
+}
+
+/** "예식일까지 남은 날을 D-day로 보여 준다" */
+function dDay(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]{1,6}(?:일|날))까지\s+(?:남은 (?:날|일수|기간)|며칠)/);
+  if (!m || /"/.test(text) || !/(보여|표시|나온|D-?day|디데이)/i.test(text)) return undefined;
+  const day = m[1];
+  return { axis: "경계값", note: `${day}까지 남은 날`, ask: `${josa(day, "이", "가")} 지난 뒤에는 남은 날 자리가`, points: [
+    { label: "전날", value: `${day} 하루 전`, applies: true, expected: "하루 남았다고 나온다(D-1)" },
+    { label: "당일", value: `${day} 당일`, applies: true, expected: "오늘이라고 나온다(D-DAY). 하루 남았거나 지났다고 나오지 않는다" },
+    { label: "지난 뒤", value: `${day} 다음 날`, applies: false, open: true, expected: "음수나 깨진 값이 나오지 않는다. 무엇이 나오는지 기록해 PM에게 확인한다" },
+    { label: "자정을 넘김", value: "화면을 켜 둔 채 밤 12시가 지남", applies: true, expected: "다시 들어오면 하루 줄어 있다" },
   ] };
 }
 
