@@ -4738,7 +4738,7 @@ function decimalStep(text: string): Situations | undefined {
 
 /** "죽은 식물은 추억함으로 옮기고 알림을 끈다" */
 function moveAndMute(text: string): Situations | undefined {
-  const m = text.match(/^([가-힣]+) ([가-힣]+)[은는] ([가-힣]+)(?:으로|로) 옮기고,? 알림을 끈다/);
+  const m = text.match(/^([가-힣]+) ([가-힣]+)[은는] ([가-힣]+?)(?:으로|로) 옮기고,? 알림을 끈다/);
   if (!m) return undefined;
   const [, state, what, box] = m;
   return { axis: "정상", note: `${state} ${what} ${box}`, ask: `${josa(box, "으로", "로")} 잘못 옮긴 ${josa(what, "을", "를")} 되돌릴 수 있는지에 따라`, points: [
