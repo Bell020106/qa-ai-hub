@@ -1454,6 +1454,21 @@ async function garage() {
   } finally { await browser.close(); }
 }
 
+async function escapeRoom() {
+  // ── 방탈출 카페: 머리말·번호 제목·들여쓴 목록·표가 섞인 기획서 ──
+  const p = await create({ name: "방탈출 시험", domain: "custom", domainName: "방탈출 카페", platforms: ["Android"], targetUrl: "", spec: "방탈출 카페 예약 앱 기획서 v0.9\n작성자: 기획팀 / 최종 수정일: 2026-12-20\n문서 상태: 검토 중\n\n목차\n1. 개요\n2. 예약\n3. 요금\n\n1. 개요\n본 문서는 방탈출 카페 예약 앱의 요구사항을 정의한다.\n목표: 전화 예약 비중을 50%에서 20%로 줄인다.\n\n2. 예약\n2.1 인원\n• 테마마다 정해진 인원만 예약할 수 있다.\n    ◦ 2명 이상 6명 이하\n    ◦ 7명 이상이면 \"두 팀으로 나눠 예약해 주세요\"를 보여 준다\n• 시작 10분 전까지 오지 않으면 자동으로 취소된다.\n2.2 예약금\n✅ 예약금은 한 팀에 2만원이다.\n☑ 예약 하루 전까지 취소하면 예약금을 모두 돌려준다.\n- [ ] 당일 취소는 예약금을 돌려주지 않는다.\n\n3. 요금\n| 인원 | 평일 | 주말 |\n|---|---|---|\n| 2명 | 44,000원 | 50,000원 |\n| 3명 | 60,000원 | 69,000원 |\n| 4명 이상 | 1인당 19,000원 | 1인당 22,000원 |\n\n4. 이용\n가) 힌트는 한 팀에 3번까지 쓸 수 있다.\n나) 공포 테마는 만 15세 이상만 예약할 수 있다.\n※ 보호자가 함께 오면 만 12세부터 가능하다.\n(참고) 테마 사진은 디자인팀에서 전달 예정\n다) 성공하면 기록이 순위표에 올라간다.\n\n변경 이력\nv0.8 2026-12-10 힌트 5번 → 3번으로 변경\nv0.9 2026-12-20 예약금 추가" });
+  const { project } = await pipeline(p);
+  const reqs = project.design.requirements;
+  const reqOf = (s) => reqs.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  const read = async (text) => (await (await create({ name: "방탈출 읽기", domain: "custom", domainName: "방탈출 카페", platforms: ["Android"], targetUrl: "", spec: text })).act("analyze")).project.analysis;
+  check("[방탈출] '본 문서는 …', '목표: 비중을 줄인다'를 요구사항으로 만들지 않는다", !reqOf("본 문서는") && !reqOf("비중을") && !!reqOf("힌트는"), reqs.length);
+  // (방탈출 점검 끝)
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3781,7 +3796,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
