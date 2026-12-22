@@ -997,6 +997,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function webtoon() {
+  // ── 웹툰과 첫 화면 ──
+  const p = await create({ name: "웹툰 시험 과제", domain: "custom", domainName: "웹툰", platforms: ["iOS"], targetUrl: "", spec: "# 웹툰\n1. 기다리면 무료 작품은 23시간마다 한 회차를 무료로 볼 수 있다.\n2. 대여한 회차는 3일 동안 볼 수 있다.\n3. 이어보기를 누르면 마지막으로 본 곳부터 보여 준다.\n4. 회차를 끝까지 보면 다음 회차로 넘어간다.\n5. 19세 이상 작품은 성인 인증을 해야 볼 수 있다.\n6. 댓글은 좋아요가 많은 순으로 3개를 먼저 보여 준다.\n7. 미리보기 회차는 공개일이 되면 무료로 바뀐다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[웹툰] 23시간마다 무료를 22시간 59분과 쌓이는지로 확인", want(1, "22시간 59분").includes("아직") && want(1, "쓴 지 23시간").includes("다시") && want(1, "46시간").includes("PM에게") && want(1, "시계를").includes("서버 시각"), data(1));
+  // (웹툰 점검 끝)
+}
+
 async function remit() {
   // ── 송금과 기획서 이력 ──
   const spec = "# 송금\n1. 하루에 최대 200만 원까지 보낼 수 있다.\n2. 잔액이 부족하면 연결된 계좌에서 만 원 단위로 충전한다.\n3. 같은 사람에게 같은 금액을 1분 안에 다시 보내면 한 번 더 묻는다.\n4. 연락처로 보낸 돈은 24시간 안에 받지 않으면 돌려준다.\n5. 송금 내역은 최근 3개월을 먼저 보여 준다.\n6. 자주 보내는 사람을 맨 위에 고정할 수 있다.";
@@ -2523,7 +2534,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

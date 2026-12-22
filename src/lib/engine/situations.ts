@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1455,6 +1455,24 @@ function pinTop(text: string): Situations | undefined {
     { label: "고정을 풂", value: "고정을 풂", applies: false, expected: "원래 순서의 자리로 돌아간다" },
     { label: "새것이 생김", value: "고정한 뒤 다른 것이 새로 생김", applies: true, expected: "고정한 것이 새것보다 위에 있다" },
     { label: "다시 켬", value: "앱을 껐다 켬", applies: true, expected: "고정한 것이 그대로다" },
+  ] };
+}
+
+/** "기다리면 무료 작품은 23시간마다 한 회차를 무료로 볼 수 있다" */
+function everyHoursFree(text: string): Situations | undefined {
+  const m = text.match(/(\d+)\s*(시간|분)마다\s+(?:(한|두|세|\d+)\s*)(회차|번|개|장|편|회|판)[을를씩]*\s*(?:무료로|공짜로|새로)?\s*(볼|받을|할|쓸|이용할|충전)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, num, unit, count, thing] = m;
+  const n = Number(num);
+  if (n < 2) return undefined;
+  const just = unit === "시간" ? `${n - 1}시간 59분` : `${n - 1}분 59초`;
+  const one = `${count}${/\d/.test(count) ? "" : " "}${thing}`;
+  return { axis: "경계값", note: `${n}${unit}마다 ${one}`, ask: `${n * 2}${unit} 동안 쓰지 않으면 두 번치가 쌓이는지에 따라`, points: [
+    { label: "아직 이름", value: `쓴 지 ${just}`, applies: false, expected: "아직 되지 않고, 얼마나 남았는지 알 수 있다" },
+    { label: "때가 됨", value: `쓴 지 ${n}${unit}`, applies: true, expected: `다시 ${one}만큼 된다` },
+    { label: "곧바로 한 번 더", value: "방금 쓴 뒤 곧바로 한 번 더", applies: false, expected: `되지 않고, 다시 ${n}${unit}을 센다` },
+    { label: "오래 쓰지 않음", value: `${n * 2}${unit} 동안 쓰지 않음`, applies: true, open: true, expected: "한 번치만 되는지, 쌓여서 두 번치가 되는지 기록해 PM에게 확인한다" },
+    { label: "기기 시계를 앞으로 돌림", value: `쓰자마자 기기 시계를 ${n}${unit} 앞으로 돌림`, applies: false, expected: "되지 않는다. 서버 시각으로 센다" },
   ] };
 }
 
