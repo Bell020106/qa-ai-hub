@@ -39,7 +39,7 @@
 
 ## 설치형 앱 (Windows)
 
-`QA-AI-Hub-Setup-0.15.0.exe`를 실행해 설치하면 바탕화면·시작 메뉴에 **QA AI Hub** 아이콘이 생깁니다.
+`QA-AI-Hub-Setup-0.16.0.exe`를 실행해 설치하면 바탕화면·시작 메뉴에 **QA AI Hub** 아이콘이 생깁니다.
 설치 파일은 용량이 커서(약 140MB) 이 저장소에 들어 있지 않습니다. 아래 [설치 파일 직접 만들기](#설치-파일-직접-만들기)로 만들거나, 설치 없이 [개발 모드](#1분-시연--개발-모드-api-키-불필요)로 바로 써 볼 수 있습니다.
 더블클릭하면 허브 서버와 실행 워커가 앱 안에서 자동으로 켜지고, 바로 전용 창이 열립니다. Node.js 설치는 필요 없습니다.
 
@@ -52,7 +52,7 @@
 
 ```bash
 npm install
-npm run desktop:build      # → dist/QA-AI-Hub-Setup-0.15.0.exe
+npm run desktop:build      # → dist/QA-AI-Hub-Setup-0.16.0.exe
 npm run desktop:dev        # 설치 없이 앱 창으로 실행
 ```
 
