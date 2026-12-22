@@ -1008,6 +1008,7 @@ async function flowers() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[꽃] 마감 뒤 주문은 막는 것이 아니라 다음 날로 넘긴다", want(1, "13:59에 주문").startsWith("그날 배송한다") && want(1, "14:01에 주문").includes("다음 날로") && !of(1).some((t) => t.expected.includes("허용되지 않")), data(1));
   check("[꽃] 기념일 7일 전 알림을 8일 전, 이미 가까움, 다음 해, 지움으로 확인", want(2, "8일 전").includes("아직") && want(2, "6일 뒤인").includes("PM에게") && want(2, "기념일을 지움").includes("오지 않는다"), data(2));
+  check("[꽃] 문 앞에 두는 것을 직접 건넴, 사진 못 보냄, 다른 집으로 확인", want(3, "사람이 있음").includes("직접 건넨다") && want(3, "사진을 보내지 못함").includes("다시 이어지면") && want(3, "다른 집").includes("연락할"), data(3));
   // (꽃 점검 끝)
 }
 
