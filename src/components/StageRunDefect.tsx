@@ -474,7 +474,7 @@ export function DefectStage({ view, act, busy, go }: StageProps) {
       {list.length > 0 && !hits && <Empty>찾는 결함이 없습니다.{!showDismissed && p.defects.some((d) => !isOpenDefect(d) && hit(d)) && " 닫은 결함에는 있으니 [닫은 결함도 보기]를 켜 보세요."}</Empty>}
       {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
       {/* 거르는 동안에도 고치던 카드의 내용이 사라지지 않게 숨기기만 한다 */}
-      {list.map((d, i) => <div key={d.id} hidden={!hit(d)}><DefectCard others={opened.filter((x) => x.id !== d.id)} merged={p.defects.filter((x) => x.duplicateOf === d.id)} into={p.defects.find((x) => x.id === d.duplicateOf)} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} /></div>)}
+      {list.map((d, i) => <div key={d.id} hidden={!hit(d)}><DefectCard others={opened.filter((x) => x.id !== d.id)} merged={p.defects.filter((x) => x.duplicateOf === d.id)} into={p.defects.find((x) => x.id === d.duplicateOf)} basis={d.tcId !== DIRECT && d.outdated ? undefined : p.design?.requirements.find((r) => r.id === d.reqId)?.description} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} /></div>)}
     </div>
   );
 }
@@ -500,7 +500,7 @@ function NewDefect({ reqs, act, busy }: { reqs: { id: string; title: string }[];
   );
 }
 
-function DefectCard({ d, others, merged, into, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
+function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; basis?: string; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
   const [f, setF, commit] = useDraft(d);
   const [open, setOpen] = useState(startOpen);
   const pick = useRef<HTMLInputElement>(null);
@@ -536,6 +536,7 @@ function DefectCard({ d, others, merged, into, waived, startOpen, onDirty, act, 
           {d.reopenedRunId && isOpenDefect(d) && <div className="callout err small">해결로 닫았던 결함이 다시 실패했습니다. 고친 내용이 빠졌거나 다른 수정으로 되살아났는지 확인하세요.</div>}
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
           <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}{d.tcId === DIRECT ? `추적: ${d.reqId} · QA가 직접 발견` : `추적: ${d.reqId} · ${d.tcId} · 실행 ${d.runId}`}</div>
+          {basis && <div className="small muted" aria-label="근거"><b>기획서 {d.reqId}</b> {basis}</div>}
           {into && <div className="callout small">원인이 같아 <b>{into.title}</b>{into.jiraKey ? ` (Jira ${into.jiraKey})` : ""} 결함으로 묶었습니다. 이 TC가 다시 실패하면 그 결함이 되풀이된 것으로 셉니다.</div>}
           {merged.length > 0 && <div className="callout small"><b>같은 원인으로 묶은 결함 {merged.length}건</b>: {merged.map((x) => x.tcId === DIRECT ? x.title : x.tcId).join(", ")}. 고친 뒤 이 TC들도 함께 다시 확인하세요.</div>}
           <div className="grid2">

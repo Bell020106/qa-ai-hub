@@ -1026,6 +1026,9 @@ async function words() {
     page.on("dialog", (d) => d.accept());
     const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(5).click(); };
     const now = async () => (await p.get()).project;
+    await open();
+    const why = await page.getByLabel("근거").first().innerText();
+    check("[결함 정리] 결함에서 기획서 문장을 함께 본다", why.includes("기획서 REQ-00") && why.includes("1일, 3일, 7일"), why);
     // (단어장 화면 끝)
     await open();
     await page.getByRole("button", { name: /열린 결함의 TC \d+건 직접 다시 확인/ }).click();
