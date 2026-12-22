@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? topFew(text) ?? goNext(text) ?? resumeAt(text) ?? pinTop(text) ?? paidOnly(text) ?? afterReview(text) ?? hiddenFromBlocked(text) ?? mutual(text) ?? notOnDays(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? turnsFree(text) ?? topFew(text) ?? goNext(text) ?? resumeAt(text) ?? pinTop(text) ?? paidOnly(text) ?? afterReview(text) ?? hiddenFromBlocked(text) ?? mutual(text) ?? notOnDays(text) ?? shownOnDay(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1547,6 +1547,19 @@ function topFew(text: string): Situations | undefined {
     { label: "경계에서 같음", value: `${n}번째와 ${n + 1}번째의 ${josa(by, "이", "가")} 같음`, applies: true, expected: `새로 고쳐도 같은 ${n}${josa(unit, "이", "가")} 나온다` },
     { label: "모두 0", value: `모든 ${what}의 ${josa(by, "이", "가")} 0`, applies: true, open: true, expected: `${n}${josa(unit, "을", "를")} 어떤 순서로 고르는지 기록해 PM에게 확인한다` },
     { label: "하나가 지워짐", value: `나와 있는 ${what} 하나를 지움`, applies: true, expected: `다음 순서의 것이 올라와 ${n}${josa(unit, "을", "를")} 채운다` },
+  ] };
+}
+
+/** "미리보기 회차는 공개일이 되면 무료로 바뀐다": 먼저 산 사람이 빠지기 쉽다 */
+function turnsFree(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[은는]\s+(공개일|출시일|오픈일|개봉일)[이에]\s*(?:되면\s*)?(?:무료로|무료가|공개로|공개)\s*(?:바뀐|바뀌|전환|된|풀린)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, day] = m;
+  return { axis: "경계값", note: day, ask: `${day} 전에 돈을 내고 산 사람에게는`, points: [
+    { label: "전날 끝", value: `${day} 전날 23:59`, applies: false, expected: "아직 유료다" },
+    { label: "당일 시작", value: `${day} 00:00`, applies: true, expected: "돈을 내지 않아도 된다" },
+    { label: "이미 산 사람", value: `${day} 하루 전에 산 ${what}`, applies: true, expected: `${josa(day, "이", "가")} 지나도 산 기록이 남고 그대로 볼 수 있다` },
+    { label: "결제 도중에 바뀜", value: `전날 23:59에 결제 화면을 열고 ${day} 00:01에 결제`, applies: false, expected: "돈이 빠지지 않고, 무료로 바뀌었다는 것을 알 수 있다" },
   ] };
 }
 

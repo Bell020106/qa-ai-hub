@@ -1010,6 +1010,7 @@ async function webtoon() {
   check("[웹툰] 다음 회차로 넘어가기를 마지막 회차와 유료 회차로 확인", want(4, "마지막 회차").includes("마지막이라는") && want(4, "유료일 때").includes("돈이 빠지지"), `${data(4)} | ${project.analysis.questions.find((q) => q.reqRef === "REQ-004")?.question}`);
   check("[웹툰] 성인 작품을 인증 전, 생일 전날과 당일, 주소로 바로 연 때로 확인", want(5, "성인 인증 전에").includes("보이지 않는다") && want(5, "하루 전").includes("볼 수 없다") && want(5, "로그아웃").includes("다른 사람이"), data(5));
   check("[웹툰] 좋아요 순 3개를 2개, 4개, 3번째와 4번째가 같을 때로 확인", want(6, "댓글이 2개").includes("빈 자리") && want(6, "댓글이 4개").includes("더 보기") && want(6, "4번째의").includes("새로 고쳐도"), data(6));
+  check("[웹툰] 공개일에 무료로 바뀌는 때를 자정 앞뒤, 결제 도중으로 확인", want(7, "전날 23:59에").includes("돈이 빠지지") && want(7, "공개일 00:00").includes("내지 않아도") && want(7, "하루 전에 산").includes("산 기록"), data(7));
   // (웹툰 점검 끝)
 }
 
