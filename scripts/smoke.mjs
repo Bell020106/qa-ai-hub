@@ -1045,6 +1045,12 @@ async function ebook() {
       kept &&= await inList();
     }
     check("[수동 실행] 열여덟 번째까지 기록해도 지금 TC가 목록에 보인다", kept);
+    const rows = page.locator(".table-wrap.fit tbody tr");
+    const all = await rows.count();
+    await page.getByLabel("남은 TC만 보기").check();
+    const few = await rows.count();
+    check("[수동 실행] 남은 TC만 볼 수 있다", few === all - 18, `${all} → ${few}`);
+    await page.getByLabel("남은 TC만 보기").uncheck();
     // (전자책 화면 끝)
   } finally {
     await browser.close();

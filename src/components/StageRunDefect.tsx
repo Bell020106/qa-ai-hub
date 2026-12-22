@@ -190,6 +190,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   const rank = (id: string) => platforms.findIndex((x) => x === tcOf(id)?.platform);
   const order = [...run.tcIds].sort((a, b) => rank(a) - rank(b));
   const [only, setOnly] = useState<string | null>(null);
+  const [rest, setRest] = useState(false);
   const shown = order.filter((id) => !only || tcOf(id)?.platform === only);
   const nextOf = (done: string[], ids = shown) => ids.find((id) => !done.includes(id)) ?? ids[0];
   const [cur, setCur] = useState(() => nextOf(run.results.map((r) => r.tcId)));
@@ -251,7 +252,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
     if (!at || !row) return;
     const a = at.getBoundingClientRect(), r = row.getBoundingClientRect();
     if (r.bottom > a.bottom || r.top < a.top + 40) at.scrollTop += r.top - a.top - a.height / 3;
-  }, [cur, only]);
+  }, [cur, only, rest]);
   // 기기를 든 채 마우스를 오가지 않도록 Alt+1·2·3으로 기록한다
   const press = useRef(record);
   press.current = record;
@@ -278,11 +279,12 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
           return <button key={f ?? "all"} className={`btn sm ${only === f ? "primary" : ""}`} aria-pressed={only === f} onClick={() => { setOnly(f); if (!ids.includes(cur)) setCur(nextOf(doneIds, ids)); }}>{f ?? "전체"} {ids.filter((id) => doneIds.includes(id)).length}/{ids.length}</button>;
         })}
       </div>}
+      {doneIds.length > 0 && left > 0 && <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={rest} onChange={(e) => setRest(e.target.checked)} /> 남은 TC만 보기</label>}
       <div ref={list} className="table-wrap fit" style={{ maxHeight: 520 }}>
         <table>
           <thead><tr><th>TC</th><th>결과</th></tr></thead>
           <tbody>
-            {shown.map((id) => {
+            {shown.filter((id) => !rest || id === cur || !doneIds.includes(id)).map((id) => {
               const r = run.results.find((x) => x.tcId === id);
               const t = tcOf(id);
               return (
