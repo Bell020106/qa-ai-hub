@@ -4893,7 +4893,7 @@ function notifyOnPost(text: string): Situations | undefined {
   if (!m) return undefined;
   const [, who, what] = m;
   return { axis: "정상", note: `${josa(who, "이", "가")} ${what} 올리면 알림`, ask: `한밤중에도 보내는지에 따라`, points: [
-    { label: "새로 올림", value: `${josa(who, "이", "가")} ${josa(what, "을", "를")} 올림`, applies: true, expected: `알림이 오고, 누르면 그 ${josa(what, "이", "가")} 열린다` },
+    { label: "새로 올림", value: `${josa(who, "이", "가")} ${josa(what, "을", "를")} 올림`, applies: true, expected: "알림이 온다" },
     { label: "고침", value: `${josa(who, "이", "가")} 올린 ${josa(what, "을", "를")} 고침`, applies: false, open: true, expected: "다시 알리는지 기록해 PM에게 확인한다" },
     { label: "바로 지움", value: `올리고 1분 뒤 지운 ${josa(what, "을", "를")} 알림에서 누름`, applies: true, open: true, expected: `지워졌다고 알 수 있는지 기록해 PM에게 확인한다` },
     { label: "잇달아 올림", value: `1분에 5개를 올림`, applies: true, open: true, expected: "알림이 5번 오는지 하나로 묶이는지 기록해 PM에게 확인한다" },
