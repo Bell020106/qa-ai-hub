@@ -3968,7 +3968,7 @@ function freeCancelBy(text: string): Situations | undefined {
     { label: `꼭 ${n}${unit} 전`, value: `${what} 꼭 ${n}${unit} 전에 ${act}`, applies: true, expected: `${act}되고 수수료가 0원이다` },
     { label: `${n}${unit} 전보다 이름`, value: `${what}하자마자 ${act}`, applies: true, expected: `${act}되고 수수료가 0원이다` },
     { label: `${n}${unit} 전을 지남`, value: `${what} ${n}${unit} 전에서 1분 지나 ${act}`, applies: false, expected: `무료로 ${act}되지 않는다` },
-    { label: "화면을 열어 둔 사이에 지남", value: `무료일 때 화면을 열고 ${n}${unit} 전이 지난 뒤 ${josa(act, "을", "를")} 누름`, applies: false, expected: `무료로 ${act}되지 않는다. 바뀐 금액을 누르기 전에 알 수 있다` },
+    { label: "화면을 열어 둔 사이에 지남", value: `무료일 때 화면을 열고 ${n}${unit} 전이 지난 뒤 ${josa(act, "을", "를")} 누름`, applies: false, expected: `무료로 ${act}되지 않는다` },
   ] };
 }
 
@@ -3982,7 +3982,7 @@ function bookGrid(text: string): Situations | undefined {
   return { axis: "경계값", note: `${what} ${n}분 단위`, ask: `한 건이 ${n}분보다 오래 걸리면 뒤 시간을 함께 막는지에 따라`, points: [
     { label: "고를 수 있는 시각", value: `10:00과 그다음 시각 ${at(Number(n))}`, applies: true, expected: "둘 다 고를 수 있다" },
     { label: "사이 시각", value: `${off}`, applies: false, expected: "고를 수 없다" },
-    { label: "주소나 요청을 고침", value: `${off}으로 바꾼 예약 요청`, applies: false, expected: "예약되지 않는다" },
+    { label: "요청을 고쳐 보냄", value: `${off}으로 바꾼 예약 요청`, applies: false, expected: "예약되지 않는다" },
     { label: "바로 뒤 시각", value: `10:00이 찬 뒤 ${at(Number(n))} 예약`, applies: true, expected: "예약된다" },
   ] };
 }
@@ -4048,10 +4048,10 @@ function eitherEvery(text: string): Situations | undefined {
   const near = (num - 1).toLocaleString("en-US");
   const months = Number(n) * (term === "년" ? 12 : 1);
   return { axis: "경계값", note: `${josa(what, "은", "는")} ${far}${unit}, ${n}${term} 가운데 먼저 온 쪽`, ask: `${far}${unit}, ${n}${term} 가운데 먼저 온 쪽에서 한 번만 보내는지에 따라`, points: [
-    { label: `${unit} 먼저 참`, value: `마지막 교체 뒤 ${far}${unit}, 1개월`, applies: true, expected: `${josa(alarm, "이", "가")} 온다` },
-    { label: "기간이 먼저 참", value: `마지막 교체 뒤 100${unit}, ${n}${term}`, applies: true, expected: `${josa(alarm, "이", "가")} 온다` },
+    { label: `${far}${unit}를 먼저 채움`, value: `마지막 교체 뒤 ${far}${unit}, 1개월`, applies: true, expected: `${josa(alarm, "이", "가")} 온다` },
+    { label: `${n}${term}이 먼저 지남`, value: `마지막 교체 뒤 100${unit}, ${n}${term}`, applies: true, expected: `${josa(alarm, "이", "가")} 온다` },
     { label: "둘 다 모자람", value: `마지막 교체 뒤 ${near}${unit}, ${months - 1}개월`, applies: false, expected: `${josa(alarm, "이", "가")} 오지 않는다` },
-    { label: "둘 다 참", value: `마지막 교체 뒤 ${far}${unit}인 날이 꼭 ${n}${term}째`, applies: true, expected: `${josa(alarm, "이", "가")} 두 번 오지 않는다` },
+    { label: "같은 날 둘 다 됨", value: `마지막 교체 뒤 ${far}${unit}인 날이 꼭 ${n}${term}째`, applies: true, expected: `${josa(alarm, "이", "가")} 두 번 오지 않는다` },
     { label: "새로 교체함", value: `${josa(alarm, "을", "를")} 받고 교체를 마침`, applies: false, expected: `그날부터 다시 세고, 바로 ${josa(alarm, "이", "가")} 오지 않는다` },
   ] };
 }

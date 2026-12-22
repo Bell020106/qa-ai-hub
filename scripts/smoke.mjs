@@ -1438,6 +1438,7 @@ async function garage() {
   check("[정비소] '10,000km 또는 1년마다'를 먼저 찬 쪽과 둘 다 모자란 때로 확인한다", want("엔진오일", "10,000km, 1개월").includes("온다") && want("엔진오일", "100km, 1년").includes("온다") && want("엔진오일", "9,999km, 11개월").includes("오지 않는다") && want("엔진오일", "교체를 마침").includes("다시 세고"), `${data("엔진오일")} | ${asked("엔진오일")}`);
   check("[정비소] '6개월 또는 10,000km까지 보증'에서 하나만 지난 때를 PM에게 묻는다", want("무상으로", "9,999km").includes("무상으로 보증된다") && want("무상으로", "1개월, 10,001km").includes("PM에게") && want("무상으로", "하루 지남, 10,001km").includes("보증되지 않는다") && asked("무상으로").includes("하나만 지나도"), `${data("무상으로")} | ${asked("무상으로")}`);
   check("[정비소] 보관료를 3일째 0원, 4일째 1만원, 6일째 3만원으로 확인한다", want("보관료", "3일째에").includes("0원이다") && want("보관료", "4일째에").includes("10,000원") && want("보관료", "6일째에").includes("30,000원") && asked("보관료").includes("4일째부터"), `${data("보관료")} | ${asked("보관료")}`);
+  check("[정비소] TC 이름에 '둘 다 참'처럼 헷갈리는 말을 쓰지 않고, 기획서에 없는 안내를 기대하지 않는다", !project.tcs.some((x) => /참$/.test(x.depth3) || x.expected.includes("바뀐 금액")) && by("엔진오일").some((x) => x.depth3 === "10,000km를 먼저 채움"), by("엔진오일").map((x) => x.depth3).join(" / "));
   // (정비소 점검 끝)
   const browser = await chromium.launch();
   try {
