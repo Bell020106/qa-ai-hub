@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1297,6 +1297,23 @@ function mutual(text: string): Situations | undefined {
     { label: "서로", value: `상대가 먼저 ${what}, 그다음 나도 ${what}`, applies: true, expected: `두 사람 화면에서 모두 일어난다: ${act}` },
     { label: "거의 동시에", value: `두 사람이 거의 동시에 ${what}`, applies: true, expected: "한 번만 일어난다. 둘로 나뉘어 생기지 않는다" },
     { label: "하나가 먼저 취소", value: `내가 ${what} 뒤 취소하고, 그다음 상대가 ${what}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+  ] };
+}
+
+/** "마지막 접속이 1시간 이내면": 0시간과 2시간이 아니라 59분과 61분으로 확인해야 어긋난 것을 찾는다 */
+function withinOne(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[이가]\s+1\s*(시간|분|일)\s*(이내|안)(?:이면|에 있으면|면)\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, unit, , rest] = m;
+  const act = rest.trim();
+  const [before, same, after] = unit === "시간" ? ["59분", "60분", "61분"] : unit === "분" ? ["59초", "60초", "61초"] : ["23시간 59분", "24시간", "24시간 1분"];
+  const yes = `조건에 해당한다: ${act}`;
+  const no = `조건에 해당하지 않아 다음이 일어나지 않는다: ${act}`;
+  return { axis: "경계값", note: `1${unit} 이내`, points: [
+    { label: `${before} 전`, value: `${josa(what, "이", "가")} ${before} 전`, applies: true, expected: yes },
+    { label: `${same} 전`, value: `${josa(what, "이", "가")} ${same} 전`, applies: true, expected: yes },
+    { label: `${after} 전`, value: `${josa(what, "이", "가")} ${after} 전`, applies: false, expected: no },
+    { label: "화면을 켜 둔 채 지남", value: `${before} 전일 때 화면을 열고 2분 기다림`.replace(/2분/, unit === "분" ? "2초" : "2분"), applies: false, open: true, expected: "켜 둔 화면에서도 바뀌는지, 다시 열어야 바뀌는지 기록해 PM에게 확인한다" },
   ] };
 }
 
