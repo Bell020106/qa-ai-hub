@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3190,6 +3190,21 @@ function lastEntry(text: string): Situations | undefined {
     { label: `마지막 ${act}`, value: `${at(last)}에 ${act}`, applies: true, expected: `${act}할 수 있고, 마감이 ${at(close)}임을 알려 준다` },
     { label: `${act} 마감 뒤`, value: `${at(last + 1)}에 ${act}`, applies: false, expected: `아직 닫지 않았어도 ${act}할 수 없다` },
     { label: "안에 있는데 닫음", value: `${at(last)}에 ${act}해서 ${at(close)}까지 있음`, applies: true, open: true, expected: "마감 안내가 나오는지, 쓰던 기능이 끊기는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "매주 월요일은 휴관한다. 월요일이 공휴일이면 다음 날 휴관한다" */
+function closedShift(text: string): Situations | undefined {
+  const m = text.match(/([월화수목금토일])요일[은는]?\s*(휴관|휴무|휴업|쉰|쉬)[^.]*\.\s*[^.]*공휴일이면\s*(?:그\s*)?다음\s*날/);
+  if (!m) return undefined;
+  const day = m[1];
+  const next = "월화수목금토일"["월화수목금토일".indexOf(day) + 1] ?? "월";
+  return { axis: "경계값", note: `${day}요일 휴무와 공휴일`, ask: `${day}요일과 ${next}요일이 모두 공휴일이면`, points: [
+    { label: `평소 ${day}요일`, value: `공휴일이 아닌 ${day}요일`, applies: true, expected: "문을 닫고, 예약과 입장권 구매도 할 수 없다" },
+    { label: `공휴일인 ${day}요일`, value: `공휴일인 ${day}요일`, applies: false, expected: "문을 연다" },
+    { label: "그다음 날", value: `공휴일인 ${day}요일의 다음 날(${next}요일)`, applies: true, expected: "대신 문을 닫고, 예약과 입장권 구매도 할 수 없다" },
+    { label: `평소 ${next}요일`, value: `평소 ${next}요일`, applies: false, expected: "문을 연다" },
+    { label: "이틀 연휴", value: `${day}요일과 ${next}요일이 모두 공휴일`, applies: true, open: true, expected: "언제 쉬는지 기록해 PM에게 확인한다" },
   ] };
 }
 
