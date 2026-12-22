@@ -458,6 +458,11 @@ export function extractBounds(text: string): Bound[] {
     if (!joined) heads.push({ at: b.at, unit: b.unit });
     return heads.length - 1;
   });
+  // 1분의 직전은 0분이 아니라 59초다
+  for (const b of out) {
+    const small = ({ 분: "초", 시간: "분" } as Record<string, string>)[b.unit];
+    if (small && b.value === 1 && b.step === 1 && !b.perf && !b.promise && !b.grain && !b.beyond && !b.more && !out.some((o) => o !== b && (o.unit === b.unit || o.unit === small))) Object.assign(b, { value: 60, unit: small });
+  }
   return out.map(({ at, ...b }, i) => {
     const forked = out.some((o) => o.unit === b.unit && out.some((x) => isFork(x, o)));
     const twin = !forked && out.some((o) => o.at !== at && o.unit === b.unit && o.kind === b.kind);
