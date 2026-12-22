@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function scooter() {
+  // ── 공유 킥보드 ──
+  const p = await create({ domain: "mobility", platforms: ["Android"], targetUrl: "", spec: "# 킥보드\n1. 밤 10시부터 새벽 6시까지는 기본 요금이 1,500원이다.\n2. 잠금 해제 요금은 1,000원이고, 1분마다 150원씩 붙는다.\n3. 최고 속도는 시속 25km이며, 어린이 보호구역에서는 시속 15km로 줄어든다.\n4. 만 16세 이상이고 면허를 등록한 사람만 빌릴 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[킥보드] 밤 요금 시간 밖은 이용 금지가 아니라 평소 요금", want(1, "21:59").includes("평소 요금") && want(1, "05:59").includes("1,500원") && !data(1).includes("허용되지") && asked(1).includes("도중에 22:00"), asked(1));
+  // (킥보드 점검 끝)
+}
+
 async function childcare() {
   // ── 어린이집 알림장 ──
   const p = await create({ domain: "custom", domainName: "보육", platforms: ["Android"], targetUrl: "", spec: "# 알림장\n1. 사진은 한 번에 30장까지 올릴 수 있고, 다른 아이 얼굴은 흐리게 처리한다.\n2. 등원하면 보호자에게 5분 이내에 알림을 보낸다.\n3. 알림장은 퇴소 후 1년 동안 보관하고 삭제한다.\n4. 공지를 읽지 않은 보호자에게 24시간 뒤 다시 알린다." });
@@ -1639,7 +1651,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

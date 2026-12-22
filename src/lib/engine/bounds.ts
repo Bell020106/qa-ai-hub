@@ -6,7 +6,7 @@
 
 // "-40℃", "영하 10도"의 부호까지. "10-20자"의 하이픈은 부호가 아니다.
 const NUM = "(?:(?<![\\w가-힣)\\]%℃.])[-−]|영하\\s*)?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
-const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
+export const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
 const UNIT = "일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
 const SCALE: Record<string, number> = { 천: 1e3, 만: 1e4, 억: 1e8 };
 const VALUE = `(${NUM})\\s*([천만억])?\\s*(${UNIT})?`;
@@ -207,7 +207,19 @@ export function stagesOf(text: string) {
   return { unit: m[2], stages: [stage(m[1], m[3], m[4]), stage(m[5], m[7], m[8])] };
 }
 
+/** "밤 10시부터 새벽 6시까지는 기본 요금이 1,500원이다": 이용할 수 있는 시간이 아니라 요금이 달라지는 시간 */
+export function feeHours(text: string) {
+  const [m, more] = [...text.matchAll(CLOCK_RANGE)];
+  if (!m || more) return undefined;
+  const fee = text.slice(m.index + m[0].length).match(/^\s*(?:까지)?(?:는|에는|은|에)\s+(?:[가-힣]+\s)?[가-힣]*(?:요금|가격|금액|이용료|배송비|배달비|주차비|수수료)[이가은는]?\s*(\d[\d,]*)\s*원/)?.[1];
+  if (!fee) return undefined;
+  const [from, to] = [minutes(m.slice(1, 5)), minutes(m.slice(5, 9))];
+  const at = (v: number) => clock((v + 1440) % 1440);
+  return { fee: `${fee}원`, from: at(from), before: at(from - 1), to: at(to), last: at(to - 1), after: at(to + 1) };
+}
+
 export function extractBounds(text: string): Bound[] {
+  if (feeHours(text)) return [];
   if (rateTable(text) || stagesOf(text)) return [];
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];

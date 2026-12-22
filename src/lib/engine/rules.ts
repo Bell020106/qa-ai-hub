@@ -577,7 +577,7 @@ export function rulesTcs(reqs: Requirement[], matrix: MatrixRow[], spec: string)
         ? pt.conditional ? `조건에 해당한다: ${rule}` : `허용된다: ${rule}`
         : pt.conditional ? `조건(${conditions})에 해당하지 않아 ${r.outside ? `다음과 같이 동작한다: ${r.outside}` : isNegative(rule) ? `이 제한을 받지 않는다: ${rule}` : `다음이 일어나지 않는다: ${rule}`}` : `조건(${conditions})을 벗어나 ${r.outside ? `다음과 같이 동작한다: ${r.outside}` : `허용되지 않고 ${FAILS[m.platform]}`}`);
       const block = isNegative(rule) || !!quote;
-      const caseExpected = kase && (kase.expected ? `${kase.expected}. 규칙: ${rule}`
+      const caseExpected = kase && (kase.open && r.outside ? `다음과 같이 동작한다: ${r.outside}` : kase.expected ? `${kase.expected}. 규칙: ${rule}`
         : quote ? `"${quote}" 문구가 ${kase.applies ? "노출된다" : "노출되지 않고 진행된다"}`
         : kase.applies ? block ? `막히고 데이터가 바뀌지 않는다: ${rule}` : `${cases!.ask ? "허용된다" : "조건에 해당한다"}: ${rule}`
         : block ? `이 제한을 받지 않고 진행된다: ${rule}` : cases!.ask ? r.outside ? `다음과 같이 동작한다: ${r.outside}` : `허용되지 않고 ${FAILS[m.platform]}` : `다음이 일어나지 않는다: ${rule}`);
