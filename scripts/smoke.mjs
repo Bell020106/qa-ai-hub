@@ -2052,6 +2052,23 @@ async function weddingHall() {
   } finally { await browser.close(); }
 }
 
+async function farmMarket() {
+  // ── 농산물 직거래: 번호·글머리 기호를 섞어 쓴 기획서 ──
+  const spec = "[농산물 직거래 앱 기획서 v0.3]\n작성: 기획팀 / 2026-12-20\n\n1. 상품 올리기\n 1) 농부는 사진을 최소 3장 올려야 한다.\n 2) 수확한 날을 적지 않으면 상품을 올릴 수 없다.\n 3) 못난이 농산물은 30% 싸게 판다.\n 가. 가격은 kg당으로 적는다.\n 나. 다 팔리면 \"품절\"로 바뀐다.\n\n2. 주문\n ① 오후 2시 전에 주문하면 그날 보낸다.\n ② 산지가 다르면 배송비를 따로 받는다.\n ③ 비가 많이 와서 수확을 못 하면 주문을 취소하고 환불한다.\n - 예약 주문은 수확하는 날 결제된다\n   · 결제가 안 되면 하루 뒤에 다시 한다\n   · 두 번 안 되면 주문이 취소된다\n\n■ 받은 뒤\n▶ 상한 것이 오면 사진을 찍어 24시간 안에 신고한다.\n▶ 신고하면 농부가 이틀 안에 답해야 한다.\n※ 단순 변심은 환불하지 않는다.\n✅ 한 상자에 5kg까지 담는다\n☑️ 후기를 쓰면 다음 주문에서 1,000원을 깎아 준다\n\nⅢ. 농부\n(1) 농부는 매주 월요일에 지난주 판매 금액을 받는다.\n(2) 판매 수수료는 5%다.\n(3) 농부가 쉬는 날을 정하면 그날은 주문을 받지 않는다.\n\n[미정]\n- 해외 배송은 나중에 정한다\nQ) 선물 포장은 할 건가요?\nTODO: 농부 인증 방법\n~~쿠폰은 하루 한 장~~\n";
+  const p = await create({ name: "직거래 시험", domain: "custom", domainName: "농산물 직거래", platforms: ["iOS"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  const read = async (text) => (await pipeline(await create({ name: "직거래 형식", domain: "custom", domainName: "농산물 직거래", platforms: ["iOS"], targetUrl: "", spec: text }))).project;
+  const plainOnes = ["초등학생은 식대를 반만 받는다.", "식권은 한 장으로 한 번만 쓸 수 있다.", "하객이 QR 코드를 찍으면 좌석을 알려 준다."];
+  const [bulleted, titled] = [await read(plainOnes.map((x) => `- ${x}`).join("\n")), await read(`1. 하객\n${plainOnes.map((x, i) => ` ${i + 1}) ${x}`).join("\n")}`)];
+  check("[직거래] 번호를 붙인 제목 아래의 문장도 글머리 목록과 똑같이 나눠 확인한다", titled.tcs.length > 8 && titled.tcs.length === bulleted.tcs.length, `글머리 ${bulleted.tcs.length}건, 번호 제목 ${titled.tcs.length}건`);
+  // (직거래 점검 끝)
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -4379,7 +4396,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
