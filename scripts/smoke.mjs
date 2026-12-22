@@ -1006,6 +1006,7 @@ async function translate() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[번역] 입력을 멈춘 뒤를 이어서 입력할 때와 답이 거꾸로 올 때로 확인", want(1, "0.8초 간격").includes("동안에는 일어나지") && want(1, "1초 기다림").startsWith("한 번만") && want(1, "고쳐 씀").includes("덮지 않는다"), data(1));
+  check("[번역] 서로 바꾸기를 두 번, 빠르게 여러 번, 한쪽이 비었을 때로 확인", want(2, "두 번 바꿈").includes("똑같아진다") && want(2, "다섯 번").includes("어긋나지") && want(2, "비었을 때").includes("PM에게"), data(2));
   // (번역 점검 끝)
 }
 
