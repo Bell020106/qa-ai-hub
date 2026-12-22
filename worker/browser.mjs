@@ -411,12 +411,13 @@ async function runAction(page, baseUrl, a) {
 /** 화면이 스스로 불러오는 중이라고 알리고 있는가 */
 const busy = (page) => page.evaluate(() => [...document.querySelectorAll('[aria-busy="true"]')].some((e) => e.getClientRects().length) || /(불러오는|로딩|검색|조회|계산) ?중(?!인|에 |에는|에도|일)|loading\s*(\.|…|$)|잠시만 기다려/im.test(document.body?.innerText ?? "")).catch(() => false);
 
-async function waitUntil(fn, page) {
+export async function waitUntil(fn, page) {
   const start = Date.now();
   const end = start + EXPECT_TIMEOUT;
   for (;;) {
     if (await fn()) return true;
-    if (Date.now() > end && (Date.now() > start + BUSY_TIMEOUT || !(await busy(page)))) return false;
+    // 값을 읽은 뒤 불러오기가 끝났을 수 있으니, 그만두기 전에 한 번 더 확인한다
+    if (Date.now() > end && (Date.now() > start + BUSY_TIMEOUT || !(await busy(page)))) return !!(await fn());
     await new Promise((r) => setTimeout(r, 100));
   }
 }

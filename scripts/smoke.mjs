@@ -1086,6 +1086,12 @@ async function carPrice() {
   check("[시세] 정책이 맞다고 답하면 요구사항의 숫자가 바뀌고, 기획서가 맞다고 답하면 그대로다", fixed.some((r) => r.startsWith("분당 60회를 초과하면 429를")) && fixed.includes("limit은 최대 50이며 넘으면 50으로 처리한다.") && fixed.includes("다른 사람의 관심 차량을 조회하면 404를 반환한다."), fixed.join(" | "));
   check("[시세] DELETE를 삭제, 나머지 유지, 없는 id, 두 번 삭제, 다른 사람의 것으로 확인한다", want("DELETE", "있는 id로").includes("2xx") && want("DELETE", "두 번 요청").includes("404를 응답") && want("DELETE", "다른 사용자").includes("지워지지 않고"), data("DELETE"));
   check("[시세] '…요청으로 수행한다' 대신 '…요청한다'로 적는다", by("limit").every((x) => !x.steps.includes("요청으로 수행")) && by("limit").some((x) => x.steps.includes("limit 없이 요청한다")), by("limit").at(-1).steps);
+  // 옛 값을 읽은 직후에 화면이 다 불러와진 경우: 불러오는 중인지 묻는 순간 결과가 나온다
+  const { waitUntil } = await import("../worker/browser.mjs");
+  let shown = false;
+  const late = await waitUntil(async () => shown, { evaluate: async () => { shown = true; return false; } });
+  const never = await waitUntil(async () => false, { evaluate: async () => false });
+  check("[시세] 다 불러온 순간과 겹쳐도 옛 값으로 실패시키지 않는다", late === true && never === false, `${late} / ${never}`);
   // (시세 점검 끝)
 }
 
