@@ -2069,6 +2069,8 @@ async function farmMarket() {
   const numbered = await read("1. 하객\n1.1 초등학생은 식대를 반만 받는다.\n1.2 식권은 한 장으로 한 번만 쓸 수 있다.");
   const speed = await read("- 영상은 끊기지 않는다.\n1.5 배속으로 볼 수 있다.");
   check("[직거래] '1.1 문장'의 번호는 떼고 읽는다. '1.5 배속'은 그대로 둔다", numbered.design.requirements[0].description === "초등학생은 식대를 반만 받는다." && numbered.tcs.length > 6 && speed.design.requirements.some((r) => r.description.startsWith("1.5 배속")), numbered.design.requirements.map((r) => r.description).join(" | "));
+  const echoed = (await read("1. 주차\n 1) 주차는 두 시간까지 무료다.\n 2) 차 번호를 미리 적을 수 있다.")).design.requirements.map((r) => r.description);
+  check("[직거래] 문장이 제목으로 시작하면 제목을 또 붙이지 않는다", echoed[0] === "주차는 두 시간까지 무료다." && echoed[1].startsWith("주차: "), echoed.join(" | "));
   // (직거래 점검 끝)
 }
 

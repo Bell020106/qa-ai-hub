@@ -212,7 +212,9 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
       parent.kids.push(text);
       node.hidden = true;
     } else if (parent.kind !== "heading" && isLabel(parent.text)) {
-      node.text = `${parent.text.replace(/[:：]$/, "")}: ${text}`;
+      // "주차" 아래의 "주차는 두 시간까지 무료다"에는 제목을 또 붙이지 않는다
+      const label = parent.text.replace(/[:：]$/, "");
+      if (!text.startsWith(label)) node.text = `${label}: ${text}`;
       parent.prefixed = true;
     }
   });
