@@ -4,6 +4,9 @@ import { TC_BATCH, TC_COLUMNS, type TcField, type TestCase } from "./types";
 const EDITABLE: TcField[] = ["reqId", "platform", "depth1", "depth2", "depth3", "type", "priority", "risk", "precondition", "testData", "steps", "expected", "note"];
 const CHOICES: Partial<Record<TcField, readonly string[]>> = { type: ["기능", "UI", "예외", "경계값", "회귀"], priority: ["High", "Medium", "Low"], risk: ["R1", "R2", "R3", "R4"] };
 
+/** 엑셀에서 흔히 쓰는 다른 표기 */
+const ALIAS: Partial<Record<TcField, Record<string, string>>> = { priority: { 높음: "High", 상: "High", 보통: "Medium", 중간: "Medium", 중: "Medium", 낮음: "Low", 하: "Low" } };
+
 type Patch = Partial<Record<TcField, string>>;
 export interface ImportPlan {
   changes: { id: string; patch: Patch; was: Patch }[];
@@ -33,9 +36,10 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
       const col = at.get(k)!;
       if (col < 0 || col >= row.length) continue;
       // 내보낼 때 수식으로 실행되지 않게 붙인 '를 뗀다
-      const value = row[col].replace(/^'(?=[=+@\t-])/, "").trim();
-      if (tc ? value === String(tc[k] ?? "").replace(/\r\n?/g, "\n").trim() : !value) continue;
+      const typed = row[col].replace(/^'(?=[=+@\t-])/, "").trim();
       const list = (choices as Partial<Record<TcField, readonly string[]>>)[k];
+      const value = ALIAS[k]?.[typed] ?? list?.find((x) => x.toLowerCase() === typed.toLowerCase()) ?? typed;
+      if (tc ? value === String(tc[k] ?? "").replace(/\r\n?/g, "\n").trim() : !value) continue;
       if (list && !list.includes(value)) { plan.errors.push(`${name}의 ${TC_COLUMNS.find(([c]) => c === k)![1]} "${value}"은(는) 쓸 수 없습니다. 쓸 수 있는 값: ${list.join(", ")}`); continue; }
       patch[k] = value;
       if (tc) was[k] = String(tc[k] ?? "");

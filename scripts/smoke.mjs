@@ -1273,6 +1273,9 @@ async function moving() {
     check("[이사] 엑셀을 가져오기 전에 무엇이 무엇으로 바뀌는지 보여 준다", told.includes(`테스트 데이터: ${first.testData} → 사진 3장`) && told.includes("→ 신청되지 않는다") && told.includes("→ (빈칸)"), told);
     const lost = await bring([{ "테스트 데이터": "요구사항 없는 줄", "기대 결과": "무엇" }]);
     check("[이사] 요구사항을 비운 새 줄은 REQ-001에 붙이지 않고 알려 준다", lost.includes("2번째 줄의 REQ-ID를 적어 주세요") && (await p.get()).project.tcs.length === project.tcs.length, lost.split("\n").at(-1));
+    await bring([{ "REQ-ID": reqOf("두 배").toLowerCase(), "우선순위": "높음", "테스트 데이터": "업체가 전날 취소", "테스트 절차": "1. 취소한다", "기대 결과": "돌려받은 금액을 기록한다" }], true);
+    const made = (await p.get()).project.tcs.at(-1);
+    check("[이사] 엑셀에 한글 우선순위와 소문자 REQ를 적어도 알아듣는다", made.priority === "High" && made.reqId === reqOf("두 배") && made.testData === "업체가 전날 취소", JSON.stringify([made.priority, made.reqId]));
     // (이사 화면 끝)
   } finally { await browser.close(); }
 }
@@ -2561,9 +2564,9 @@ async function music() {
     check("[엑셀] 고친 CSV를 가져오면 바뀐 칸만 고치고 새 줄은 추가한다", after.tcs[0].expected === '쉼표, 줄바꿈\n그리고 "따옴표"' && after.tcs[0].steps === one.steps && after.tcs[1].expected === two.expected && after.tcs.length === project.tcs.length + 1 && added.origin === "manual" && added.priority === "High", `${project.tcs.length}건 → ${after.tcs.length}건`);
     let said = "";
     page.on("dialog", (d) => { said = d.message(); });
-    await pickFile("tc.csv", [lines[0], lines[1].replace(/,(High|Medium|Low),/, ",상,")].join("\r\n"));
+    await pickFile("tc.csv", [lines[0], lines[1].replace(/,(High|Medium|Low),/, ",급함,")].join("\r\n"));
     await page.waitForTimeout(500);
-    check("[엑셀] 쓸 수 없는 값이 있으면 어디인지 알리고 아무것도 바꾸지 않는다", said.includes(one.id) && said.includes('"상"') && (await p.get()).project.tcs[0].priority === one.priority, said.split("\n")[2]);
+    check("[엑셀] 쓸 수 없는 값이 있으면 어디인지 알리고 아무것도 바꾸지 않는다", said.includes(one.id) && said.includes('"급함"') && (await p.get()).project.tcs[0].priority === one.priority, said.split("\n")[2]);
     // 엑셀 파일(.xlsx): 글은 공유 문자열로, 숫자만 있는 칸은 숫자로 저장된다
     const X = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
     const strings = ["TC-ID", "테스트 데이터", "기대 결과", "비고", two.id, "첫 줄\n둘째 줄 & <기호>", "다시 확인"];
