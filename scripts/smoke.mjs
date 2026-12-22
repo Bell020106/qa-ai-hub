@@ -2111,6 +2111,8 @@ async function karaoke() {
     check("[노래방] 고대비 화면에서도 고른 줄을 알 수 있다", picked[0] === "solid 3px" && picked[1].startsWith("none"), picked.join(" / "));
     const pressed = [await line('.btn[aria-pressed="true"]'), await line('.btn[aria-pressed="false"]')];
     check("[노래방] 고대비 화면에서도 눌린 단추를 알 수 있다", pressed[0] === "solid 3px" && pressed[1].startsWith("none"), pressed.join(" / "));
+    const fill = await tab.locator(".bar").first().evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e.firstElementChild).backgroundColor !== getComputedStyle(e).backgroundColor]);
+    check("[노래방] 고대비 화면에서도 진행 막대가 보인다", fill[0] === "1px" && fill[1], fill.join(" / "));
     // (노래방 화면 끝)
   } finally { await browser.close(); }
 }

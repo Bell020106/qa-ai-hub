@@ -263,4 +263,6 @@ tr.out td { color: var(--muted); }
   tr.selected { outline: 3px solid Highlight; outline-offset: -3px; }
   .btn[aria-pressed="true"] { outline: 3px solid Highlight; }
   .btn.primary:not(:disabled) { border-width: 2px; border-color: Highlight; }
+  .bar { border: 1px solid CanvasText; }
+  .bar > span { forced-color-adjust: none; background: Highlight !important; border-right: 2px solid Canvas; }
 }
