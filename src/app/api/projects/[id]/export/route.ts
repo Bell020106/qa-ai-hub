@@ -25,7 +25,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const fname = encodeURIComponent(p.name.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"));
 
   if (type === "tc-csv") {
-    const rows = p.tcs.filter((t) => t.status !== "deleted");
+    const ids = url.searchParams.get("ids")?.split(",");
+    const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));
     // 지금 TC로 실행한 가장 최근 결과
     const last = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id);
     const csv = [[...TC_COLUMNS.map(([, label]) => label), "최근 결과", "실행 메모"].join(","), ...rows.map((t) => [...TC_COLUMNS.map(([k]) => cell(k === "status" ? STATUS[t.status] : t[k])), cell(last(t.id)?.status ?? "미실행"), cell(last(t.id)?.message)].join(","))].join("\r\n");

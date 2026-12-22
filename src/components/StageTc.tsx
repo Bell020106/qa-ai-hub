@@ -51,6 +51,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   // 일괄 검수는 지금 목록에 보이는 초안에만 적용한다
   const drafts = rows.filter((t) => t.status === "draft").map((t) => t.id);
   const filtered = Boolean(q || type || state || onlyChanged);
+  const shown = rows.filter((t) => t.status !== "deleted").map((t) => t.id);
   const showAll = () => {
     setQ("");
     setType("");
@@ -85,7 +86,7 @@ export function TcStage({ view, act, busy, go }: StageProps) {
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h2>테스트 케이스</h2>
         <RunBtn primary={false} busy={busy} id="generateTcs" onClick={() => confirm("TC를 다시 생성할까요? 초안이 바뀌지 않은 TC의 검수·수정 내용은 이어받습니다.") && act({ type: "generateTcs", force: true }, "TC를 다시 생성했습니다")}>다시 생성</RunBtn>
-        <a className="btn" href={`/api/projects/${p.id}/export?type=tc-csv`}>CSV 내보내기</a>
+        <a className="btn" href={`/api/projects/${p.id}/export?type=tc-csv${filtered ? `&ids=${shown.join(",")}` : ""}`}>{filtered ? `보이는 ${shown.length}건 CSV` : "CSV 내보내기"}</a>
         <RunBtn busy={busy} id="x" onClick={() => go(4)}>다음: ④ 실행 →</RunBtn>
       </div>
 

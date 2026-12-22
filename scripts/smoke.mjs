@@ -1010,6 +1010,22 @@ async function music() {
   check("[음악] 직접 멈춰 둔 음악은 통화가 끝나도 저절로 켜지지 않는지 확인", want(6, "직접 멈춰 둔").includes("저절로") && want(6, "거절하거나").includes("이어진다"), data(6));
   check("[음악] 이어폰은 선을 뽑을 때와 블루투스가 끊길 때 모두 확인", want(7, "유선").includes("스피커로") && want(7, "블루투스").includes("스피커로") && asked(7).includes("다시 연결하면"), `${data(7)} | ${asked(7)}`);
   check("[음악] 이미 담긴 곡과 이름만 같은 곡을 나눠 확인", want(8, "이미 담긴").includes("하나만") && want(8, "이름은 같지만").includes("담긴다") && asked(8).includes("한꺼번에"), `${data(8)} | ${asked(8)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(3).click();
+    await page.getByLabel("TC 검색").fill("이어폰");
+    const link = page.getByRole("link", { name: /^보이는 \d+건 CSV/ });
+    const [label, href] = [await link.textContent(), await link.getAttribute("href")];
+    const text = await (await fetch(HUB + href)).text();
+    const ids = [...text.matchAll(/^\uFEFF?(TC-\d+),/gm)].map((m) => m[1]);
+    check("[엑셀] 찾아서 추린 TC만 내보낸다", label.includes(`${ids.length}건`) && ids.length > 0 && ids.length < project.tcs.length, `${project.tcs.length}건 중 ${ids.length}건`);
+    // (음악 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (음악 점검 끝)
 }
 
