@@ -1767,6 +1767,7 @@ async function repairVisit() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[출장수리] 새 제품을 권한다는 문장을 접근 권한으로 읽지 않는다", !by("권한다").some((x) => /권한/.test(x.depth3)) && project.design.requirements.find((r) => r.id === reqOf("권한다")).risk !== "R1", `${by("권한다").map((x) => x.depth3).join(", ")}, ${project.design.requirements.find((r) => r.id === reqOf("권한다")).risk}`);
+  check("[출장수리] 모델명을 모를 때 사진으로 접수하는 것을 둘 다 없는 때와 흐린 사진으로 확인한다", want("모델명", "비우고 사진").includes("접수된다") && want("모델명", "도 사진도 없음").includes("되지 않고") && asked("모델명").includes("알아볼 수 없으면"), `${data("모델명")} | ${asked("모델명")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
