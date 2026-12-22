@@ -92,6 +92,8 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘게`, "g"), "min", false],
   // "500자를 넘으면", "3장을 넘지 않아야"
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘으면`, "g"), "min", false],
+  // "투표율이 50%를 넘어야 통과된다"
+  [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘어야`, "g"), "min", false],
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘(?:지 (?:않아야|않도록|않는다|않게|못)|을 수 없)`, "g"), "max", true],
   // "7일 전까지" = 7일 이상 남았을 때, "2일 전부터" = 2일 이하로 남았을 때
   [new RegExp(`(${NUM})\\s*()((?:일|시간|분|주|개월)\\s*전)\\s*까지`, "g"), "min", true],

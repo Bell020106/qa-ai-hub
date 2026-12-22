@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function apartment() {
+  // ── 아파트 관리 ──
+  const p = await create({ domain: "custom", domainName: "주거", platforms: ["Android"], targetUrl: "", spec: "# 아파트\n1. 투표율이 50%를 넘어야 안건이 통과된다.\n2. 택배함에 물건이 72시간 넘게 있으면 관리실로 옮긴다.\n3. 관리비는 매월 25일까지 내야 하고, 늦으면 하루에 0.05%씩 연체료가 붙는다.\n4. 방문 차량은 한 세대에 한 달 60시간까지 무료로 주차할 수 있다.\n5. 투표는 세대당 한 표만 할 수 있다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[아파트] '50%를 넘어야'는 50%에서 안 되고 51%에서 된다", want(1, "50%").includes("허용되지 않") && want(1, "51%").startsWith("허용된다"), data(1));
+  // (아파트 점검 끝)
+}
+
 async function blood() {
   // ── 헌혈 예약 ──
   const p = await create({ domain: "health", platforms: ["Android"], targetUrl: "", spec: "# 헌혈\n1. 체중이 남자는 50kg, 여자는 45kg 이상이어야 한다.\n2. 전혈 헌혈을 하면 8주 뒤부터 다시 헌혈할 수 있다.\n3. 해외에서 돌아온 지 4주가 지나지 않으면 예약할 수 없다.\n4. 예약 시간보다 15분 늦으면 자동으로 취소된다.\n5. 문진표는 헌혈 당일에만 작성할 수 있다.\n6. 예약 하루 전 오후 6시에 확인 문자를 보낸다." });
@@ -1763,7 +1775,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
