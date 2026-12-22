@@ -1400,6 +1400,8 @@ async function lostFound() {
     const block = text.slice(text.indexOf("확인하지 못한 이유"));
     check("[유실물] 리포트에 확인하지 못한 이유를 묶어 보여 준다", text.includes("확인하지 못한 이유") && block.includes("2건 · TC-003, TC-004") && block.indexOf("경찰서 연동") < block.indexOf("시험용 신분증"), block.slice(0, 120).replaceAll("\n", " "));
     check("[유실물] 리포트의 결함에 뜻 없는 '기본 조건'을 적지 않는다", !/사전 조건\n기본 조건/.test(text), "없음");
+    const rows = await paper.locator("table.t").last().innerText();
+    check("[유실물] 리포트의 TC 목록에서 요구사항이 '…'로 잘리지 않는다", rows.includes('"직접 문의"라고 표시한다') && !rows.includes("…"), rows.split("\n").find((l) => l.includes("…")) ?? "없음");
     // (유실물 화면 끝)
   } finally { await browser.close(); }
 }
