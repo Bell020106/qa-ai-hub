@@ -1,7 +1,7 @@
 import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, outsideOf } from "./bounds";
 import { answerGap, bareAnswer, withoutYes } from "../answers";
 import { parseSpec, plain } from "./parse";
-import { MASKED, josa, situationsOf } from "./situations";
+import { MASKED, josa, situationsOf, withoutLabel } from "./situations";
 import type { ResolvedDomain } from "../domains";
 import type { Analysis, Budget, MatrixRow, Platform, Question, Requirement, TestCase } from "../types";
 
@@ -315,7 +315,8 @@ const isErrorCase = (text: string) => (hasErrorCode(text) && !!conditionOf(text)
 const DEVICE_PERMIT = /(위치|카메라|알림|푸시|마이크|사진|갤러리|저장 ?공간|연락처|블루투스|추적)(?: ?(?:접근|사용))? ?권한/;
 
 /** "조리가 시작되면 취소할 수 없다" → "조리가 시작되면"에 해당하는 상태, "품절된 메뉴는 담을 수 없다" → 품절된 메뉴 */
-const bannedState = (text: string) => {
+const bannedState = (said: string) => {
+  const text = withoutLabel(said);
   // "판매자는 자신의 상품에 입찰할 수 없다"
   const own = text.match(/^([가-힣]{2,8})[은는]\s+(?:자신|본인|자기)(?:의|이 [가-힣]+)\s+([가-힣 ]{1,12}?)(?:에게?|을|를|은|는)\s/);
   if (own) return `${own[1]} 계정과 그 사람의 ${own[2]}`;
@@ -327,7 +328,7 @@ const bannedState = (text: string) => {
 };
 
 /** "한 가게만 담을 수 있으며, 다른 가게 메뉴를 담으면 비울지 묻는다" → 다른 가게 메뉴를 담으면 */
-const whenOf = (text: string) => text.match(/(?:^|(?:고|며|만),?\s|[.,]\s)([^".,]{3,40}?[가-힣](?:면|때|경우))(?:에는|에|는|,)?\s/)?.[1];
+const whenOf = (text: string) => withoutLabel(text).match(/(?:^|(?:고|며|만),?\s|[.,]\s)([^".,]{3,40}?[가-힣](?:면|때|경우))(?:에는|에|는|,)?\s/)?.[1];
 
 /** "연속 2회까지만 할 수 있다" */
 const RUN_CAP = /연속(?:으로)?\s*(?:최대\s*)?(\d+)\s*(회|번)\s*까지/;
