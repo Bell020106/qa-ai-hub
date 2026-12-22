@@ -9,7 +9,7 @@ import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { dropShot, saveShot } from "@/lib/shots";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
 import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
-import { ACTION_TYPES, DIRECT, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
+import { ACTION_TYPES, DIRECT, isOpenDefect, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -61,6 +61,8 @@ type Body = {
   runId?: string;
   verdict?: RunResult["verdict"];
   defectId?: string;
+  /** 묶을 때 남길 결함 */
+  into?: string;
   fields?: Partial<Project>;
   path?: string;
   status?: RunStatus;
@@ -398,7 +400,7 @@ export async function POST(req: Request, { params }: Ctx) {
             if (d) p.defects.unshift(d);
           } else if (existing && !isFail && existing.status === "draft") {
             existing.status = "dismissed";
-          } else if (existing && isFail && existing.status === "dismissed") {
+          } else if (existing && isFail && existing.status === "dismissed" && !existing.duplicateOf) {
             existing.status = "draft";
           }
         }, `QA 판정: ${b.tcId} → ${b.verdict}`));
@@ -428,8 +430,23 @@ export async function POST(req: Request, { params }: Ctx) {
             d.status = b.patch.status;
             d.reopenedRunId = undefined;
           }
-          if (b.patch?.status === "draft") d.status = d.jiraKey ? "registered" : "draft";
+          if (b.patch?.status === "draft") {
+            d.status = d.jiraKey ? "registered" : "draft";
+            d.duplicateOf = undefined;
+          }
         }));
+      // 원인이 같은 결함을 하나만 남기고 묶는다
+      case "mergeDefect":
+        return view(updateProject(id, (p) => {
+          const d = p.defects.find((x) => x.id === b.defectId);
+          const into = p.defects.find((x) => x.id === b.into);
+          if (!d || !into) throw new HttpError(404, "결함을 찾을 수 없습니다.");
+          if (d === into || !isOpenDefect(into)) throw new HttpError(400, "열려 있는 다른 결함을 고르세요.");
+          if (!isOpenDefect(d)) throw new HttpError(409, "이미 닫은 결함입니다.", "conflict");
+          // 이 결함에 묶어 둔 것도 함께 옮긴다
+          for (const x of p.defects) if (x.duplicateOf === d.id) x.duplicateOf = into.id;
+          Object.assign(d, { status: "dismissed", duplicateOf: into.id, reopenedRunId: undefined });
+        }, `⑤ 결함 묶음: ${b.defectId} → ${b.into}`));
       case "registerDefect": {
         const p0 = getProject(id);
         const d = p0?.defects.find((x) => x.id === b.defectId);

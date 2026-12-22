@@ -46,6 +46,6 @@ export function fromFile(raw: unknown): Project {
   const ids = new Map([...p.runs.map((r) => [r.id, uid("RUN")] as const), ...p.defects.map((d) => [d.id, uid("DEF")] as const)]);
   const at = (id?: string) => (id && ids.get(id)) || id;
   p.runs = p.runs.map((r) => ({ ...r, id: at(r.id)!, ...((r.status === "queued" || r.status === "running") && { status: "error" as const, error: "다른 PC에서 실행하던 중에 내보낸 기록입니다." }) }));
-  p.defects = p.defects.map((d) => ({ ...d, id: at(d.id)!, runId: at(d.runId)!, passedRunId: at(d.passedRunId), reopenedRunId: at(d.reopenedRunId), waivedId: at(d.waivedId) }));
+  p.defects = p.defects.map((d) => ({ ...d, id: at(d.id)!, runId: at(d.runId)!, passedRunId: at(d.passedRunId), reopenedRunId: at(d.reopenedRunId), waivedId: at(d.waivedId), duplicateOf: at(d.duplicateOf) }));
   return { ...p, id: uid("PRJ"), engine: pickEngine(p.spec), updatedAt: now(), events: [{ at: now(), message: "과제 파일에서 가져옴" }, ...p.events] };
 }

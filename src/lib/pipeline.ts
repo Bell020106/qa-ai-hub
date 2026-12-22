@@ -230,12 +230,20 @@ function moveDefects(p: Project, moved: Record<string, string>) {
 /** 실행 결과를 결함에 반영한다. 같은 TC의 열린 결함이 있으면 이어서 쓴다. */
 export function syncDefects(p: Project, run: Run) {
   let [added, reopened] = [0, 0];
+  const again = new Set<Defect>(); // 묶어 둔 TC가 이번에 실패한 결함
   for (const r of run.results) {
     // 해결로 닫은 결함이 다시 실패하면 그 결함을 다시 연다
     const open = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.status !== "dismissed");
     if (r.status === "PASS" && open) open.passedRunId = run.id;
     if (r.status !== "FAIL") continue;
     if (open && open.runId === run.id) continue;
+    // 다른 결함으로 묶어 둔 TC면 새로 만들지 않고 그 결함이 되풀이된 것으로 센다
+    const merged = !open && p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.duplicateOf);
+    const root = merged && p.defects.find((d) => d.id === merged.duplicateOf && d.status !== "dismissed");
+    if (root) {
+      again.add(root);
+      continue;
+    }
     const d = draftDefect(p, run.id, r);
     if (!d) continue;
     if (open) {
@@ -252,6 +260,15 @@ export function syncDefects(p: Project, run: Run) {
       const waived = p.defects.find((x) => x.tcId === r.tcId && x.tcVersion === run.tcVersion && x.status === "dismissed");
       p.defects.unshift({ ...d, seen: 1, ...(waived && { waivedId: waived.id }) });
       added++;
+    }
+  }
+  for (const d of again) {
+    d.passedRunId = undefined;
+    if (!run.results.some((r) => r.tcId === d.tcId && r.status === "FAIL")) d.seen = (d.seen ?? 1) + 1;
+    if (d.status === "resolved") {
+      d.status = d.jiraKey ? "registered" : "draft";
+      d.reopenedRunId = run.id;
+      reopened++;
     }
   }
   return { added, reopened };

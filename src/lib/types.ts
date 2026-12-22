@@ -234,6 +234,8 @@ export interface Defect {
   waivedId?: string;
   /** 기획서가 바뀌어 근거가 된 TC가 없어졌거나 내용이 달라졌다 */
   outdated?: boolean;
+  /** 원인이 같아 이 결함으로 묶고 닫았다 (남긴 결함의 id) */
+  duplicateOf?: string;
   /** 기각한 이유, 고친 버전처럼 QA가 남긴 말 */
   note?: string;
   createdAt: string;

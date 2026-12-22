@@ -1047,6 +1047,21 @@ async function parcel() {
     const none = await page.getByText("찾는 결함이 없습니다.").count();
     await page.getByLabel("결함 검색").fill("");
     check("[결함 정리] 결함이 많으면 찾아서 보고, 고치던 내용은 남는다", some === 1 && none === 1 && (await typed.inputValue()) === "고치던 제목" && before !== "고치던 제목", `${some}건, 없음 안내 ${none}`);
+    await open();
+    const now1 = (await p.get()).project.defects.filter((d) => d.status === "draft");
+    const [keep, dup] = [now1.find((d) => d.tcId === ids[4]), now1.find((d) => d.tcId === ids[5])];
+    await page.getByLabel("결함 검색").fill(ids[5]);
+    if (await page.getByRole("button", { name: "펼치기" }).locator("visible=true").count()) await page.getByRole("button", { name: "펼치기" }).locator("visible=true").click();
+    await page.getByLabel("같은 결함으로 묶기").locator("visible=true").selectOption(keep.id);
+    await page.getByText("하나로 묶었습니다").first().waitFor();
+    if (process.env.SHOT) { await page.getByLabel("결함 검색").fill(ids[4]); await page.getByRole("button", { name: "펼치기" }).locator("visible=true").click(); await page.screenshot({ path: process.env.SHOT }); }
+    await p.act("updateDefect", { defectId: keep.id, patch: { status: "resolved" } });
+    const after = await fail([ids[5]], "또 비어 있음");
+    const root = after.defects.find((d) => d.id === keep.id);
+    const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html`)).text();
+    check("[결함 정리] 묶은 TC가 다시 실패하면 새로 만들지 않고 남긴 결함을 다시 연다", after.defects.find((d) => d.id === dup.id).duplicateOf === keep.id && root.status === "draft" && !!root.reopenedRunId && root.seen === 2 && !after.defects.some((d) => d.tcId === ids[5] && d.status === "draft") && html.includes("실패 1건을 고쳐야") && html.includes(root.title.slice(0, 20)), `${root.status}, ${root.seen}회`);
+    await p.act("updateDefect", { defectId: dup.id, patch: { status: "draft" } });
+    check("[결함 정리] 묶음을 풀 수 있다", !(await p.get()).project.defects.find((d) => d.id === dup.id).duplicateOf);
     // (택배 화면 끝)
   } finally {
     await browser.close();

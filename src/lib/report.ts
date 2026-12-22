@@ -29,13 +29,14 @@ export function reportHtml(p: Project, run: Run) {
   // 다시 실패한 결함은 최신 실행으로 옮겨 가므로, 이 실행에서 실패한 TC로도 찾는다
   const failed = new Set(run.results.filter((r) => final(r) === "FAIL").map((r) => r.tcId));
   const own = (tcId: string) => p.defects.filter((d) => d.tcId === tcId && d.tcVersion === run.tcVersion);
+  const roots = new Set([...failed].flatMap((id) => own(id).flatMap((d) => d.duplicateOf ?? [])));
   const LEVEL = ["Critical", "Major", "Minor", "Trivial"];
   // TC 없이 직접 찾은 결함은 가장 최근 실행의 리포트에 함께 싣는다
-  const defects = p.defects.filter((d) => d.status !== "dismissed" && ((d.tcId === DIRECT && isOpenDefect(d) && run.id === p.runs[0]?.id) || d.runId === run.id || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
+  const defects = p.defects.filter((d) => d.status !== "dismissed" && ((d.tcId === DIRECT && isOpenDefect(d) && run.id === p.runs[0]?.id) || d.runId === run.id || roots.has(d.id) || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
     // 화면과 글은 이 실행에서 본 것으로
     .map((d) => { const r = d.runId === run.id ? undefined : run.results.find((x) => x.tcId === d.tcId); return r ? { ...d, actual: r.message, screenshot: r.screenshot } : d; })
     .sort((a, b) => LEVEL.indexOf(a.severity) - LEVEL.indexOf(b.severity));
-  const waived = [...failed].filter((id) => own(id).length && own(id).every((d) => d.status === "dismissed"));
+  const waived = [...failed].filter((id) => own(id).length && own(id).every((d) => d.status === "dismissed" && !d.duplicateOf));
   const toFix = failed.size - waived.length;
   const active = same ? (p.design?.requirements ?? []).filter((r) => r.scope === "진행" || r.scope === "회귀") : [];
   const statusOf = (reqId: string) => {
