@@ -1023,6 +1023,7 @@ async function reading() {
   check("[읽기] '이후 이용할 수 없다', '두 개 이상 고를 수 없다'를 허용으로 뒤집지 않는다", more(1) === "00:59x 01:00o 01:01o 04:59o 05:00o 05:01x" && more(2) === "21:59x 22:00o 22:01o" && more(3) === "1개x 2개o 3개o" && !tcs2.some((t) => /^REQ-00[123]$/.test(t.reqId) && t.expected.startsWith("허용")), [1,2,3].map(more).join(" / "));
   check("[읽기] '결제할 때는', '쉬면', '아기는 무료다'를 막는 조건으로 읽지 않는다", more(4) === "49,999원x 50,000원o 50,001원o" && more(5) === "1주x 2주o 3주o" && more(6) === "11개월o 12개월o 13개월x" && !tcs2.some((t) => /^REQ-00[456]$/.test(t.reqId) && t.expected.includes("허용되지 않고")), [4,5,6].map(more).join(" / "));
   check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간o 8시간o 9시간x", [7,13,8].map(more).join(" / "));
+  check("[읽기] '많아야 10장', '적어도 3명', '2매로 제한'을 읽는다", more(9) === "9장o 10장o 11장x" && more(10) === "2명x 3명o 4명o" && more(14) === "1매o 2매o 3매x", [9,10,14].map(more).join(" / "));
   // (읽기 2차 끝)
 }
 

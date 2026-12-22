@@ -106,6 +106,10 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   [new RegExp(`${VALUE}\\s*(?:[을를이가]?\\s*넘는|[을를]\\s*벗어나면)`, "g"), "min", false],
   // "8시간을 넘겨 일할 수 없다"
   [new RegExp(`${VALUE}\\s*[을를]?\\s*넘겨(?:서)?(?=[^.,]*(?:수 없|못한다|않는다))`, "g"), "max", true],
+  // "많아야 10장이다", "적어도 3명이", "1인당 2매로 제한한다"
+  [new RegExp(`(?:많아야|많아도|기껏해야)\\s*${VALUE}`, "g"), "max", true],
+  [new RegExp(`적어도\\s*${VALUE}`, "g"), "min", true],
+  [new RegExp(`${VALUE}(?:으로|로)\\s*(?:제한|한정)`, "g"), "max", true],
   // "30분 넘게 늦으면"
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘게`, "g"), "min", false],
   // "500자를 넘으면", "3장을 넘지 않아야"
