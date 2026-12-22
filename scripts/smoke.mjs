@@ -1009,6 +1009,7 @@ async function cafe() {
   check("[카페] 1년 동안 30잔은 기간과 수를 함께 확인", want(2, "안에 29잔").includes("일어나지 않는다") && want(2, "오래된 1잔").includes("세지 않아") && !data(2).includes("하루 전") && !asked(2).includes("29잔"), data(2));
   check("[카페] 스탬프를 넘겨 모으면 남은 것이 사라지지 않는다", want(3, "9개에서 한 번에 2개").includes("남은 1개가") && want(3, "스탬프 20개").includes("두 번"), data(3));
   check("[카페] 생일 7일 전 발급을 하루 앞뒤와 날짜 변경으로 확인", data(4).includes("8일, 7일, 6일") && data(4).includes("변경한 대상"), data(4));
+  check("[카페] 주문하는 도중에 매장이 닫힌 경우도 확인", want(5, "닫힌 뒤").includes("결제되지 않는다") && !data(5).includes("1초 안에"), data(5));
   // (카페 점검 끝)
 }
 

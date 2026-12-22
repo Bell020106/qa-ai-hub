@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -307,6 +307,18 @@ function collect(text: string): Situations | undefined {
     { label: has(n), value: has(n), applies: true, expected: `한 번 일어난다: ${act}` },
     { label: "한 번에 넘김", value: `${has(n - 1)}에서 한 번에 2${unit} 추가`, applies: true, expected: `한 번 일어나고 남은 1${josa(unit, "이", "가")} 사라지지 않는다` },
     { label: "두 번 채움", value: `한 번에 ${has(n * 2)}`, applies: true, expected: `두 번 일어난다: ${act}` },
+  ] };
+}
+
+/** "매장이 문을 닫으면 앱 주문을 받지 않는다": 담아 둔 채 닫힌 경우까지 */
+function closed(text: string): Situations | undefined {
+  const m = text.match(/^([가-힣]+[이가] (?:문을 닫|영업을 마치|영업을 끝내|휴무이|쉬|마감하|마감되)[가-힣]*면)\s+(?:[가-힣]+ )?(주문|예약|접수|신청)[을를은]?\s*(?:받지 않|할 수 없|중단)/);
+  if (!m) return undefined;
+  const [, when, what] = m;
+  return { axis: "경계값", note: `${what}을 받는 때와 받지 않는 때`.replace("접수을", "접수를"), points: [
+    { label: "열려 있을 때", value: `"${when}"에 해당하지 않는 상태`, applies: false, expected: `${josa(what, "이", "가")} 된다` },
+    { label: "닫은 뒤", value: `"${when}"에 해당하는 상태`, applies: true, expected: `${josa(what, "이", "가")} 되지 않고, 언제 다시 되는지 알 수 있다` },
+    { label: `${what}하는 도중에 닫힘`, value: `열려 있을 때 화면을 열고, 닫힌 뒤 ${josa(what, "을", "를")} 마치려는 상태`, applies: true, expected: `마지막 단계에서 막히고 결제되지 않는다` },
   ] };
 }
 
