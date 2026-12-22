@@ -1031,6 +1031,9 @@ async function bus() {
     await page.getByText("TC 3건에 실행 액션을 채웠습니다").waitFor();
     const filled = (await p.get()).project.tcs.filter((t) => t.actions.length);
     check("[문장 실행] 끝까지 읽은 문장에만 액션을 채우고, 모르는 조건·없는 버튼은 두지 않는다", filled.map((t) => t.reqId).join() === "REQ-001,REQ-002,REQ-003", filled.map((t) => `${t.reqId} ${t.actions.length}`).join());
+    await open(4);
+    const offer = await page.getByRole("button", { name: /Web TC \d+건 자동 실행/ }).innerText();
+    check("[문장 실행] 키가 없으면 실행할 수 있는 TC만 돌린다", offer.includes("Web TC 3건"), offer);
     // (버스 화면 끝)
     await p.act("startRun", { tcIds: filled.map((t) => t.id) });
     const run = (await wait(p, (x) => x.runs[0]?.status === "done" || x.runs[0]?.status === "error")).runs[0];

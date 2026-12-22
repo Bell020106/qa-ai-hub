@@ -81,6 +81,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const withActions = web.filter((t) => t.actions.length).length;
   // 자동으로 할 수 없는 TC: Web이 아니거나, 액션도 AI 키도 없는 것
   const manualOnly = live.filter((t) => t.platform !== "Web" || (!t.actions.length && !view.env.claude));
+  // 액션도 AI 키도 없는 TC를 돌리면 BLOCKED만 쌓이므로 자동 실행에서 뺀다
+  const doable = web.filter((t) => t.actions.length || view.env.claude);
   const active = p.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"));
   const manualActive = p.runs.some((r) => r.kind === "manual" && r.status === "running");
   // 가장 최근 결과가 통과가 아닌 Web TC만 다시 실행
@@ -103,8 +105,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
         <div className="panel-head">
           <h2>테스트 실행</h2>
           {/* Web TC가 하나도 없는 앱·API 과제에는 누를 수 없는 버튼을 보여 주지 않는다 */}
-          {web.length > 0 && <RunBtn busy={busy} id="startRun" disabled={active || !p.targetUrl} onClick={() => { setRunId(null); act({ type: "startRun" }, "실행을 요청했습니다 — 워커가 가져갑니다"); }}>
-            ▶ Web TC {web.length}건 자동 실행
+          {web.length > 0 && <RunBtn busy={busy} id="startRun" disabled={active || !p.targetUrl || !doable.length} onClick={() => { setRunId(null); act({ type: "startRun", tcIds: doable.map((t) => t.id) }, "실행을 요청했습니다 — 워커가 가져갑니다"); }}>
+            ▶ Web TC {doable.length}건 자동 실행
           </RunBtn>}
           {retry.length > 0 && retry.length < web.length && <button className="btn" disabled={!!busy || active} onClick={() => { setRunId(null); act({ type: "startRun", tcIds: retry }, "실패·보류한 TC만 다시 실행합니다"); }}>↻ 실패·BLOCKED {retry.length}건만</button>}
           {retryManual.length > 0 && retryManual.length < manualOnly.length && <button className="btn" disabled={!!busy || manualActive} onClick={() => startManual(retryManual)}>✍ 실패·BLOCKED {retryManual.length}건만 다시</button>}
@@ -112,7 +114,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
         </div>
         <div className="row small">
           {web.length > 0 && <span>대상: <b>{p.targetUrl || "(미설정 — 기획서 탭에서 입력하면 자동 실행할 수 있습니다)"}</b></span>}
-          <span className="muted">{!web.length ? `앱·기기·API TC ${live.length}건` : <>· 결정적 액션 {withActions}건 / 자연어 {web.length - withActions}건 {web.length > withActions && (view.env.claude ? "(AI 에이전트가 실행)" : "(액션을 추가하거나 수동 실행)")}{live.length > web.length && ` / 앱·기기·API ${live.length - web.length}건 (수동 실행)`}</>}</span>
+          <span className="muted">{!web.length ? `앱·기기·API TC ${live.length}건` : <>· 결정적 액션 {withActions}건 / 자연어 {web.length - withActions}건 {web.length > withActions && (view.env.claude ? "(AI 에이전트가 실행)" : <>(자동 실행에서 빠집니다. <button className="btn sm" onClick={() => go(3)}>③에서 액션 넣기</button>)</>)}{live.length > web.length && ` / 앱·기기·API ${live.length - web.length}건 (수동 실행)`}</>}</span>
         </div>
         {fresh.length > 0 && fresh.length < live.length && <div className="callout small row">
           <span className="grow">기획서를 고친 뒤 바뀐 TC가 {fresh.length}건 있습니다. 나머지는 내용이 그대로입니다.</span>
