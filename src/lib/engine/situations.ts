@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? lateFee(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -405,6 +405,20 @@ function dayBeforeAt(text: string): Situations | undefined {
     { label: "보내기 전에 취소", value: `${at} 전에 ${josa(what, "을", "를")} 취소한 사람`, applies: false, expected: "받지 않는다" },
     { label: "날짜를 바꿈", value: `${josa(what, "을", "를")} 다른 날로 바꾼 사람`, applies: true, expected: `전 날짜로는 받지 않고, 새 날짜의 ${ahead} 전에 한 번만 받는다` },
     { label: "시각이 지난 뒤에 잡음", value: `${what} ${ahead} 전 ${at}가 지난 뒤에 잡은 ${what}`, applies: true, open: true, expected: "바로 받는지, 받지 않는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "매월 25일까지 내야 하고, 늦으면 하루에 0.05%씩 연체료가 붙는다": 늦으면 막는 것이 아니라 날마다 더 받는다 */
+function lateFee(text: string): Situations | undefined {
+  const m = text.match(/(\d{1,2})일까지\s[^.]*(?:늦으면|지나면|넘기면|밀리면)\s+(?:하루(?:에|마다|당)?|매일)\s*(\d+(?:\.\d+)?)%씩?[^.]*(연체료|연체 ?이자|가산금)/);
+  if (!m || Number(m[1]) > 27) return undefined;
+  const [day, rate, name] = [Number(m[1]), Number(m[2]), m[3]];
+  const won = (n: number) => `${Math.round((100000 * rate * n) / 100).toLocaleString("ko-KR")}원`;
+  return { axis: "경계값", note: `${day}일까지와 ${name}`, ask: `${day}일이 주말이나 공휴일이면`, points: [
+    { label: "마감일에 냄", value: `낼 돈 100,000원을 ${day}일 23:59에 냄`, applies: false, expected: `${josa(name, "이", "가")} 붙지 않는다` },
+    { label: "하루 늦음", value: `낼 돈 100,000원을 ${day + 1}일에 냄`, applies: true, expected: `하루치 ${name} ${josa(won(1), "이", "가")} 붙는다` },
+    { label: "이틀 늦음", value: `낼 돈 100,000원을 ${day + 2}일에 냄`, applies: true, expected: `이틀치 ${name} ${josa(won(2), "이", "가")} 붙는다. ${name}에 다시 ${josa(name, "이", "가")} 붙지 않는지도 확인한다` },
+    { label: "마감일이 쉬는 날", value: `${day}일이 일요일인 달에 다음 날 냄`, applies: true, open: true, expected: `${josa(name, "이", "가")} 붙는지 기록해 PM에게 확인한다` },
   ] };
 }
 
