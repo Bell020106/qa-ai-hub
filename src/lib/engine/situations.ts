@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -898,6 +898,18 @@ function gradeBands(text: string): Situations | undefined {
   const points = bands.flatMap((b) => [...new Set([b.from, b.to])].map((v) => ({ label: `${b.name} ${v === b.from ? "시작" : "끝"} (${v})`, value: String(v), applies: true, expected: `"${b.name}"${josa(b.name, "으로", "로").slice(b.name.length)} 표시된다` })));
   if (top && Number(top[1]) === last.to + 1) points.push({ label: `${top[2]} 시작 (${top[1]})`, value: top[1], applies: true, expected: `"${top[2]}"${josa(top[2], "으로", "로").slice(top[2].length)} 표시된다` });
   return { axis: "경계값", note: bands.map((b) => b.name).join("/"), ask: "값을 받지 못했거나 정한 범위를 벗어나면", points };
+}
+
+/** "시간별 예보는 24시간까지 옆으로 밀어서 본다": 넘기면 막히는 것이 아니라 거기서 끝난다 */
+function scrollSpan(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+별 [가-힣]+|[가-힣]+)[은는]\s+(?:최대 )?(\d+)\s*(시간|일|주)(?:까지|치를?)\s+(?:옆으로 |좌우로 |위아래로 )?(?:밀어서?|넘겨서?|스크롤(?:해서|하여)?)\s*(?:볼 수 있|본|보여)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, n, unit] = m;
+  return { axis: "경계값", note: `${what} ${n}${unit}`, points: [
+    { label: "맨 앞", value: "화면을 처음 엶", applies: true, expected: `지금부터의 ${josa(what, "이", "가")} 맨 앞에 나온다. 이미 지난 것이 먼저 나오지 않는다` },
+    { label: "맨 끝", value: "끝까지 밀기", applies: true, expected: `${n}${unit}째까지 빠진 칸 없이 나오고 거기서 멈춘다` },
+    { label: "날짜가 바뀌는 곳", value: "밤 12시를 지나는 곳까지 밀기", applies: true, expected: "날짜가 바뀐 것을 알 수 있다" },
+  ] };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */
