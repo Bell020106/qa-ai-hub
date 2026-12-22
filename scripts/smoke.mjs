@@ -2011,6 +2011,7 @@ async function weddingHall() {
   check("[결혼식장] 마친 일의 줄을 되돌린 때와 다시 켠 때로 확인한다", want("줄이 그어진다", "다시 누름").includes("없어진다") && want("줄이 그어진다", "껐다 켬").includes("그대로") && asked("줄이 그어진다").includes("아래로"), `${data("줄이 그어진다")} | ${asked("줄이 그어진다")}`);
   check("[결혼식장] QR 코드 좌석 안내를 바뀐 뒤, 다른 코드, 앱이 없는 하객으로 확인한다", want("QR 코드", "바꾼 뒤").includes("바뀐 좌석") && want("QR 코드", "관계없는").includes("읽을 수 없는") && data("QR 코드").includes("앱을 깔지 않은") && asked("QR 코드").includes("정해지지"), `${data("QR 코드")} | ${asked("QR 코드")}`);
   check("[결혼식장] 둘이 승인하는 축하 글을 승인 전, 한 사람만, 고친 뒤로 확인한다", want("축하 글은", "아무도").includes("보이지 않는다") && want("축하 글은", "신랑과 신부가 모두").startsWith("보인다") && data("축하 글은").includes("신랑만") && asked("축하 글은").includes("한 사람만"), `${data("축하 글은")} | ${asked("축하 글은")}`);
+  check("[결혼식장] 다음 날 사진을 당일 23:59, 다음 날, 준비가 늦은 때로 확인한다", want("끝나면 다음 날", "23:59").includes("없다") && want("끝나면 다음 날", "5월 21일").includes("있다") && asked("끝나면 다음 날").includes("몇 시부터"), `${data("끝나면 다음 날")} | ${asked("끝나면 다음 날")}`);
   // (결혼식장 점검 끝)
   const browser = await chromium.launch();
   try {
