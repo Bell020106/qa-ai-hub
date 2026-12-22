@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1391,6 +1391,25 @@ function chargeUnit(text: string): Situations | undefined {
     { label: "단위만큼 부족", value: `${won(unit)} 부족`, applies: true, expected: `${josa(won(unit), "을", "를")} ${act}하고 잔액은 0원이 된다` },
     { label: "단위보다 1원 더 부족", value: `${won(unit + 1)} 부족`, applies: true, expected: `${josa(won(unit * 2), "을", "를")} ${act}한다` },
     { label: `${act} 뒤 실패`, value: `${act}은 됐지만 그다음 처리가 실패함`, applies: true, expected: `${act}한 돈이 잔액에 그대로 남고, 두 번 ${act}되지 않는다` },
+  ] };
+}
+
+/** "같은 사람에게 같은 금액을 1분 안에 다시 보내면 한 번 더 묻는다" */
+function sameAgain(text: string): Situations | undefined {
+  const m = text.match(/같은\s+([가-힣]+)(?:에게|한테|으로|에서|로)\s+같은\s+([가-힣]+)[을를]\s+(\d+)\s*(초|분|시간)\s*(?:안에|이내에?)\s*(?:다시|또)\s+[가-힣]+면\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, who, what, num, unit, rest] = m;
+  const small = { 초: "초", 분: "초", 시간: "분" }[unit]!;
+  const size = Number(num) * (unit === "초" ? 1 : 60);
+  const act = rest.trim();
+  const yes = `다음이 일어난다: ${act}`;
+  const no = `다음이 일어나지 않는다: ${act}`;
+  return { axis: "경계값", note: `같은 ${who}, 같은 ${what}, ${num}${unit}`, points: [
+    { label: "시간 안", value: `둘 다 같고 ${size - 1}${small} 뒤`, applies: true, expected: yes },
+    { label: "시간이 지남", value: `둘 다 같고 ${size + 1}${small} 뒤`, applies: false, expected: no },
+    { label: `${what}만 다름`, value: `같은 ${who}, 다른 ${josa(what, "으로", "로")} 곧바로`, applies: false, expected: no },
+    { label: `${who}만 다름`, value: `다른 ${who}, 같은 ${josa(what, "으로", "로")} 곧바로`, applies: false, expected: no },
+    { label: "앞의 것이 실패함", value: "앞의 것이 실패한 뒤 곧바로 다시", applies: false, open: true, expected: "실패한 것도 앞의 것으로 치는지 기록해 PM에게 확인한다" },
   ] };
 }
 

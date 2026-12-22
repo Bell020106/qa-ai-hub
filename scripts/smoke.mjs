@@ -1007,6 +1007,7 @@ async function remit() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[송금] 하루 한도를 나눠 보낸 합계와 날이 바뀐 때로 확인", want(1, "뒤 500,000원").includes("0원이 된다") && want(1, "뒤 500,001원").startsWith("막히고") && want(1, "다음 날 00:00").includes("다시 시작"), data(1));
   check("[송금] 만 원 단위 충전을 1원, 만 원, 만 1원 부족할 때로 확인", want(2, "1원 부족").startsWith("10,000원을 충전") && want(2, "10,000원 부족").includes("0원") && want(2, "10,001원 부족").startsWith("20,000원을"), data(2));
+  check("[송금] 1분 안에 다시 보내기를 59초, 61초와 하나만 다른 때로 확인", want(3, "59초 뒤").startsWith("다음이 일어난다") && want(3, "61초 뒤").startsWith("다음이 일어나지 않") && want(3, "다른 금액").includes("않는다") && want(3, "다른 사람").includes("않는다"), data(3));
   // (송금 점검 끝)
 }
 
