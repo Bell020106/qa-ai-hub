@@ -142,7 +142,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
         <>
           <div className="row">
             <b>실행 기록</b>
-            <select style={{ width: 300 }} value={run.id} onChange={(e) => setRunId(e.target.value)}>
+            <select style={{ width: 300 }} aria-label="실행 기록 고르기" value={run.id} onChange={(e) => setRunId(e.target.value)}>
               {p.runs.map((r) => <option key={r.id} value={r.id}>{fmtTime(r.createdAt)} · {r.kind === "manual" ? "수동" : "자동"} · {{ queued: "대기", running: "실행 중", done: "완료", error: "오류", canceled: "중단" }[r.status]} · {r.results.length}/{r.tcIds.length}</option>)}
             </select>
             <a className="btn sm" href={`/api/projects/${p.id}/export?type=report-html&runId=${run.id}`}>결과 리포트 (HTML)</a>
@@ -564,7 +564,7 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
     <div className="panel" style={!isOpenDefect(d) ? { opacity: 0.55 } : undefined}>
       <div className="row mb">
         <Badge k={d.severity === "Critical" || d.severity === "Major" ? "FAIL" : "P1"}>{d.severity}</Badge>
-        <input className="grow" style={{ fontWeight: 700 }} value={f.title} onChange={set("title")} />
+        <input className="grow" aria-label={`${d.id} 결함 제목`} style={{ fontWeight: 700 }} value={f.title} onChange={set("title")} />
         {d.status === "registered" ? <Badge k="ok">Jira {d.jiraKey}</Badge> : d.duplicateOf ? <Badge>중복</Badge> : d.status === "dismissed" ? <Badge>기각</Badge> : d.status === "resolved" ? <Badge k="ok">해결</Badge> : <Badge k="accent">초안</Badge>}
         {d.reopenedRunId && isOpenDefect(d) && <Badge k="FAIL">다시 발생</Badge>}
         {!open && dirty && <Badge k="P1">저장 안 됨</Badge>}

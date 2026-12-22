@@ -1524,6 +1524,7 @@ async function store() {
         for (const k of ["nameless", "faint"]) all[k].push(...got[k].map((x) => `${s || path} ${x}`));
       }
     }
+    check("[편의점] 모든 화면의 칸과 단추에 화면 낭독기가 읽을 이름이 있다", !all.nameless.length, all.nameless.join(" | ") || "빠짐없음");
     // (편의점 화면 끝)
   } finally { await browser.close(); }
 }
