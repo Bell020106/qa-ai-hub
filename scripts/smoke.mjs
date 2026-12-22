@@ -1077,6 +1077,7 @@ async function carPrice() {
   check("[시세] 'ISO 8601(UTC)'을 날짜가 달라지는 시각과 모든 날짜 항목으로 확인한다", want("ISO 8601", "08:00").includes("2026-12-31T23:00:00Z") && by("ISO 8601").length === 3, data("ISO 8601"));
   check("[시세] 커서로 나눠 받기를 0건, 딱 맞음, 한 건 넘침, 도중 추가, 잘못된 커서로 확인한다", want("next_cursor", "전체 20건").includes("값이 없다") && want("next_cursor", "전체 21건").includes("1건이 나오며") && want("next_cursor", "새 자료").includes("다시 나오거나"), data("next_cursor"));
   check("[시세] '최대 100이며 넘으면 100으로 처리'를 100, 101, 아주 큰 값, 0과 음수, 생략으로 확인한다", want("limit", "limit=101").includes("오류를 내지 않고 100") && want("limit", "-1").includes("PM에게") && by("limit").length === 5, data("limit"));
+  check("[시세] 멱등키를 같은 내용, 동시 요청, 끊긴 뒤 재요청, 다른 내용, 처음이 실패로 확인한다", want("Idempotency-Key", "동시에").includes("한 건만") && want("Idempotency-Key", "내용을 바꿔").includes("PM에게") && by("Idempotency-Key").length === 5, data("Idempotency-Key"));
   // (시세 점검 끝)
 }
 

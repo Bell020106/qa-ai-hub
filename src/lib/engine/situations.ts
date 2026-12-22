@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3096,6 +3096,19 @@ function clampTo(text: string): Situations | undefined {
     { label: "아주 큰 값", value: `${name}=999999999999`, applies: true, expected: `서버 오류 없이 ${n}으로 처리한다` },
     { label: "0과 음수", value: `${name}=0, ${name}=-1`, applies: false, open: true, expected: "서버 오류(5xx)가 나지 않는다. 어떻게 처리하는지 기록해 PM에게 확인한다" },
     { label: "보내지 않음", value: `${name} 없이 요청`, applies: false, expected: "정해 둔 기본값으로 처리한다" },
+  ] };
+}
+
+/** "같은 Idempotency-Key로 다시 요청하면 처음 결과를 그대로 반환한다" */
+function idempotent(text: string): Situations | undefined {
+  const key = text.match(/Idempotency-?Key|멱등 ?키/i)?.[0];
+  if (!key || !/(?:다시|두 번|재)\s*(?:요청|호출|보내)/.test(text)) return undefined;
+  return { axis: "경계값", note: `같은 ${key}로 다시 요청`, ask: `같은 ${key}로 다른 내용을 보내면`, points: [
+    { label: "같은 키, 같은 내용", value: `같은 ${key}와 같은 내용으로 두 번 요청`, applies: true, expected: "두 응답의 코드와 내용이 같고, 자료는 한 건만 생긴다" },
+    { label: "동시에 요청", value: `같은 ${key}로 동시에 두 번 요청`, applies: true, expected: "자료는 한 건만 생긴다" },
+    { label: "응답을 못 받음", value: `첫 요청의 응답을 받기 전에 연결을 끊고 같은 ${key}로 다시 요청`, applies: true, expected: "처음 처리한 결과를 받고, 자료는 한 건만 생긴다" },
+    { label: "같은 키, 다른 내용", value: `같은 ${key}로 내용을 바꿔 요청`, applies: false, open: true, expected: "처음 결과를 주는지 오류를 내는지 기록해 PM에게 확인한다" },
+    { label: "처음이 실패", value: `첫 요청이 서버 오류로 실패한 뒤 같은 ${key}로 다시 요청`, applies: false, open: true, expected: "다시 처리하는지, 실패한 결과를 되풀이하는지 기록해 PM에게 확인한다" },
   ] };
 }
 
