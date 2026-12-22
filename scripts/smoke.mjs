@@ -1053,12 +1053,19 @@ async function calendar() {
     const left = (await p.get()).project.runs[0].results;
     check("[수동 증적] 잘못 누른 기록을 지워 대기로 되돌린다", left.length === 1 && (await rows.nth(1).innerText()).includes("대기"), await rows.nth(1).innerText());
     // (캘린더 화면 끝)
+    let warned = "";
+    page.on("dialog", (d) => { warned = d.message(); });
+    await rows.nth(2).click();
+    await page.getByLabel("화면 이미지").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: png });
+    await page.getByAltText(/에 붙인 화면/).waitFor();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
     await page.getByRole("button", { name: "수동 실행 마무리" }).click();
     await page.getByText("수동 실행을 마무리했습니다").first().waitFor();
     const end = (await p.get()).project;
     const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${end.runs[0].id}`)).text();
     check("[수동 증적] 확인한 기기가 다음 TC에 이어지고 결함과 리포트에 들어간다", kept.startsWith("Galaxy S25") && end.defects[0].environment.includes("Galaxy S25") && html.includes("확인한 기기 Galaxy S25"), end.defects[0].environment);
     check("[수동 증적] 붙인 화면이 결함과 리포트에 들어간다", end.defects[0].screenshot === bad.screenshot && html.includes("data:image/png;base64,"), end.defects[0].screenshot);
+    check("[수동 증적] 저장하지 않은 화면이 있으면 마무리 전에 알린다", /TC-003에 붙이거나 뺀 화면/.test(warned), warned);
     // (캘린더 마무리 끝)
   } finally {
     await browser.close();

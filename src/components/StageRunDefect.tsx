@@ -203,6 +203,7 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }
   const note = notes[cur] ?? (prev && prev.status !== "PASS" ? prev.message : "");
   const doneIds = run.results.map((r) => r.tcId);
   const added = shotOf(cur);
+  const loose = run.tcIds.filter((id) => shotOf(id) !== undefined);
   const shot = added === undefined ? prev?.screenshot : added;
   const pick = useRef<HTMLInputElement>(null);
   const [shotErr, setShotErr] = useState("");
@@ -295,7 +296,7 @@ function ManualRun({ run, projectId, tcs, act, notes, setNote, shotOf, setShot }
             </div>
           </>
         ) : <div className="empty small">삭제된 TC입니다.</div>}
-        <div className="row"><span className="grow small muted">남은 TC {left}건{only && left > 0 && ` · ${only} ${shown.filter((id) => !doneIds.includes(id)).length}건`}</span><button className={`btn ${left ? "" : "primary"}`} onClick={() => (!left || confirm(`${left}건이 남았습니다. 기록하지 않고 마무리할까요?`)) && act({ type: "finishManualRun", runId: run.id }, "수동 실행을 마무리했습니다")}>수동 실행 마무리</button></div>
+        <div className="row"><span className="grow small muted">남은 TC {left}건{only && left > 0 && ` · ${only} ${shown.filter((id) => !doneIds.includes(id)).length}건`}</span><button className={`btn ${left ? "" : "primary"}`} onClick={() => (!(left || loose.length) || confirm([left && `${left}건이 남았습니다. 기록하지 않고 마무리할까요?`, loose.length && `${loose.join(", ")}에 붙이거나 뺀 화면은 결과를 누르지 않아 저장되지 않습니다.`].filter(Boolean).join("\n"))) && act({ type: "finishManualRun", runId: run.id }, "수동 실행을 마무리했습니다")}>수동 실행 마무리</button></div>
       </div>
     </div>
   );
