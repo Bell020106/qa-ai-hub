@@ -267,6 +267,9 @@ const bannedState = (text: string) => {
 /** "한 가게만 담을 수 있으며, 다른 가게 메뉴를 담으면 비울지 묻는다" → 다른 가게 메뉴를 담으면 */
 const whenOf = (text: string) => text.match(/(?:^|(?:고|며|만),?\s|[.,]\s)([^".,]{3,40}?[가-힣](?:면|때|경우))(?:에는|에|는|,)?\s/)?.[1];
 
+/** "연속 2회까지만 할 수 있다" */
+const RUN_CAP = /연속(?:으로)?\s*(?:최대\s*)?(\d+)\s*(회|번)\s*까지/;
+
 /** "60초 동안 화면을 만지지 않으면": 조작하면 시간을 처음부터 다시 세야 한다 */
 const idleOf = (text: string) => {
   const m = text.match(/(\d+)\s*(초|분)\s*(?:동안|간|이상)\s[^.,"]{0,12}(?:만지|조작|입력|움직|움직임|사용|활동|터치)[가-힣]*\s?(?:않으면|없으면|안 하면)/);
@@ -283,6 +286,8 @@ function exceptionOf(text: string, platform: Platform): { name: string; data: st
   if (isForbidden(text)) return { name: "금지된 동작 시도", data: bannedState(text) ?? "금지 조건을 갖춘 계정·데이터", step: "막혀 있어야 하는 동작을 화면과 URL·API로 시도한다", expected: `동작이 막히고 데이터가 바뀌지 않는다: ${text.replace(/\.$/, "")}` };
   if (/^(확률|반복)/.test(measureOf(text)?.name ?? "")) return { name: "결과가 나오는 도중 중단", data: "결과가 나오기 직전에 종료하거나 연결을 끊은 상태", step: "결과가 나오기 직전에 종료하고 다시 접속한다", expected: "사용한 재화와 받은 결과가 짝이 맞는다. 재화만 줄거나 결과만 남지 않고, 결과가 다시 뽑히지도 않는다" };
   if (aheadOf(text)) return { name: "보낼 이유가 없어진 대상", data: "보낼 시점 전에 취소·해지·변경한 대상", step: "예정된 시점 전에 취소하거나 날짜를 바꾼다", expected: "취소한 대상에게는 가지 않고, 날짜를 바꾼 대상에게는 새 날짜에 맞춰 한 번만 간다" };
+  const run = text.match(RUN_CAP);
+  if (run) return { name: "중간에 끊고 다시", data: `${run[1]}${run[2]} 연속으로 한 뒤 한 번 쉬고 다시 ${run[1]}${run[2]}`, step: `한도까지 연속으로 하고, 한 번은 하지 않은 다음 다시 해 본다`, expected: `세던 횟수가 처음부터 다시 시작되어 다시 ${run[1]}${run[2]}까지 된다. 규칙: ${text.replace(/\.$/, "")}` };
   const idle = idleOf(text);
   if (idle) return { name: "끝나기 직전에 다시 조작", data: `${idle.before}째에 한 번 조작`, step: `${idle.before} 동안 두었다가 한 번 조작하고, 다시 ${idle.before} 동안 둔다`, expected: `아무 일도 일어나지 않는다. 마지막 조작부터 ${idle.at}가 지나야 일어난다: ${text.replace(/\.$/, "")}` };
   const flow = flowOf(text);
@@ -501,7 +506,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
         const isUi = r.risk === "R4";
         // 경계값 TC가 조건 안의 값을 이미 다루므로 정상 흐름과 겹치지 않게 한다
         if (!points || measureOf(r.description)?.name === "순서 확인") matrix.push({ reqId: r.id, axis: isUi ? "UI" : "정상", platform, planned: 1, note: isUi ? "노출·문구" : measureOf(r.description)?.name ?? "기본 흐름" });
-        if (points ? idleOf(r.description) || CONTEND.test(r.description) || /(입력|첨부|업로드)/.test(r.description) || STREAK.test(r.description) || ONCE.test(r.description) : r.risk === "R1" || flowOf(r.description) || aheadOf(r.description) || planB(r.description) || RETRY.test(r.description) || ONCE.test(r.description) || isAfter(r.description) || isEndpoint(r.description) || ENUM.test(r.description) || /(입력|적용|(?<!주민 ?)등록(?!번호)|업로드|첨부|신청)/.test(r.description)) matrix.push({ reqId: r.id, axis: "예외", platform, planned: 1, note: exceptionOf(r.description, platform).name });
+        if (points ? RUN_CAP.test(r.description) || idleOf(r.description) || CONTEND.test(r.description) || /(입력|첨부|업로드)/.test(r.description) || STREAK.test(r.description) || ONCE.test(r.description) : r.risk === "R1" || flowOf(r.description) || aheadOf(r.description) || planB(r.description) || RETRY.test(r.description) || ONCE.test(r.description) || isAfter(r.description) || isEndpoint(r.description) || ENUM.test(r.description) || /(입력|적용|(?<!주민 ?)등록(?!번호)|업로드|첨부|신청)/.test(r.description)) matrix.push({ reqId: r.id, axis: "예외", platform, planned: 1, note: exceptionOf(r.description, platform).name });
       }
       if (points) matrix.push({ reqId: r.id, axis: "경계값", platform, planned: points, note: extractBounds(r.description).map((b) => b.text).join(" / ") });
     }
