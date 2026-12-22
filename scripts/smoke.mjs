@@ -1005,6 +1005,7 @@ async function ebook() {
   const data = (n) => of(n).map((t) => t.testData).join(" / ");
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[전자책] 글자 크기를 바꿀 때를 보던 자리, 가장 크게, 표시해 둔 것으로 확인", want(1, "가운데쯤").includes("보던 문장이") && want(1, "가장 큰").includes("겹치지") && want(1, "책갈피").includes("같은 문장"), data(1));
+  check("[전자책] 읽던 쪽을 강제로 끈 뒤, 처음, 앞으로 되돌아간 뒤로 확인", want(2, "강제로 끈").includes("그대로") && want(2, "한 번도").includes("맨 처음") && want(2, "앞쪽으로").includes("멀리 간 곳이 아니다"), data(2));
   // (전자책 점검 끝)
 }
 
