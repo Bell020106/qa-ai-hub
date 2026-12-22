@@ -1007,6 +1007,7 @@ async function navigation() {
   check("[내비] 위치가 잠깐 튄 때와 인터넷 없이 벗어난 때를 확인", want(3, "49m").includes("일어나지 않는다") && want(3, "50m").includes("다음이 일어난다") && want(3, "튀") === "없음" && want(3, "멀리 찍혔다가").includes("PM에게"), data(3));
   check("[내비] GPS가 다시 잡힐 때와 멈춘 채 끊길 때를 확인", want(4, "다시 잡힘").includes("진짜 위치") && want(4, "멈춰 있는데").includes("저절로") && asked(4).includes("오래"), `${data(4)} | ${asked(4)}`);
   check("[내비] 1분마다 다시 계산하는 값을 화면을 켜 둔 때와 돌아온 때로 확인", want(5, "켜 둔 채").includes("바뀐 값") && want(5, "돌아옴").includes("새 값"), data(5));
+  check("[내비] 피할 길밖에 없는 때를 묻고, 켬과 끔을 나눠 확인", want(6, "우선을 켬").includes("유료 도로가 나오지") && want(6, "우선을 끔").includes("함께 나온다") && asked(6).includes("하나도 없으면"), `${data(6)} | ${asked(6)}`);
   // (내비 점검 끝)
 }
 
