@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -570,6 +570,17 @@ function eachCase(text: string): Situations | undefined {
   const cases = parts.map((x) => x.match(/^([가-힣 ]{1,12}면)\s+(\d[\d,.]*\s*[가-힣%A-Za-z]{1,4}?)(?:[을를이가]?\s+[^,]*)?$/));
   if (cases.some((c) => !c)) return undefined;
   return { axis: "경계값", note: "경우마다 다른 값", points: cases.map((c) => ({ label: c![1], value: `"${c![1]}"에 해당하는 상태`, applies: true, expected: `결과가 ${c![2].replace(/[을를]$/, "")}이다. 다른 경우의 값이 섞이지 않는다` })) };
+}
+
+/** "승점이 같으면 골득실, 다득점 순으로 순위를 정한다": 마지막 기준까지 같을 때는 적혀 있지 않다 */
+function tieBreak(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[이가] 같으면\s+([가-힣 ]{2,10}(?:,\s*[가-힣 ]{2,10})+)\s*순(?:으로|서로|서대로)/);
+  if (!m || /"/.test(text)) return undefined;
+  const keys = [m[1], ...m[2].split(",").map((x) => x.trim())];
+  return { axis: "경계값", note: "같을 때의 순서", ask: `${keys.join(", ")}까지 모두 같으면`, points: [
+    ...keys.map((k, i) => ({ label: i ? `${josa(k, "으로", "로")} 가름` : `${josa(k, "이", "가")} 다름`, value: i ? `${josa(keys.slice(0, i).join(", "), "은", "는")} 같고 ${josa(k, "은", "는")} 다른 둘` : `${josa(k, "은", "는")} 다르고 나머지는 거꾸로인 둘`, applies: true, expected: `${josa(k, "이", "가")} 앞선 쪽이 먼저 나온다` })),
+    { label: "모두 같음", value: `${josa(keys.join(", "), "이", "가")} 모두 같은 둘`, applies: true, open: true, expected: "볼 때마다 순서가 바뀌지 않는지, 같은 순위로 치는지 기록해 PM에게 확인한다" },
+  ] };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */

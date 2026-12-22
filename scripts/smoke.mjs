@@ -1003,6 +1003,7 @@ async function football() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[축구] 이길 때, 비길 때, 질 때를 따로 확인", of(1).length === 3 && want(1, "이기면").includes("3점") && want(1, "비기면").includes("1점") && want(1, "지면").includes("0점"), `${data(1)} | ${want(1, "비기면")}`);
+  check("[축구] 승점이 같을 때 다음 기준과, 모두 같을 때를 확인", want(2, "승점은 같고 골득실은 다른").includes("골득실이 앞선") && asked(2).includes("모두 같으면"), `${data(2)} | ${asked(2)}`);
   // (축구 점검 끝)
 }
 
