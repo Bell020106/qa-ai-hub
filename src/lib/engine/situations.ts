@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1644,6 +1644,23 @@ function minSec(text: string): Situations | undefined {
     { label: "올림으로 60이 됨", value: `5${big} 59.6${small}`, applies: true, expected: `5${big} 60${josa(small, "이", "가")} 아니라 5${big} 59${small}나 6${big} 0${josa(small, "으로", "로")} 나온다`.replace(/초나/, "초나").replace(/분나/, "분이나") },
     { label: `꼭 1${big}`, value: `1${big} 0${small}`, applies: true, expected: `60${josa(small, "이", "가")} 아니라 1${big} 0${josa(small, "으로", "로")} 나온다` },
     { label: "값을 셀 수 없음", value: `${josa(what, "을", "를")} 셀 기록이 아직 0`, applies: false, expected: "0으로 나눈 이상한 수나 NaN, Infinity가 나오지 않는다" },
+  ] };
+}
+
+/** "일주일 연속으로 달리면 연속 기록이 7일이 된다" */
+function streak(text: string): Situations | undefined {
+  const m = text.match(/(일주일|(\d+)일)\s*(?:동안\s*|내내\s*)?(?:연속(?:으로|해서)?|매일|빠짐없이|잇달아)\s*([가-힣]+(?: [가-힣]+)?)면\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const n = m[2] ? Number(m[2]) : 7;
+  if (n < 2) return undefined;
+  const act = m[4].trim();
+  return { axis: "경계값", note: `${n}일 연속`, ask: "하루를 빠뜨리면 처음부터 다시 세는지에 따라", points: [
+    { label: "하루 모자람", value: `${n - 1}일 연속`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act}` },
+    { label: "채움", value: `${n}일 연속`, applies: true, expected: `다음이 일어난다: ${act}` },
+    { label: "하루 빠짐", value: `${n - 1}일을 하고 하루 쉰 뒤 하루 더 함`, applies: false, expected: `${n}일을 했어도 연속이 아니므로 다음이 일어나지 않는다: ${act}` },
+    { label: "하루에 두 번", value: `${n - 1}일째에 두 번 함`, applies: false, expected: "하루로 센다" },
+    { label: "자정을 넘김", value: "23:50에 시작해 다음 날 00:10에 끝남", applies: true, open: true, expected: "어느 날로 세는지, 이틀로 세는지 기록해 PM에게 확인한다" },
+    { label: "시간대가 바뀜", value: "외국에 나가 날짜가 하루 달라짐", applies: true, open: true, expected: "연속이 끊기는지 기록해 PM에게 확인한다" },
   ] };
 }
 

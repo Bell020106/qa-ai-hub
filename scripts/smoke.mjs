@@ -1009,6 +1009,7 @@ async function runner() {
   check("[달리기] 단위 없는 심박수 180을 179, 180, 181로 확인", want(3, "심박수 180").startsWith("다음이 일어나지") && want(3, "심박수 181").startsWith("다음이 일어난다") && want(3, "오르내림").includes("PM에게"), data(3));
   check("[달리기] 배터리 5%를 6%, 5%, 건너뛴 때, 충전 중으로 확인", want(4, "배터리 6%").startsWith("다음이 일어나지") && want(4, "배터리 5%").startsWith("다음이 한 번") && want(4, "한 번에 떨어짐").includes("지나지 않아도") && want(4, "꽂은 채").includes("충전 중에도"), data(4));
   check("[달리기] 분과 초를 5분 59.6초와 기록이 0일 때로 확인", want(5, "59.6초").startsWith("5분 60초가 아니라") && want(5, "아직 0").includes("NaN") && want(5, "6분 5초").includes("50초로 읽히지"), data(5));
+  check("[달리기] 7일 연속을 하루 빠진 때, 하루에 두 번, 자정을 넘긴 때로 확인", want(6, "6일 연속").startsWith("아직") && want(6, "하루 쉰 뒤").includes("연속이 아니므로") && want(6, "두 번 함").startsWith("하루로") && want(6, "23:50에").includes("이틀로"), data(6));
   // (달리기 점검 끝)
 }
 
