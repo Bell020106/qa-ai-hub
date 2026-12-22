@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -794,6 +794,19 @@ function earphones(text: string): Situations | undefined {
     { label: "선을 뽑음", value: `${what} 중에 유선 ${josa(gear, "을", "를")} 뽑음`, applies: true, expected: "바로 멈추고 스피커로 소리가 나오지 않는다" },
     { label: "블루투스가 끊김", value: `${what} 중에 블루투스 ${josa(gear, "이", "가")} 꺼지거나 멀어짐`, applies: true, expected: "바로 멈추고 스피커로 소리가 나오지 않는다" },
     { label: "다시 연결", value: `멈춘 뒤 ${josa(gear, "을", "를")} 다시 연결`, applies: false, open: true, expected: "저절로 이어지는지, 멈춘 채로 있는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "같은 곡을 중복해서 담을 수 없다" */
+function noRepeat(text: string): Situations | undefined {
+  const m = text.match(/같은 ([가-힣]{1,6})[을를]\s*(?:중복해서|중복으로|두 번|여러 번|또|다시)\s*([가-힣]+) 수 없/);
+  if (!m || /"/.test(text) || !/^(?:담|넣|추가할|등록할|올릴)/.test(m[2])) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `같은 ${what} 중복`, ask: `여러 ${josa(what, "을", "를")} 한꺼번에 담는데 이미 담긴 것이 섞여 있으면`, points: [
+    { label: "처음 담음", value: `아직 담지 않은 ${what}`, applies: true, expected: "담긴다" },
+    { label: "이미 담긴 것", value: `이미 담긴 ${what}`, applies: false, expected: "하나만 남고, 이미 담겨 있다는 것을 알 수 있다" },
+    { label: "이름만 같은 것", value: `이름은 같지만 다른 ${what}`, applies: true, expected: "다른 것으로 보고 담긴다" },
+    { label: "뺀 뒤 다시", value: `담았다가 뺀 ${what}`, applies: true, expected: "다시 담긴다" },
   ] };
 }
 
