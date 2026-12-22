@@ -1,4 +1,4 @@
-import { bestOf, extractBounds, rateTable, ROUNDING, stagesOf, feeHours } from "./bounds";
+import { bestOf, extractBounds, rateTable, ROUNDING, stagesOf, feeHours, toNumber } from "./bounds";
 
 // ─────────────────────────────────────────────────────────────
 // 숫자 경계가 없는 규칙의 시험 상황
@@ -34,7 +34,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -256,6 +256,15 @@ function nightFee(text: string): Situations | undefined {
     { label: `${h.to} 직후`, value: h.after, applies: false, expected: "평소 요금으로 돌아온다" },
     { label: "이용 도중 시간대가 바뀜", value: `${h.before}에 시작해 ${h.from} 뒤에 끝난 이용`, applies: true, open: true, expected: "어느 요금이 적용되는지 기록해 PM에게 확인한다" },
   ] };
+}
+
+/** "잠금 해제 요금은 1,000원이고, 1분마다 150원씩 붙는다" */
+function meter(text: string): Situations | undefined {
+  const m = text.match(/(\d[\d,]*)\s*원(?:이고|이며|에|,)[,，]?\s*(?:[가-힣]+\s)?(\d+)\s*(분|시간|km|초)\s*(?:마다|당)\s*(\d[\d,]*)\s*원/);
+  if (!m || /(최대|최소|이후|초과|지나|넘|무료|추가로 \d+\s*분)/.test(text)) return undefined;
+  const [base, n, unit, add] = [toNumber(m[1]), Number(m[2]), m[3], toNumber(m[4])];
+  const won = (k: number) => `${(base + add * k).toLocaleString("ko-KR")}원`;
+  return { axis: "경계값", note: `기본 ${m[1]}원에 ${n}${unit}마다 ${m[4]}원`, points: [1, 2, 10].map((k) => ({ label: `${n * k}${unit}`, value: `${n * k}${unit} 이용`, applies: true, expected: `${won(k)}이다(기본 ${m[1]}원 + ${m[4]}원 × ${k})` })) };
 }
 
 /** "결제 금액이 0원이면 결제 단계를 건너뛴다" */
