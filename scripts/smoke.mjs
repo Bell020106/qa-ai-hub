@@ -1027,6 +1027,11 @@ async function swim() {
     check("[수영] 여러 건의 우선순위를 바꾼 뒤에도 고른 것이 남아 바로 검수할 수 있다", (await row.innerText()).includes("3건 고름"));
     await row.getByRole("button", { name: "검수 완료" }).click();
     await row.waitFor({ state: "detached" });
+    await page.getByLabel("TC 검색").fill("REQ-003");
+    await page.getByRole("button", { name: "+ TC 추가" }).click();
+    const drawer = page.getByRole("dialog");
+    await drawer.waitFor();
+    check("[수영] 요구사항 하나만 찾아 놓고 TC를 추가하면 그 요구사항으로 시작한다", (await drawer.innerText()).includes("기획서 REQ-003"));
     // (수영 화면 끝)
   } finally {
     await browser.close();

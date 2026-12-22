@@ -87,7 +87,9 @@ export function TcStage({ view, act, busy, go }: StageProps) {
   const add = async (patch?: Partial<TestCase>) => {
     if (dirty && !confirm("저장하지 않은 수정이 있습니다. 버리고 추가할까요?")) return;
     const max = Math.max(0, ...p.tcs.map((t) => Number(t.id.replace(/\D/g, "")) || 0));
-    if (!(await act({ type: "addTc", patch }, patch ? "복제했습니다. 다른 부분을 고쳐 주세요." : "TC를 추가했습니다. 내용을 채워 주세요."))) return;
+    // 보던 TC나, 한 요구사항만 남긴 목록에서 추가하면 그 요구사항으로 시작한다
+    const here = selected?.reqId ?? (new Set(rows.map((t) => t.reqId)).size === 1 ? rows[0].reqId : undefined);
+    if (!(await act({ type: "addTc", patch: patch ?? (here && { reqId: here }) }, patch ? "복제했습니다. 다른 부분을 고쳐 주세요." : "TC를 추가했습니다. 내용을 채워 주세요."))) return;
     showAll();
     setDirty(false);
     setSel(`TC-${String(max + 1).padStart(3, "0")}`);
