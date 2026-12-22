@@ -1003,6 +1003,7 @@ async function park() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[놀이공원] '1년 안에'를 하루 차이로 확인", want(1, "1년이 되는 날").startsWith("허용된다") && want(1, "1년이 지난 다음 날").includes("허용되지 않") && asked(1).includes("다음 날") && !data(1).includes("0년"), `${data(1)} | ${asked(1)}`);
+  check("[놀이공원] 무료 나이가 아니면 돈을 내면 되므로 묻지 않는다", !asked(2) && want(2, "36개월").includes("무료"), asked(2) || "묻지 않음");
   // (놀이공원 점검 끝)
 }
 
