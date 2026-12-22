@@ -5,7 +5,7 @@ import { Badge, Empty, RunBtn, Stat, unsaved, WorkerWait, type StageProps } from
 import { fmtTime } from "./api";
 import { useDraft } from "./useDraft";
 import { compareRuns } from "@/lib/runs";
-import { isOpenDefect } from "@/lib/types";
+import { DIRECT, isOpenDefect } from "@/lib/types";
 import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
 
 const VERDICT: Record<string, string> = {
@@ -315,7 +315,7 @@ export function DefectStage({ view, act, busy }: StageProps) {
   // 심각한 것부터. 같은 심각도에서는 최근에 나온 것이 먼저
   const list = p.defects.filter((d) => showDismissed || isOpenDefect(d)).sort((a, b) => Number(isOpenDefect(b)) - Number(isOpenDefect(a)) || SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity));
   const opened = p.defects.filter(isOpenDefect);
-  if (!p.defects.length) return <Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty>;
+  if (!p.defects.length) return <div className="col"><Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty><NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} /></div>;
   return (
     <div className="col">
       <div className="panel-head" style={{ marginBottom: 0 }}>
@@ -325,9 +325,31 @@ export function DefectStage({ view, act, busy }: StageProps) {
         <a className="btn" href={`/api/projects/${p.id}/export?type=defects-csv`}>CSV (엑셀)</a>
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
+      <NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} />
       {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
       {list.map((d, i) => <DefectCard key={d.id} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
     </div>
+  );
+}
+
+/** TC에 없는 동작을 써 보다가 찾은 결함을 적는다 */
+function NewDefect({ reqs, act, busy }: { reqs: { id: string; title: string }[]; act: StageProps["act"]; busy: string | null }) {
+  const blank = { title: "", reqId: "", steps: "", expected: "", actual: "" };
+  const [f, setF] = useState(blank);
+  const [open, setOpen] = useState(false);
+  const written = Object.values(f).some((x) => x.trim());
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  if (!open) return <div className="row"><button className="btn" onClick={() => setOpen(true)}>+ 직접 찾은 결함 적기</button><span className="small muted">TC에 없는 동작을 써 보다가 찾은 결함도 함께 관리합니다.</span></div>;
+  return (
+    <form className="panel col" onSubmit={async (e) => { e.preventDefault(); if (await act({ type: "addDefect", patch: { ...f, steps: f.steps.split("\n") } }, "결함을 추가했습니다")) { setF(blank); setOpen(false); } }}>
+      <h3>직접 찾은 결함</h3>
+      <label className="field">제목<input autoFocus value={f.title} onChange={set("title")} placeholder="예: 사진을 돌리면 화면이 멈춤" /></label>
+      <label className="field">관련 요구사항 <span className="hint">없으면 비워 두세요</span><select value={f.reqId} onChange={set("reqId")}><option value="">없음</option>{reqs.map((r) => <option key={r.id} value={r.id}>{r.id} {r.title.slice(0, 50)}</option>)}</select></label>
+      <label className="field">재현 절차 <span className="hint">한 줄에 한 단계</span><textarea rows={3} value={f.steps} onChange={set("steps")} /></label>
+      <label className="field">기대 결과<textarea rows={2} value={f.expected} onChange={set("expected")} /></label>
+      <label className="field">실제 결과<textarea rows={2} value={f.actual} onChange={set("actual")} /></label>
+      <div className="row"><span className="grow" /><button type="button" className="btn" onClick={() => { if (!written || confirm("적던 결함을 버릴까요?")) { setF(blank); setOpen(false); } }}>취소</button><button className="btn primary" disabled={!!busy || !f.title.trim() || !f.actual.trim()}>추가</button></div>
+    </form>
   );
 }
 
@@ -360,7 +382,7 @@ function DefectCard({ d, waived, startOpen, onDirty, act, busy, jira, projectId 
           })()}
           {d.reopenedRunId && isOpenDefect(d) && <div className="callout err small">해결로 닫았던 결함이 다시 실패했습니다. 고친 내용이 빠졌거나 다른 수정으로 되살아났는지 확인하세요.</div>}
           {d.passedRunId && isOpenDefect(d) && <div className="callout small">다시 실행했을 때 통과했습니다. 고쳐진 것을 확인했다면 [해결로 닫기]를 누르세요. 다시 실패하면 자동으로 다시 열립니다.</div>}
-          <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}추적: {d.reqId} · {d.tcId} · 실행 {d.runId}</div>
+          <div className="row small muted">{(d.seen ?? 1) > 1 && <Badge k="FAIL">{d.seen}회 재현</Badge>}{d.tcId === DIRECT ? `추적: ${d.reqId} · QA가 직접 발견` : `추적: ${d.reqId} · ${d.tcId} · 실행 ${d.runId}`}</div>
           <div className="grid2">
             <label className="field">심각도<select value={f.severity} onChange={set("severity")}>{["Critical", "Major", "Minor", "Trivial"].map((x) => <option key={x}>{x}</option>)}</select></label>
             <label className="field">우선순위<select value={f.priority} onChange={set("priority")}>{["Highest", "High", "Medium", "Low"].map((x) => <option key={x}>{x}</option>)}</select></label>

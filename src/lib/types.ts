@@ -226,6 +226,9 @@ export interface Defect {
   createdAt: string;
 }
 
+/** TC 없이 QA가 직접 찾은 결함의 TC 자리 */
+export const DIRECT = "직접-발견";
+
 /** 아직 처리할 결함인가 (기각·해결 제외) */
 export const isOpenDefect = (d: Defect) => d.status !== "dismissed" && d.status !== "resolved";
 

@@ -16,7 +16,7 @@ export function jiraPayload(d: Defect) {
       issuetype: { name: "Bug" },
       summary: d.title,
       priority: { name: d.priority },
-      labels: ["qa-ai-hub", d.reqId, d.tcId],
+      labels: ["qa-ai-hub", d.reqId, d.tcId].filter((x) => x !== "-"),
       description: {
         type: "doc",
         version: 1,

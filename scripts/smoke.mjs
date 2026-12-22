@@ -1008,6 +1008,25 @@ async function photos() {
   check("[SNS] 차단은 차단당한 쪽에서도 확인", want(4, "차단당한 계정").includes("보이지 않고") && want(4, "차단을 푼 뒤").includes("다시 보인다"), data(4));
   check("[SNS] 다시 누르면 취소되는 것을 빠르게 여러 번 눌러 확인", want(5, "두 번 누름").includes("처음으로") && want(5, "다섯 번").includes("1만"), data(5));
   check("[SNS] 쓸 수 있는 글자와 없는 글자를 종류별로 확인", want(6, "abc123_").includes("저장된다") && want(6, "abcABC").includes("저장되지 않고") && want(6, "가나다").includes("한글은 쓸 수 없다"), data(6));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.locator(".step").nth(5).click();
+    await page.getByRole("button", { name: "직접 찾은 결함 적기" }).click();
+    await page.getByLabel("제목").fill("사진을 돌리면 화면이 멈춤");
+    await page.getByLabel("관련 요구사항").selectOption("REQ-001");
+    await page.getByLabel("재현 절차").fill("사진을 연다\n오른쪽으로 돌린다");
+    await page.getByLabel("실제 결과").fill("화면이 멈춘다");
+    await page.getByRole("button", { name: "추가", exact: true }).click();
+    await page.getByText("QA가 직접 발견", { exact: false }).first().waitFor();
+    const [d] = (await p.get()).project.defects;
+    await p.act("generateTcs", { force: true });
+    check("[결함] TC 없이 직접 찾은 결함을 적는다", d.title === "사진을 돌리면 화면이 멈춤" && d.reqId === "REQ-001" && d.steps.length === 2 && !(await p.get()).project.defects[0].outdated, d.tcId);
+    // (SNS 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (SNS 점검 끝)
 }
 

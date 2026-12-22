@@ -6,7 +6,7 @@ import { analyze, design, draftDefect, generateTcs, regate, reviseSpec, syncDefe
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
 import { CUSTOM_DOMAIN, DOMAINS, resolveDomain } from "@/lib/domains";
-import { ACTION_TYPES, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
+import { ACTION_TYPES, DIRECT, TARGETLESS, type Action, type Defect, type Project, type Run, type RunResult, type RunStatus, type TestCase } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -312,6 +312,20 @@ export async function POST(req: Request, { params }: Ctx) {
         }, `QA 판정: ${b.tcId} → ${b.verdict}`));
 
       // ── ⑤ 결함 ──
+      // TC에 없는 동작을 써 보다가 찾은 결함
+      case "addDefect":
+        return view(updateProject(id, (p) => {
+          const f = pick<Defect>(b.patch, [...DEFECT_EDITABLE, "reqId"]);
+          const [title, actual] = [String(f.title ?? "").trim(), String(f.actual ?? "").trim()];
+          if (!title || !actual) throw new HttpError(400, "제목과 실제 결과를 적어 주세요.");
+          const req = p.design?.requirements.find((r) => r.id === f.reqId);
+          p.defects.unshift({
+            id: uid("DEF"), runId: "-", tcId: DIRECT, reqId: req?.id ?? "-", title, actual,
+            severity: "Major", priority: "Medium", environment: `${p.platforms.join(", ")} / QA가 직접 발견`, precondition: "",
+            steps: Array.isArray(f.steps) ? f.steps.map(String).filter((s) => s.trim()) : [], expected: String(f.expected ?? "").trim() || (req ? req.description : ""),
+            status: "draft", createdAt: now(),
+          });
+        }, "⑤ 직접 찾은 결함 추가"));
       case "updateDefect":
         return view(updateProject(id, (p) => {
           const d = p.defects.find((x) => x.id === b.defectId);
