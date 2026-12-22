@@ -1827,6 +1827,7 @@ async function careHome() {
   check("[요양원] 외박한 날 식비를 외박이 없는 달, 이틀, 달이 바뀐 때로 확인한다", want("외박한 날", "하지 않음").includes("그대로") && want("외박한 날", "이틀").includes("이틀 치 식비가 빠진다") && asked("외박한 날").includes("돌아온 날"), `${data("외박한 날")} | ${asked("외박한 날")}`);
   check("[요양원] 이용료를 한 명, 두 명, 세 명이 나눈 때와 한 사람만 낸 때로 확인한다", want("여러 명이면", "3명").includes("1원도") && want("여러 명이면", "1명만 냄").includes("덜 낸") && asked("여러 명이면").includes("누구에게 다시"), `${data("여러 명이면")} | ${asked("여러 명이면")}`);
   check("[요양원] 대표 보호자를 동의, 거절, 답 없음, 둘이 요청한 때로 확인한다", want("한 명이고", "대표가 동의함").includes("한 명뿐") && want("한 명이고", "거절함").includes("바뀌지 않는다") && want("한 명이고", "함께 요청").includes("두 명이 되지") && asked("한 명이고").includes("닿지 않으면"), `${data("한 명이고")} | ${asked("한 명이고")}`);
+  check("[요양원] 외출을 승인 전, 거절, 대표가 아닌 사람이 신청한 때로 확인한다", want("외출은", "아직").includes("할 수 없다") && want("외출은", "아닌 사람").includes("신청되지 않는다") && asked("외출은").includes("시각을 바꾸면"), `${data("외출은")} | ${asked("외출은")}`);
   // (요양원 점검 끝)
   const browser = await chromium.launch();
   try {
