@@ -1006,6 +1006,7 @@ async function wedding() {
   check("[청첩장] 글마다 정한 비밀번호는 로그인 실패가 아니라 틀린 비밀번호와 다른 글의 비밀번호로 확인", !of(2).some((t) => t.expected.includes("로그인")) && want(2, "틀린 비밀번호").includes("그대로 남는다") && want(2, "다른 방명록").includes("되지 않는다") && asked(2).includes("잊어버려"), `${data(2)} | ${asked(2)}`);
   check("[청첩장] 남은 날을 전날, 당일, 다음 날로 확인", want(3, "하루 전").includes("D-1") && want(3, "당일").includes("D-DAY") && want(3, "다음 날").includes("음수") && asked(3).includes("지난 뒤"), `${data(3)} | ${asked(3)}`);
   check("[청첩장] 복사한 값을 다른 앱에 붙여 넣어 확인", want(4, "붙여 넣기").includes("계좌번호와 한 글자도") && want(4, "두 번째").includes("두 번째 것이"), `${data(4)} | ${want(4, "붙여 넣기")}`);
+  check("[청첩장] 본인을 넣어 5명이면 다른 사람은 4명까지", want(5, "다른 사람 4명").includes("모두 5명") && want(5, "다른 사람 5명").includes("막히고") && want(5, "혼자").startsWith("된다"), `${data(5)} | ${asked(5)}`);
   // (청첩장 점검 끝)
 }
 

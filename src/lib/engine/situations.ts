@@ -31,7 +31,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -846,6 +846,19 @@ function copied(text: string): Situations | undefined {
     { label: "다른 앱에 붙여 넣기", value: `${what} 복사 뒤 다른 앱에 붙여 넣기`, applies: true, expected: `화면에 나온 ${what}${"과와".includes(josa(what, "과", "와").slice(-1)) ? josa(what, "과", "와").slice(-1) : "와"} 한 글자도 다르지 않다. 앞뒤에 빈칸이 붙지 않는다` },
     { label: "복사했다는 안내", value: `${what} 복사 버튼 누름`, applies: true, expected: "복사됐다는 것을 바로 알 수 있다" },
     { label: "여러 개일 때", value: `${josa(what, "이", "가")} 여러 개일 때 두 번째 것 복사`, applies: true, expected: "두 번째 것이 복사된다" },
+  ] };
+}
+
+/** "본인을 포함해 최대 5명까지": 본인을 넣어 세는지에서 하나씩 어긋난다 */
+function withMe(text: string): Situations | undefined {
+  const m = text.match(/(본인|자신|신청자|예약자|대표자)[을를]?\s*(포함|제외)(?:해|하여|한|하고)?\s*(?:최대 |총 )?(\d+)\s*(명|인)(?:까지)?/);
+  if (!m || /"/.test(text) || Number(m[3]) < 2) return undefined;
+  const [, me, how, num, unit] = m;
+  const others = Number(num) - (how === "포함" ? 1 : 0);
+  return { axis: "경계값", note: `${me} ${how} ${num}${unit}`, ask: `${me} 말고 ${others + 1}${josa(unit, "을", "를")} 넣으려고 하면`, points: [
+    { label: `${me}만`, value: `${me} 혼자(다른 사람 0${unit})`, applies: true, expected: "된다" },
+    { label: "꽉 채움", value: `${me}과 다른 사람 ${others}${unit}`.replace("자과", "자와"), applies: true, expected: `된다. 모두 ${others + 1}${unit}으로 센다` },
+    { label: "한 명 넘침", value: `${me}과 다른 사람 ${others + 1}${unit}`.replace("자과", "자와"), applies: false, expected: `막히고, ${me}을 ${how === "포함" ? "넣어" : "빼고"} ${num}${unit}까지라는 것을 알 수 있다`.replace("자을", "자를") },
   ] };
 }
 
