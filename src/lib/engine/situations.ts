@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2624,6 +2624,20 @@ function liveCount(text: string): Situations | undefined {
     { label: "하나 남음", value: "마지막 하나를 두 사람이 거의 동시에 고름", applies: true, expected: "한 사람만 잡히고, 다른 사람은 이미 나갔다는 것을 알 수 있다" },
     { label: "인터넷 끊김", value: "화면을 연 채로 인터넷이 끊김", applies: false, expected: "오래된 숫자를 지금 것처럼 보여 주지 않는다" },
     { label: "돌아옴", value: "다른 앱을 10분 쓰고 돌아옴", applies: true, expected: "돌아오자마자 지금 숫자로 바뀐다" },
+  ] };
+}
+
+/** "입구에서 QR 코드를 찍으면 문이 열린다" */
+function scanToOpen(text: string): Situations | undefined {
+  const m = text.match(/(QR ?코드|QR|바코드|카드|출입증)[을를]\s*(?:찍으면|대면|스캔하면|갖다 대면)\s+([가-힣]*(?:문|게이트|차단기))[이가]\s*열/i);
+  if (!m || /"/.test(text)) return undefined;
+  const [, key, gate] = m;
+  return { axis: "경계값", note: `${josa(key, "으로", "로")} ${gate} 열기`, ask: `${josa(gate, "이", "가")} 열린 사이에 다른 사람이 따라 들어오면`, points: [
+    { label: "쓸 수 있음", value: `지금 쓸 수 있는 ${josa(key, "을", "를")} 찍음`, applies: true, expected: `${josa(gate, "이", "가")} 열린다` },
+    { label: "끝남", value: `이용 시간이 끝난 ${josa(key, "을", "를")} 찍음`, applies: false, expected: `열리지 않고 까닭을 알 수 있다` },
+    { label: "둘이 함께", value: `같은 ${josa(key, "을", "를")} 두 사람이 이어서 찍음`, applies: true, open: true, expected: "두 번째 사람도 들어가는지 기록해 PM에게 확인한다" },
+    { label: "나갈 때", value: `안에서 나가면서 ${josa(key, "을", "를")} 찍지 않음`, applies: false, expected: "급할 때 나가지 못하는 일이 없다" },
+    { label: "인터넷 끊김", value: `인터넷이 끊긴 채 ${josa(key, "을", "를")} 찍음`, applies: true, expected: "들어갈 다른 방법을 알 수 있다" },
   ] };
 }
 

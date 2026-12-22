@@ -1017,6 +1017,7 @@ async function study() {
       check("[스터디] 남은 시간 알림을 11분, 처음부터 짧음, 먼저 끝냄으로 확인", want(3, "11분").includes("아직") && want(3, "처음부터").includes("PM에게") && want(3, "끝냄").includes("오지 않는다"), data(3));
     check("[스터디] 다음 예약을 바로 뒤, 사이가 빔, 그 사이에 생김, 취소로 확인", want(4, "끝나자마자").includes("막히고") && want(4, "1시간 뒤").includes("PM에게") && want(4, "다른 사람이 예약을").includes("빠지지") && want(4, "예약이 취소됨").includes("바뀐다"), data(4));
     check("[스터디] 실시간 좌석을 줄어듦, 마지막 하나, 인터넷 끊김, 돌아옴으로 확인", want(5, "가져감").includes("줄어든다") && want(5, "동시에").includes("한 사람만") && want(5, "끊김").includes("오래된"), data(5));
+    check("[스터디] QR 출입을 이용 끝남, 둘이 함께, 나갈 때로 확인", want(6, "이용 시간이 끝난").includes("열리지 않고") && want(6, "두 사람이").includes("PM에게") && want(6, "나가면서").includes("나가지 못하는"), data(6));
   // (스터디 점검 끝)
     await p.act("scanScreen", { path: "/" });
     await wait(p, (x) => x.scan.status !== "queued" && x.scan.status !== "running");
