@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -226,6 +226,20 @@ function fromNext(text: string): Situations | undefined {
     { label: `이미 진행 중인 ${unit}`, value: `이번 ${josa(unit, "이", "가")} 시작된 뒤 ${josa(what, "을", "를")} 바꾼 상태`, applies: false, expected: `이번 ${unit}에는 바꾸기 전 값이 쓰인다` },
     { label: `다음 ${unit}`, value: `${josa(what, "을", "를")} 바꾼 뒤 처음 오는 ${unit}`, applies: true, expected: "바꾼 값이 쓰인다" },
     { label: "두 번 바꿈", value: `다음 ${unit} 전에 ${josa(what, "을", "를")} 두 번 바꾼 상태`, applies: true, expected: "마지막에 바꾼 값만 쓰인다" },
+  ] };
+}
+
+/** "공지를 읽지 않은 보호자에게 24시간 뒤 다시 알린다" */
+function remind(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)지 않은 ([가-힣]+)에게\s*(\d+)\s*(분|시간|일)\s*(?:뒤|후)에?\s*(?:한 번 더|다시)\s*(?:알|안내|보내|보낸|발송)/);
+  if (!m) return undefined;
+  const [, , who, n, unit] = m;
+  const t = `${n}${unit}`;
+  return { axis: "경계값", note: `${t} 뒤 다시 알림`, points: [
+    { label: `${t} 직전`, value: `${josa(t, "이", "가")} 되기 직전까지 하지 않은 ${who}`, applies: false, expected: "아직 다시 알리지 않는다" },
+    { label: `${t} 뒤에도 그대로`, value: `${josa(t, "이", "가")} 지나도 하지 않은 ${who}`, applies: true, expected: "한 번 다시 알린다" },
+    { label: "그 사이에 함", value: `첫 알림 뒤 ${t} 안에 한 ${who}`, applies: false, expected: "다시 알리지 않는다" },
+    { label: "다시 알린 뒤에도 그대로", value: `다시 알린 뒤 ${josa(t, "이", "가")} 더 지나도 하지 않은 ${who}`, applies: true, expected: "몇 번까지 되풀이하는지 기록해 PM에게 확인한다" },
   ] };
 }
 

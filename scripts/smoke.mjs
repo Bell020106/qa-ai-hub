@@ -1004,6 +1004,7 @@ async function childcare() {
   check("[알림장] 숫자 조건 뒤에 이어 적힌 규칙도 확인", design.gate.score === 100 && of(1).some((t) => t.type === "기능" && t.expected === "다른 아이 얼굴은 흐리게 처리한다") && of(1).length === 4, of(1).map((t) => t.depth3).join(" / "));
   check("[알림장] '5분 이내에 알림을 보낸다'는 넣는 값이 아니라 걸린 시간", of(2).length > 0 && !data(2).includes("6분") && of(2).some((t) => t.expected.includes("5분 이내에 끝난다")), data(2));
   check("[알림장] 1년 보관은 0년이 아니라 하루 전과 다음 날로", !data(3).includes("0년") && want(3, "하루 전").includes("적용된다") && want(3, "다음 날").includes("지나"), data(3));
+  check("[알림장] 그 사이에 읽은 사람에게는 다시 알리지 않는다", want(4, "24시간 안에 한 보호자").includes("다시 알리지 않는다") && want(4, "24시간이 지나도").includes("한 번"), data(4));
   // (알림장 점검 끝)
 }
 
