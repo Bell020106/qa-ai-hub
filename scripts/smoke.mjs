@@ -1006,6 +1006,7 @@ async function vacuum() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[청소기] 충전하고 이어서 하기를 멈춘 자리, 막힌 길, 충전 안 됨으로 확인", want(1, "절반쯤").includes("멈춘 자리부터") && want(1, "의자로 막음").includes("헤매지") && want(1, "전원을 뽑아").includes("충전되지"), data(1));
   check("[청소기] 지도에 그린 구역을 선 안과 밖, 전체, 충전 자리, 지움으로 확인", want(2, "바로 안쪽").includes("들어가지") && want(2, "지도 전체").includes("시작할 수 없다") && want(2, "구역을 지움").includes("그곳도"), data(2));
+  check("[청소기] 예약 시작을 이미 하는 중, 휴대폰 꺼짐, 예약을 바꿈으로 확인", want(3, "끝나지 않았는데").includes("처음부터") && want(3, "휴대폰을 꺼").includes("상관없이") && want(3, "9시로").includes("8시에는"), data(3));
   // (청소기 점검 끝)
 }
 
