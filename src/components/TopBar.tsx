@@ -9,7 +9,7 @@ export default function TopBar({ children }: { children?: ReactNode }) {
         <Link href="/" className="brand">
           <span className="brand-mark">QA</span> QA AI Hub
         </Link>
-        <span className="muted small">기획서 → 문의표 → 설계 → TC → 실행 → 결함</span>
+        <span className="muted small flow">기획서 → 문의표 → 설계 → TC → 실행 → 결함</span>
         <span className="spacer" />
         {children}
       </div>

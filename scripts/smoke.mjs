@@ -1731,6 +1731,8 @@ async function fanClub() {
     const tall = (await box(".stepper")).height;
     const wide = await tab.evaluate(() => document.documentElement.scrollWidth);
     check("[팬클럽] 휴대폰 폭에서 단계 카드가 화면의 5분의 1을 넘지 않는다", tall < 844 / 5 && wide <= 390, `${Math.round(tall)}px, 가로 ${wide}px`);
+    const barTall = (await box(".topbar")).height;
+    check("[팬클럽] 휴대폰 폭에서 늘 떠 있는 머리글이 한 줄이다", barTall < 60, `${Math.round(barTall)}px`);
     // (팬클럽 화면 끝)
   } finally { await browser.close(); }
 }
