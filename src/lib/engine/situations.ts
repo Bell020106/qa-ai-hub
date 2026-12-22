@@ -1344,8 +1344,9 @@ function eve(text: string): Situations | undefined {
 /** "첫 결재 전까지만 회수할 수 있다", "발송 전까지 취소할 수 있다": 날짜가 아니라 일을 기준으로 한 기한 */
 function untilEvent(text: string): Situations | undefined {
   const m = text.match(/(?:^|[은는이가을를]\s)([가-힣]+(?:\s[가-힣]+)?)\s전까지(?:만|는)?\s[^.]*수 있/);
-  if (!m || /\d|"/.test(text) || /[은는이가을를]\s/.test(m[1])) return undefined;
-  const [, event] = m;
+  // "주소를 바꾸는 것은 출발 전까지만"에서는 앞의 "것은"을 뺀 "출발"이 때다
+  const event = m?.[1].replace(/^(?:것|일)[은는이가]\s/, "") ?? "";
+  if (!event || /\d|"/.test(text) || /[은는이가을를]\s/.test(event)) return undefined;
   return { axis: "경계값", note: `${event} 전까지`, ask: `"${event} 전까지"를 벗어나면(예: ${event} 뒤)`, points: [
     { label: `${event} 직전`, value: `${josa(event, "이", "가")} 일어나기 직전 상태`, applies: true },
     { label: `${event} 뒤`, value: `${josa(event, "이", "가")} 끝난 직후 상태`, applies: false },
