@@ -1468,7 +1468,8 @@ async function translate() {
     await page.getByRole("button", { name: "그 과제 열기" }).click();
     await page.waitForURL(`**/projects/${p.id}`);
     await page.goBack();
-    const still = await box.inputValue();
+    // 적던 내용은 화면이 뜬 다음에 되살아나므로 기다렸다가 읽는다
+    const still = await box.evaluate(async (el) => { for (let i = 0; i < 50 && !el.value; i++) await new Promise((r) => setTimeout(r, 100)); return el.value; });
     check("[등록] 같은 이름의 과제가 있으면 알리고 열어 준다. 적던 내용은 남는다", warned && still.includes("화살표를"));
     // (번역 화면 끝)
   } finally {
