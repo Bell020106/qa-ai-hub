@@ -489,6 +489,8 @@ export function extractBounds(text: string): Bound[] {
     const small = ({ 분: "초", 시간: "분" } as Record<string, string>)[b.unit];
     if (small && b.value === 1 && b.step === 1 && !b.perf && !b.promise && !b.grain && !b.beyond && !b.more && !out.some((o) => o !== b && (o.unit === b.unit || o.unit === small))) Object.assign(b, { value: 60, unit: small });
   }
+  // "mileage는 선택이며 0 이상 1,000,000 이하": 앞말을 떼고 값만 남긴다
+  for (const b of out) b.text = b.text.replace(/^(?:(?:필수|선택)이[며고]|이상|이하|초과|미만)\s+(?=\d)/, "");
   return out.map(({ at, ...b }, i) => {
     const forked = out.some((o) => o.unit === b.unit && out.some((x) => isFork(x, o)));
     const twin = !forked && out.some((o) => o.at !== at && o.unit === b.unit && o.kind === b.kind);

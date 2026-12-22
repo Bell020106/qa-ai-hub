@@ -1069,6 +1069,7 @@ async function carPrice() {
   check("[시세] 오류 코드가 정책과 다르면 충돌로 묻고, 같으면 묻지 않는다", clash("다른 사람의 것이면 403") === 1 && !asks.some((q) => /이미 있/.test(q.question)), asks.map((q) => q.question).join(" | "));
   check("[시세] 요청 한도와 한 페이지 최대 건수가 정책과 다르면 충돌로 묻는다", clash("분당 최대 60회") === 1 && clash("목록 한 번에 최대 100건") === 1 && asks.filter((q) => q.category === "정책 충돌").length === 3, asks.filter((q) => q.category === "정책 충돌").map((q) => q.question).join(" | "));
   check("[시세] API만 있는 과제는 화면 문구가 아니라 상태 코드와 응답을 묻는다", !asks.some((q) => q.question.includes("문구를 보여")) && asks.some((q) => q.question.includes("mileage") || q.question.includes("어떤 상태 코드와 오류 내용을 응답하나요?")), asks.map((q) => q.question).join(" | "));
+  check("[시세] '선택이며 0 이상 1,000,000 이하'의 조건 이름에 앞말을 붙이지 않는다", by("mileage").every((x) => !/선택이며|^이상/.test(x.depth3)) && by("mileage").length >= 5, by("mileage").map((x) => x.depth3).join(" / "));
   // (시세 점검 끝)
 }
 
