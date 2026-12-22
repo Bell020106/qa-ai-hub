@@ -228,7 +228,7 @@ async function newTab() {
     await p.act("startRun", { tcIds: tcs.map((t) => t.id) });
     const run = (await wait(p, (x) => ["done", "error"].includes(x.runs[0].status))).runs[0];
     const got = tcs.map((t) => run.results.find((r) => r.tcId === t.id)?.status).join();
-    check("[새 탭] 열린 탭을 따라가 검증", got === "PASS,PASS,FAIL", got);
+    check("[새 탭] 열린 탭을 따라가 검증", got === "PASS,PASS,FAIL", `${got} ${run.results.filter((r) => r.status === "BLOCKED").map((r) => r.message).join(" / ")}`);
     const bad = await p.act("judge", { runId: run.id, tcId: tcs[2].id, verdict: "없는판정" }).then(() => "통과", (e) => e.message);
     check("[판정] 모르는 판정 값은 거절", /알 수 없는 판정/.test(bad), bad);
   } finally {
