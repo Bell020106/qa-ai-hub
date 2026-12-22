@@ -1014,6 +1014,7 @@ async function kiosk() {
   check("[키오스크] 마침표·띄어쓰기만 바뀌면 답변과 검수를 이어받는다", v.analysis.questions.some((q) => q.reqRef === "REQ-001" && q.answer === "담기 버튼이 비활성화됩니다") && kept.length > 0 && kept.every((t) => t.status === "reviewed") && v.tcs.filter((t) => t.reqId === "REQ-002").every((t) => t.status !== "reviewed"), kept.map((t) => t.status).join(", "));
   check("[키오스크] 성인 인증을 로그인으로 읽지 않는다", data(3).includes("미성년자") && !data(3).includes("비밀번호"), data(3));
   check("[키오스크] 평소대로인 값의 안내 문구를 묻지 않는다", !asked(2).includes("2번") && !asked(5).includes("31분") && asked(1).includes("21개"), asked(1));
+  check("[키오스크] 끝나기 직전에 만지면 시간을 다시 센다", data(4).includes("59초째에 한 번 조작") && data(4).includes("60초"), data(4));
   // (키오스크 점검 끝)
 }
 
