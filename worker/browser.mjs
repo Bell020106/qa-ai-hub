@@ -370,6 +370,10 @@ async function runAction(page, baseUrl, a) {
       return (await until(async () => !(await el.first().isVisible()))) ? undefined : `'${a.target}'이(가) 사라지지 않고 보임`;
   }
 
+  // 나와야 할 문구가 끝내 나오지 않은 것은 실행 불가가 아니라 기대와 다른 것이다
+  const words = a.type === "expectVisible" && /^text=([\s\S]+)$/.exec(a.target)?.[1];
+  if (words) return (await until(async () => (await el.count()) > 0 && (await el.isVisible()))) ? undefined : `"${words}" 문구가 화면에 나오지 않음`;
+
   // 이하 검증은 요소가 먼저 있어야 한다. 화면이 늦게 바뀌는 사이트를 위해 잠깐 다시 확인한다.
   await el.waitFor({ state: "attached", ...T });
   // 줄바꿈과 붙임 빈칸(&nbsp;)은 눈에 보이는 대로 한 칸으로 본다
