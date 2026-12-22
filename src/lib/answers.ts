@@ -27,3 +27,34 @@ export const answerStatus = (question: string, answer?: string): "open" | "answe
 
 /** "네, 안내 문구를 띄웁니다" → "안내 문구를 띄웁니다" */
 export const withoutYes = (answer: string) => answer.trim().replace(/\.$/, "").replace(/^(?:네|예|넵|아니요?|아뇨)[\s]*[,.!~]\s*(?=.{4,})/, "");
+
+/**
+ * 메신저로 온 답을 문의별로 나눈다. "Q-01 할인 후 금액이요", "3번: 막아 주세요"처럼 번호로 시작하는 줄을 찾고,
+ * 번호 없는 줄은 앞 답에 잇는다. 물음을 그대로 인용한 줄은 답이 아니므로 뺀다.
+ */
+export function readReply(text: string, questions: { id: string; question: string; basis?: string }[]) {
+  const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+  const found = new Map<string, string[]>();
+  const unknown: string[] = [];
+  let cur: string[] | undefined;
+  let quoted: string | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trim().replace(/^[>*•]\s*/, "");
+    const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번\s*[.):\-–→]*|[.):](?!\d)))\s*/i);
+    if (m) {
+      const id = questions.find((q) => Number(q.id.replace(/\D/g, "")) === Number(m[1] ?? m[2]))?.id;
+      if (!id) { unknown.push(norm(line)); cur = undefined; continue; }
+      cur = found.get(id) ?? [];
+      found.set(id, cur);
+      quoted = questions.find((q) => q.id === id)!.question;
+      line = line.slice(m[0].length);
+    }
+    if (!cur) continue;
+    line = norm(line).replace(/^\[먼저\]\s*/, "");
+    if (quoted && line.startsWith(norm(quoted))) line = line.slice(norm(quoted).length).trim();
+    if (/^기획서:/.test(line)) continue;
+    line = line.replace(/^(?:→|->|=>|답변?\s*[:：]|A\s*[:：.])\s*/, "");
+    if (line) cur.push(line);
+  }
+  return { answers: [...found].map(([id, x]) => ({ id, answer: x.join("\n") })).filter((x) => x.answer), unknown };
+}

@@ -1013,6 +1013,26 @@ async function meeting() {
   check("[회의] 녹화 알림을 나중에 들어온 사람, 계속 보임, 멈춤으로 확인", want(5, "도중에 들어온").includes("들어오자마자") && want(5, "10분 뒤").includes("남아 있다") && want(5, "멈춤").includes("사라지고"), data(5));
   check("[회의] 다시 연결을 3초, 5분, 데이터로 바뀜, 두 번 들어감으로 확인", want(6, "3초 끊겼다").includes("하던 화면") && want(6, "5분 끊김").includes("직접 다시") && want(6, "참가자 목록").includes("둘로"), data(6));
   check("[회의] 말하는 사람 크게 보기를 번갈아, 기침, 카메라 끔으로 확인", want(7, "번갈아").includes("어지럽게") && want(7, "기침").includes("바뀌지 않는다") && want(7, "카메라를 끈").includes("이름이나"), data(7));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { window.copied = x; } }, configurable: true }));
+    const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(1).click(); };
+    const list = async () => (await p.get()).project.analysis.questions;
+    await open();
+    // (회의 화면 끝)
+    const [q1, q2, q3] = await list();
+    await page.getByRole("button", { name: "답변 붙여넣기" }).click();
+    await page.getByLabel(/^PM이 보낸 답/).fill(`안녕하세요!\n${q1.id}. [먼저] ${q1.question}\n→ 안내 문구를 띄웁니다\n10.5초 뒤에 닫힙니다\n2번: 막아 주세요\n${q3.id} 추후 논의\nQ-99 이건 뭔가요`);
+    const shown = await page.getByLabel("읽은 답변").innerText();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.getByRole("button", { name: "답변 3건 반영" }).click();
+    await page.getByText("답변 3건을 반영했습니다").waitFor();
+    const got = await list();
+    check("[답변 붙여넣기] 메신저로 온 답을 번호로 나눠 넣고, 모르는 번호와 미정은 가려낸다", got[0].answer === "안내 문구를 띄웁니다\n10.5초 뒤에 닫힙니다" && got[1].answer === "막아 주세요" && got[2].status === "open" && shown.includes("Q-99"), JSON.stringify([got[0].answer, got[1].answer, got[2].status]));
+  } finally {
+    await browser.close();
+  }
   // (회의 점검 끝)
 }
 
@@ -2058,7 +2078,7 @@ async function park() {
     await page.getByRole("button", { name: "메신저용으로 복사" }).click();
     await page.getByText(`${open.length}건 복사함`).waitFor();
     const pasted = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "");
-    check("[문의표] 미답변 문의만 메신저용 글로 복사", pasted.startsWith(`[놀이공원 시험] 기획서에서 확인할 것 ${open.length}건`) && open.every((q) => pasted.includes(q.question)) && !pasted.includes(`(${first.id})`), pasted.slice(0, 160));
+    check("[문의표] 미답변 문의만 메신저용 글로 복사", pasted.startsWith(`[놀이공원 시험] 기획서에서 확인할 것 ${open.length}건`) && open.every((q) => pasted.includes(q.question)) && !pasted.includes(`${first.id}.`), pasted.slice(0, 160));
     for (const q of open) await p.act("answerQuestion", { qid: q.id, answer: "\"다시 시도해 주세요\" 문구를 띄웁니다" });
     await page.reload({ waitUntil: "networkidle" });
     await page.locator(".step").nth(1).click();

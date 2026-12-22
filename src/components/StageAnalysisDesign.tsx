@@ -9,7 +9,7 @@ import { ActionEditor, targetsOf } from "./StageTc";
 import { useDraft } from "./useDraft";
 import { diffLines } from "@/lib/diff";
 import { traceOf, traceText } from "@/lib/trace";
-import { answerGap } from "@/lib/answers";
+import { answerGap, readReply } from "@/lib/answers";
 import { sameButNumbers } from "@/lib/carry";
 import { Badge, Empty, Gate, RunBtn, unsaved, WorkerWait, type StageProps } from "./ui";
 import type { Question } from "@/lib/types";
@@ -145,6 +145,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const a = p.analysis;
   const [filter, setFilter] = useState<"all" | "open">("all");
+  const [pasting, setPasting] = useState(false);
   // 적어 둔 답변을 저장하지 않고 단계를 옮기기 전에 묻는다
   const edited = useRef(new Set<string>());
   const onDirty = useCallback((id: string, dirty: boolean) => {
@@ -196,7 +197,9 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
           <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>엑셀용 CSV 내보내기</a>
           <CopyQuestions name={p.name} questions={a.questions.filter((q) => q.status === "open")} />
           <AnswerImport questions={a.questions} act={act} />
+          <button className="btn sm" aria-expanded={pasting} onClick={() => setPasting(!pasting)}>답변 붙여넣기</button>
         </div>
+        {pasting && <AnswerPaste questions={a.questions} act={act} busy={busy} onDone={() => setPasting(false)} />}
         <NewQuestion spec={p.spec} act={act} busy={busy} />
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
         <div className="table-wrap cards">
@@ -247,9 +250,9 @@ function NewQuestion({ spec, act, busy }: { spec: string; act: StageProps["act"]
 function CopyQuestions({ name, questions }: { name: string; questions: Question[] }) {
   const [said, setSaid] = useState("");
   const copy = async () => {
-    const lines = questions.map((q, i) => `${i + 1}. ${q.priority === "P0" ? "[먼저] " : ""}${q.question} (${q.id})${q.basis ? `\n   기획서: ${q.basis}` : ""}`);
+    const lines = questions.map((q) => `${q.id}. ${q.priority === "P0" ? "[먼저] " : ""}${q.question}${q.basis ? `\n   기획서: ${q.basis}` : ""}`);
     try {
-      await navigator.clipboard.writeText(`[${name}] 기획서에서 확인할 것 ${questions.length}건\n\n${lines.join("\n")}`);
+      await navigator.clipboard.writeText(`[${name}] 기획서에서 확인할 것 ${questions.length}건\n\n${lines.join("\n")}\n\n답은 "Q-01 …"처럼 번호를 붙여 보내 주세요.`);
       setSaid(`${questions.length}건 복사함`);
     } catch {
       setSaid("복사하지 못함");
@@ -257,6 +260,26 @@ function CopyQuestions({ name, questions }: { name: string; questions: Question[
     setTimeout(() => setSaid(""), 2500);
   };
   return <button className="btn sm" disabled={!questions.length} title="아직 답이 없는 문의만 메신저에 붙여 넣을 글로 복사합니다" onClick={copy}><span aria-live="polite">{said || "메신저용으로 복사"}</span></button>;
+}
+
+/** 메신저로 온 답을 붙여 넣으면 문의별로 나눠 보여 주고, 확인한 뒤 반영한다 */
+function AnswerPaste({ questions, act, busy, onDone }: { questions: Question[]; act: StageProps["act"]; busy: string | null; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const { answers, unknown } = useMemo(() => readReply(text, questions), [text, questions]);
+  const fresh = answers.flatMap(({ id, answer }) => { const q = questions.find((x) => x.id === id)!; return q.status !== "dropped" && q.answer !== answer ? [{ q, answer }] : []; });
+  return (
+    <form className="col mb" style={{ gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (await act({ type: "answerQuestions", answers: fresh.map(({ q, answer }) => ({ qid: q.id, answer })) }, `답변 ${fresh.length}건을 반영했습니다`)) onDone(); }}>
+      <label className="field">PM이 보낸 답 <span className="hint">“Q-01 할인 후 금액입니다”, “3번: 막아 주세요”처럼 번호로 시작하는 줄을 문의에 맞춥니다.</span>
+        <textarea autoFocus rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {text.trim() && <div className="callout small" aria-label="읽은 답변">
+        {!fresh.length && <div>새로 넣을 답변을 찾지 못했습니다. 답 앞에 문의 번호가 있는지 확인해 주세요.</div>}
+        {fresh.map(({ q, answer }) => <div key={q.id} style={{ marginBottom: 6 }}><span className="muted">{q.id} {q.question}</span><br /><b style={{ whiteSpace: "pre-wrap" }}>→ {answer}</b>{q.answer && <span className="muted"> (지금 답: {q.answer})</span>}</div>)}
+        {unknown.length > 0 && <div>문의표에 없는 번호라 넣지 않습니다: {unknown.join(" / ")}</div>}
+      </div>}
+      <div className="row"><button className="btn sm primary" disabled={!!busy || !fresh.length}>답변 {fresh.length}건 반영</button><button type="button" className="btn sm" onClick={() => (!text.trim() || confirm("붙여 넣은 답을 버릴까요?")) && onDone()}>취소</button></div>
+    </form>
+  );
 }
 
 /** PM이 엑셀에서 답을 채워 보낸 문의표를 읽어 한 번에 반영한다 */
