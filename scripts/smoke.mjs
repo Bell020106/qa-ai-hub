@@ -1252,6 +1252,25 @@ async function moving() {
   // (이사 점검 끝)
   const browser = await chromium.launch();
   try {
+    const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    let said = "";
+    let yes = false;
+    pg.on("dialog", (d) => { said = d.message(); return yes ? d.accept() : d.dismiss(); });
+    await pg.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await pg.locator(".step").nth(3).click();
+    const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`)).text();
+    const cols = csv.split(/\r?\n/)[0].replace("\uFEFF", "").split(",");
+    const row = (o) => cols.map((c) => `"${o[c] ?? ""}"`).join(",");
+    const bring = async (rows, ok = false) => {
+      [said, yes] = ["", ok];
+      await pg.getByLabel("엑셀에서 고친 파일").setInputFiles({ name: "tc.csv", mimeType: "text/csv", buffer: Buffer.from([cols.join(","), ...rows.map(row)].join("\r\n")) });
+      await wait(p, () => !!said);
+      if (ok) await pg.getByText(/건을 추가했습니다/).last().waitFor();
+      return said;
+    };
+    const first = project.tcs[0];
+    const told = await bring([{ "TC-ID": first.id, "테스트 데이터": "사진 3장", ...Object.fromEntries([["REQ-ID", first.reqId], ["플랫폼", first.platform], ["대분류", first.depth1], ["중분류", first.depth2], ["소분류", first.depth3], ["테스트 유형", first.type], ["우선순위", first.priority], ["리스크", first.risk], ["사전 조건", first.precondition], ["기대 결과", "신청되지 않는다"], ["비고", first.note]]) }]);
+    check("[이사] 엑셀을 가져오기 전에 무엇이 무엇으로 바뀌는지 보여 준다", told.includes(`테스트 데이터: ${first.testData} → 사진 3장`) && told.includes("→ 신청되지 않는다") && told.includes("→ (빈칸)"), told);
     // (이사 화면 끝)
   } finally { await browser.close(); }
 }
