@@ -2066,6 +2066,9 @@ async function farmMarket() {
   const plainOnes = ["초등학생은 식대를 반만 받는다.", "식권은 한 장으로 한 번만 쓸 수 있다.", "하객이 QR 코드를 찍으면 좌석을 알려 준다."];
   const [bulleted, titled] = [await read(plainOnes.map((x) => `- ${x}`).join("\n")), await read(`1. 하객\n${plainOnes.map((x, i) => ` ${i + 1}) ${x}`).join("\n")}`)];
   check("[직거래] 번호를 붙인 제목 아래의 문장도 글머리 목록과 똑같이 나눠 확인한다", titled.tcs.length > 8 && titled.tcs.length === bulleted.tcs.length, `글머리 ${bulleted.tcs.length}건, 번호 제목 ${titled.tcs.length}건`);
+  const numbered = await read("1. 하객\n1.1 초등학생은 식대를 반만 받는다.\n1.2 식권은 한 장으로 한 번만 쓸 수 있다.");
+  const speed = await read("- 영상은 끊기지 않는다.\n1.5 배속으로 볼 수 있다.");
+  check("[직거래] '1.1 문장'의 번호는 떼고 읽는다. '1.5 배속'은 그대로 둔다", numbered.design.requirements[0].description === "초등학생은 식대를 반만 받는다." && numbered.tcs.length > 6 && speed.design.requirements.some((r) => r.description.startsWith("1.5 배속")), numbered.design.requirements.map((r) => r.description).join(" | "));
   // (직거래 점검 끝)
 }
 

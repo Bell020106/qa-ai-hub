@@ -35,6 +35,8 @@ const OPEN = /(^질문(?: ?사항)?(?=$|[\s/·,])|^미결|^미정|논의|확인 
 const UNDECIDED = /(미정|협의|논의 ?(중|필요|예정)|TBD|검토 ?(중|예정)|확인 ?필요)/i;
 
 const BULLET = /^(?:\(?\d+[.)]\s|[-*•·‧∙ㆍ◦○●■□◆◇▶▷▪※☐☑✓✔ㅇㅁo]\s|[①-⑳]|[가-하][.)]\s|\[[A-Za-z]+-?\d+\])\s*(.+)$/;
+/** "1.1 주차는 …" */
+const DOTTED = /^\d{1,2}(?:\.\d{1,2}){1,3}[.)]?\s+(?=[가-힣"])(.+)$/;
 const SENTENCE = /(다|요|함|됨|음|불가|가능|금지|필수|제공|노출|표시|이동|처리|제한|적용|확인)\.?$/;
 const LOOKS_LIKE_RULE = /(다\.?$|다\. |제공|노출|가능|불가|해야)/;
 
@@ -115,6 +117,8 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
   const nodes: Node[] = [];
   const open: string[] = [];
   const lines = tabsToTable(spec.split(/\r?\n/));
+  // "1.5 배속으로 …"를 번호로 읽지 않도록, 같은 꼴이 두 줄 이상일 때만 번호로 본다
+  const dotted = lines.filter((l) => DOTTED.test(l.trim())).length > 1;
   let section: "rule" | "excluded" | "prose" | "open" = "rule";
   // "배경"처럼 기호 없이 한 줄로 쓴 제목이 연 절인가
   let bare = false;
@@ -177,7 +181,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
       return;
     }
     header = [];
-    const m = l.match(BULLET);
+    const m = l.match(BULLET) ?? (dotted ? l.match(DOTTED) : null);
     const text = plain((m ? m[1] : l).replace(/^\[[ xX✓]?\]\s*/, ""));
     if (!text) return;
     if (ABOUT.test(text) || (!m && META.test(text) && !/(?:해야|없|있|한)다\.?$/.test(text))) return;
