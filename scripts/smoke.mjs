@@ -1777,6 +1777,8 @@ async function repairVisit() {
     await paper.setContent(await report());
     await paper.emulateMedia({ media: "print" });
     check("[출장수리] 인쇄한 표가 다음 쪽으로 넘어가도 제목줄이 다시 나온다", await paper.evaluate(() => [...document.querySelectorAll("table.t")].every((t) => t.tHead && getComputedStyle(t.tHead).display === "table-header-group")), `표 ${await paper.locator("table.t").count()}개`);
+    const foot = await paper.evaluate(() => [...document.styleSheets[0].cssRules].filter((r) => r.type === 6).map((r) => r.cssText).join(""));
+    check("[출장수리] 인쇄한 종이마다 과제 이름과 쪽 번호가 있다", foot.includes("counter(pages)") && foot.includes("출장  수리   시험") && !foot.includes("<"), foot.slice(0, 160));
     // (출장수리 화면 끝)
   } finally { await browser.close(); }
 }
