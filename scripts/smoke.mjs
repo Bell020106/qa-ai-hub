@@ -1769,6 +1769,7 @@ async function repairVisit() {
   check("[출장수리] 새 제품을 권한다는 문장을 접근 권한으로 읽지 않는다", !by("권한다").some((x) => /권한/.test(x.depth3)) && project.design.requirements.find((r) => r.id === reqOf("권한다")).risk !== "R1", `${by("권한다").map((x) => x.depth3).join(", ")}, ${project.design.requirements.find((r) => r.id === reqOf("권한다")).risk}`);
   check("[출장수리] 모델명을 모를 때 사진으로 접수하는 것을 둘 다 없는 때와 흐린 사진으로 확인한다", want("모델명", "비우고 사진").includes("접수된다") && want("모델명", "도 사진도 없음").includes("되지 않고") && asked("모델명").includes("알아볼 수 없으면"), `${data("모델명")} | ${asked("모델명")}`);
   check("[출장수리] 두 시간 단위 방문 시간을 지난 칸과 다 찬 칸으로 확인한다", want("두 시간 단위", "12:30에").includes("고를 수 없다") && want("두 시간 단위", "10:00~12:00 칸을 고름").includes("10:00~12:00") && asked("두 시간 단위").includes("몇 시부터"), `${data("두 시간 단위")} | ${asked("두 시간 단위")}`);
+  check("[출장수리] 같은 제품을 다시 접수하는 것을 끝난 뒤, 다른 제품, 연달아 누른 때로 확인한다", want("같은 제품", "진행 중인").includes("접수되지 않는다") && want("같은 제품", "끝난").includes("접수된다") && want("같은 제품", "두 번").includes("하나만") && asked("같은 제품").includes("취소하면"), `${data("같은 제품")} | ${asked("같은 제품")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
