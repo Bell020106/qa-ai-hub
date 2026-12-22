@@ -1045,7 +1045,7 @@ async function vacuum() {
     await put("결과를 적은 파일", sheet([[a, "통과", "", "Galaxy S25"], [b, "fail", "=알림이 두 번 옴", "Galaxy S25"], [c, "", "", ""]]));
     await page.getByText("결과 2건을 넣었습니다").waitFor();
     const done = (await p.get()).project.runs[0].results;
-    check("[엑셀] 앱 없이 적어 온 실행 결과를 넣고, 잘못 적은 파일은 통째로 받지 않는다", empty.startsWith("새로 넣을 결과가 없습니다") && wrong.includes(`${b}: FAIL`) && wrong.includes("아마도") && kept === 0 && done.length === 2 && done[0].status === "PASS" && done[1].message === "=알림이 두 번 옴" && done[1].device === "Galaxy S25", JSON.stringify({ wrong, kept }));
+    check("[엑셀] 앱 없이 적어 온 실행 결과를 넣고, 잘못 적은 파일은 통째로 받지 않는다", empty.startsWith("새로 넣을 결과가 없습니다") && wrong.includes(`${b}: FAIL은 실제로`) && wrong.includes("아마도") && kept === 0 && done.length === 2 && done[0].status === "PASS" && done[1].message === "=알림이 두 번 옴" && done[1].device === "Galaxy S25", JSON.stringify({ wrong, kept }));
     // (청소기 화면 끝)
   } finally {
     await browser.close();

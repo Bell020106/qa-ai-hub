@@ -25,7 +25,7 @@ export function planResults(rows: string[][], run: Run): { filled: Filled[]; err
     else if (seen.has(tcId)) errors.push(`${tcId}가 두 번 나옵니다. 하나만 남겨 주세요.`);
     else if (!said) errors.push(`${tcId}: 실제 결과만 있고 결과가 비었습니다. PASS, FAIL, BLOCKED 중에서 고르세요.`);
     else if (!status) errors.push(`${tcId}의 결과 "${said}"을(를) 알 수 없습니다. PASS, FAIL, BLOCKED 중에서 고르세요.`);
-    else if (status !== "PASS" && !message) errors.push(`${tcId}: ${status}는 실제로 본 결과를 적어야 합니다.`);
+    else if (status !== "PASS" && !message) errors.push(`${tcId}: ${status}${status === "FAIL" ? "은" : "는"} 실제로 본 결과를 적어야 합니다.`);
     else {
       const old = run.results.find((x) => x.tcId === tcId);
       if (!old || old.status !== status || (message && old.message !== message) || (text(r, device) && (old.device ?? "") !== text(r, device))) filled.push({ tcId, status, message, device: text(r, device), was: old && { status: old.status, message: old.message } });
