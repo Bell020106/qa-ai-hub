@@ -3186,7 +3186,7 @@ function bonusRate(text: string): Situations | undefined {
 
 /** "심사 중에는 신청을 취소할 수 없다": 그 전에는 되는지도 확인 */
 function during(text: string): Situations | undefined {
-  const state = text.match(/(?:^|\s)([가-힣]{2,8}) 중(?:에는|에|인 [가-힣]+[은는])\s[^.]*(?:수 없|불가|금지)/)?.[1];
+  const state = text.match(/(?:^|\s)([가-힣]{2,8}) 중(?:에는|에|인 [가-힣]+[은는])\s[^.]*(?:수 없|불가|금지|받지 않|열지 않)/)?.[1];
   if (!state || /"/.test(text) || /^(이|그|선택|다음)$/.test(state)) return undefined;
   return { axis: "경계값", note: `${state} 전과 ${state} 중`, points: [
     { label: `${state} 직전`, value: `${josa(state, "이", "가")} 시작되기 직전 상태`, applies: false },

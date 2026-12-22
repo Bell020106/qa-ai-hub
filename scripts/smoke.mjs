@@ -1008,6 +1008,7 @@ async function swim() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[수영] 받은 달의 말일까지를 말일 밤, 다음 달 첫날, 2월로 확인한다", want(1, "1월 31일 23:59").includes("쓸 수 있다") && want(1, "2월 1일 00:00").includes("쓸 수 없고") && want(1, "2월 10일").includes("윤년") && want(1, "23:50").includes("PM에게"), data(1));
   check("[수영] 절반 이상을 전체가 짝수일 때와 홀수일 때로 확인한다", want(2, "10 가운데 4").includes("일어나지 않는다") && want(2, "10 가운데 5").startsWith("다음이 일어난다") && want(2, "9 가운데 4").includes("내려 세지") && want(2, "9 가운데 5").startsWith("다음이 일어난다"), data(2));
+  check("[수영] 점검 중에는 받지 않는 예약을 점검 직전, 점검 중, 도중에 시작됨으로 확인한다", of(3).length >= 3 && data(3).includes("점검이 시작되기 직전") && data(3).includes("화면을 연 뒤"), data(3));
   // (수영 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {
