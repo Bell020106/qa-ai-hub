@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? partyFee(text) ?? eveUntil(text) ?? feeSpan(text) ?? codeDigits(text) ?? closedShift(text) ?? lastEntry(text) ?? freeAges(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3312,6 +3312,21 @@ function opensAt(text: string): Situations | undefined {
     { label: "한 주 뒤 날짜", value: `${at} ${String(hour).padStart(2, "0")}:00에 한 주 뒤의 ${what} 날짜를 고름`, applies: false, expected: "아직 예약할 수 없다" },
     { label: "동시에 누름", value: `열리는 순간 두 사람이 같은 시간을 누름`, applies: true, expected: "한 사람만 예약되고, 다른 사람은 안 된 것을 바로 알 수 있다" },
     { label: `${day}요일과 그 전날`, value: `${what} 날짜가 ${day}요일인 때와 그 전날인 때`, applies: true, open: true, expected: "각각 언제 열리는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "한 팀은 3명 또는 4명이다. 3명이면 4명 요금을 낸다" */
+function partyFee(text: string): Situations | undefined {
+  const m = text.match(/(\d+)명\s*(?:또는|이나|아니면)\s*(\d+)명이다\.\s*(\d+)명이면\s*(\d+)명 (?:요금|금액|값)/);
+  if (!m || m[1] !== m[3] || m[2] !== m[4]) return undefined;
+  const [few, full] = [Number(m[1]), Number(m[2])];
+  const won = `${(full * 10000).toLocaleString("ko-KR")}원`;
+  return { axis: "경계값", note: `${few}명이나 ${full}명, 요금은 ${full}명`, ask: `${full}명으로 예약한 뒤 ${few}명보다 적어지면`, points: [
+    { label: `${few - 1}명`, value: `${few - 1}명으로 예약`, applies: false, expected: "예약되지 않는다" },
+    { label: `${few}명`, value: `1명 10,000원, ${few}명으로 예약`, applies: true, expected: `모두 ${won}이다` },
+    { label: `${full}명`, value: `1명 10,000원, ${full}명으로 예약`, applies: true, expected: `모두 ${won}이다` },
+    { label: `${full + 1}명`, value: `${full + 1}명으로 예약`, applies: false, expected: "예약되지 않는다" },
+    { label: "예약 뒤에 줄어듦", value: `${full}명으로 예약한 뒤 1명이 빠짐`, applies: true, expected: `요금은 그대로 모두 ${won}이다` },
   ] };
 }
 
