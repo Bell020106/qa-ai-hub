@@ -1758,6 +1758,8 @@ function copyIt(text: string): Situations | undefined {
   const m = text.match(/누르면\s+([가-힣]+(?: [가-힣]+)?)[이가을를은는]\s*(?:(?:클립보드|붙여넣기 판)[에로]\s*)?복사(?:된|되|한|할|해)/);
   if (!m || /"/.test(text)) return undefined;
   const what = m[1];
+  // 계좌번호·주소·링크처럼 짧은 값은 빈칸이나 기호가 문제라 따로 본다
+  if (!/(문|글|내용|답변|결과|메시지|코드|대화|메모|요약)$/.test(what)) return undefined;
   return { axis: "경계값", note: `${what} 복사`, ask: `복사할 ${josa(what, "이", "가")} 없을 때 버튼을 누르면`, points: [
     { label: "붙여 넣어 봄", value: `복사한 뒤 메모장에 붙여 넣음`, applies: true, expected: `화면의 ${josa(what, "과", "와")} 글자 하나 다르지 않다. 복사됐다는 것을 알 수 있다` },
     { label: "여러 줄", value: `줄바꿈·이모지·따옴표가 있는 ${what}`, applies: true, expected: "줄바꿈과 이모지가 그대로 붙는다" },
