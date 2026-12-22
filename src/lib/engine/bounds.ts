@@ -342,7 +342,7 @@ export function extractBounds(text: string): Bound[] {
       // "3번 실패하면 직원을 부른다", "30분 전부터는 받지 않는다": 벗어난 값에서는 평소대로이므로 문구를 물을 것이 없다
       const fires = (/^(번|회)$/.test(unit) && /^[^.,]*?(실패|틀리|틀렸|오류)[가-힣]*면(?=\s|$)/.test(whole.slice(whole.indexOf(unit) + unit.length) + after)) || (/전부터$/.test(whole.trim()) && /^는?\s[^.]*(받지|않는다|못한다|수 없|마감|중단)/.test(after));
       // "20명을 넘으면 대기 시간을 보여 준다": 넘지 않으면 보여 주지 않으면 그만이다
-      const shows = conditional && /^[^."]*(?:보여 ?준다|보여줍니다|표시한다|알린다|안내한다|연결한다|넘긴다|보낸다|띄운다)\.?$/.test(after) && !/(않으면|못하면|없으면)/.test(after);
+      const shows = conditional && /^[^."]*(?:보여 ?준다|보여줍니다|표시한다|알린다|안내한다|연결한다|넘긴다|보낸다|띄운다|옮긴다)\.?$/.test(after) && !/(않으면|못하면|없으면)/.test(after);
       const guarantee = output || (kind === "min" && !conditional && /^\s*[이가은]?\s*(나온다|나옵니다|나와야|보장|등장|확정)/.test(after));
       // "요금의 30%를 할인하며 최대 5,000원까지 할인한다"
       const gives = kind === "max" && !conditional && /^(원|점|배)$/.test(unit) && after.match(/^\s*(?:까지|만)?\s*(할인|적립|환급|감면|보상)/)?.[1];

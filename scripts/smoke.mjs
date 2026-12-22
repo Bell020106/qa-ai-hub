@@ -1003,6 +1003,7 @@ async function apartment() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[아파트] '50%를 넘어야'는 50%에서 안 되고 51%에서 된다", want(1, "50%").includes("허용되지 않") && want(1, "51%").startsWith("허용된다"), data(1));
+  check("[아파트] 옮기지 않으면 그만인 시간은 묻지 않는다", !asked(2) && want(2, "73시간").includes("관리실로 옮긴다"), asked(2) || "묻지 않음");
   // (아파트 점검 끝)
 }
 
