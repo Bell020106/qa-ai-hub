@@ -1079,6 +1079,11 @@ async function carPrice() {
   check("[시세] '최대 100이며 넘으면 100으로 처리'를 100, 101, 아주 큰 값, 0과 음수, 생략으로 확인한다", want("limit", "limit=101").includes("오류를 내지 않고 100") && want("limit", "-1").includes("PM에게") && by("limit").length === 5, data("limit"));
   check("[시세] 멱등키를 같은 내용, 동시 요청, 끊긴 뒤 재요청, 다른 내용, 처음이 실패로 확인한다", want("Idempotency-Key", "동시에").includes("한 건만") && want("Idempotency-Key", "내용을 바꿔").includes("PM에게") && by("Idempotency-Key").length === 5, data("Idempotency-Key"));
   check("[시세] 웹훅을 5% 앞뒤, 내려간 쪽, 한 번에 받음, 한 번 실패, 계속 실패, 늦은 답으로 확인한다", want("웹훅", "4.9%").includes("보내지 않는다") && want("웹훅", "내려감").includes("보낸다") && want("웹훅", "계속 500").includes("모두 4번") && by("웹훅").length === 7, data("웹훅"));
+  const c = await create({ name: "시세 답변", domain: "custom", domainName: "중고차 시세", platforms: ["API"], targetUrl: "", spec: "# 중고차 시세 API v1\n## 공통\n- 모든 요청은 Authorization 헤더에 토큰을 넣는다. 토큰이 없거나 만료되면 401을 반환한다.\n- 분당 60회를 초과하면 429를 반환하고 Retry-After 헤더로 기다릴 시간을 알려 준다.\n- 응답 시간은 평균 300ms, 최대 1초 이내이다.\n- 날짜는 ISO 8601 형식(UTC)으로 준다.\n## 시세\n- year는 필수이며 1990 이상 올해 이하의 정수이다.\n- mileage는 선택이며 0 이상 1,000,000 이하이다. 생략하면 연식 평균 주행거리를 쓴다.\n- 목록은 한 번에 20건씩 주고 다음 페이지가 있으면 next_cursor를 함께 준다.\n- limit은 최대 100이며 넘으면 100으로 처리한다.\n## 관심 차량\n- DELETE /v1/watches/{id}: 관심 차량을 삭제한다. 없는 id이면 404를 반환한다.\n- 같은 Idempotency-Key로 다시 요청하면 처음 결과를 그대로 반환한다.\n- 이미 등록한 차량이면 409를 반환한다.\n- 다른 사람의 관심 차량을 조회하면 403을 반환한다.\n- 시세가 5% 이상 바뀌면 웹훅을 보내고, 실패하면 최대 3번 다시 보낸다.", policy: "- 분당 요청 한도는 100회이다.\n- 다른 사람의 자원을 조회하면 404를 반환한다.\n- 목록은 한 번에 최대 50건까지 준다.\n- 이미 있는 자원을 만들면 409를 반환한다." });
+  const asked = (await c.act("analyze")).project.analysis.questions.filter((q) => q.category === "정책 충돌");
+  for (const q of asked) await c.act("answerQuestion", { qid: q.id, answer: q.question.includes("목록 한 번에") ? "정책대로 50건으로 해 주세요" : q.question.includes("403") ? "정책이 맞습니다" : "기획서가 맞습니다" });
+  const fixed = (await c.act("design")).project.design.requirements.map((r) => r.description);
+  check("[시세] 정책이 맞다고 답하면 요구사항의 숫자가 바뀌고, 기획서가 맞다고 답하면 그대로다", fixed.some((r) => r.startsWith("분당 60회를 초과하면 429를")) && fixed.includes("limit은 최대 50이며 넘으면 50으로 처리한다.") && fixed.includes("다른 사람의 관심 차량을 조회하면 404를 반환한다."), fixed.join(" | "));
   // (시세 점검 끝)
 }
 

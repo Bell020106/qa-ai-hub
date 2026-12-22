@@ -170,6 +170,12 @@ function pageMax(text: string) {
   return m ? { per: "목록 한 번에", n: `${m[1]}건` } : undefined;
 }
 
+/** 문의에 풀어 쓴 값("분당 최대 60회")은 기획서에 그대로 있지 않으므로 숫자만 바꾼다. "최대 100이며 넘으면 100으로"처럼 되풀이한 것도 함께 바꾼다 */
+function renumber(text: string, from: string, to: string) {
+  const [a, b] = [from, to].map((x) => x.match(/\d[\d,]*/g) ?? []);
+  return a.length === 1 && b.length === 1 ? text.replace(new RegExp(`(?<![\\d,.])${a[0]}(?![\\d]|[.,]\\d)(을(?= )|를(?= )|으로(?= )|로(?= ))?`, "g"), (_, end?: string) => b[0] + (!end ? "" : /[을를]/.test(end) ? (/[013678]$/.test(b[0]) ? "을" : "를") : /[036]$/.test(b[0]) ? "으로" : "로")) : text;
+}
+
 /** "2번"과 "1회", "2년"과 "24개월", "1일"과 "24시간"을 같은 잣대로 견준다 */
 const SCALES: Record<string, [string, number]> = { 번: ["회", 1], 인: ["명", 1], 사람: ["명", 1], 년: ["개월", 12], 시간: ["분", 60], 일: ["분", 1440], 주: ["분", 10080] };
 const sameScale = <T extends { value: number; unit: string }>(b: T): T => {
@@ -519,7 +525,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       const [toPolicy, toSpec] = [has("정책", policyValue), has("기획서", inSpec)];
       const wrongSpec = heard !== answer && /기획서[^,.]*(아니|오타|잘못|틀[렸린])/.test(answer);
       if ((toPolicy || wrongSpec) && !toSpec) {
-        target.description = target.description.replace(/"/g, "").replace(/\.$/, "") === inSpec ? inPolicy : target.description.replace(inSpec, inPolicy);
+        target.description = target.description.replace(/"/g, "").replace(/\.$/, "") === inSpec ? inPolicy : target.description.includes(inSpec) ? target.description.replace(inSpec, inPolicy) : renumber(target.description, inSpec, policyValue);
         const bounds = extractBounds(target.description);
         target.title = titleOf(target.description);
         target.expected = target.description.replace(/\.$/, "");
