@@ -994,6 +994,15 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function budget() {
+  // ── 가계부 ──
+  const p = await create({ domain: "finance", platforms: ["Android"], targetUrl: "", spec: "# 가계부\n1. 한 달 예산의 80%를 쓰면 경고 알림을, 100%를 넘으면 초과 알림을 보낸다.\n2. 매달 말일에 고정 지출이 자동으로 등록된다.\n3. 이번 달 지출은 지난달 같은 날짜까지의 지출과 비교해 보여 준다.\n4. 외화 지출은 원화로 바꾸고 소수점은 반올림한다." });
+  const { project } = await pipeline(p);
+  const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.includes(v))?.expected ?? "없음";
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  // (가계부 점검 끝)
+}
+
 async function messenger() {
   // ── 메신저 ──
   const p = await create({ domain: "community", platforms: ["Android"], targetUrl: "", spec: "# 메신저\n1. 채팅방을 나가면 대화 내용이 모두 삭제되고 복구할 수 없다.\n2. 안 읽은 메시지가 100개를 넘으면 99+로 표시한다.\n3. 인터넷이 끊기면 메시지를 보관했다가 다시 연결되면 순서대로 보낸다.\n4. 차단한 사람이 보낸 메시지는 보이지 않는다.\n5. 알림이 99개를 넘으면 99+로 표시한다." });
@@ -1552,7 +1561,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

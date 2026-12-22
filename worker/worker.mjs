@@ -206,16 +206,19 @@ async function main() {
   log(`워커 ${WORKER_ID} 시작 → ${HUB} (AI 에이전트 모드: ${API_KEY ? "켜짐" : "꺼짐"})`);
   let warned = false;
   for (;;) {
+    let busy = false;
     try {
       const { job, scan } = await api("/api/worker/claim", { workerId: WORKER_ID });
       warned = false;
+      busy = !!(scan || job);
       if (scan) await runScan(scan);
       if (job) await runJob(job);
     } catch (e) {
       if (!warned) log(`허브 연결 대기 중… (${String(e.message).slice(0, 80)})`);
       warned = true;
     }
-    await new Promise((r) => setTimeout(r, 2000));
+    // 일을 마쳤으면 바로 다음 일을 묻고, 없으면 0.5초마다, 허브가 꺼져 있으면 2초마다 확인한다
+    if (!busy) await new Promise((r) => setTimeout(r, warned ? 2000 : 500));
   }
 }
 
