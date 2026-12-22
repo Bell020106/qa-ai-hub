@@ -1773,6 +1773,7 @@ async function repairVisit() {
   check("[출장수리] 주말 추가 요금을 금·토·일·월요일과 평일로 바꾼 때로 확인한다", want("주말 방문은", "금요일").includes("없다") && want("주말 방문은", "토요일 방문").includes("2만원이 더 붙는다") && want("주말 방문은", "월요일로 바꿈").includes("빠진다") && asked("주말 방문은").includes("공휴일"), `${data("주말 방문은")} | ${asked("주말 방문은")}`);
   check("[출장수리] 출발 안내를 출발 전, 늦어진 때, 잘못 누른 때로 확인한다", want("출발하면", "아직").includes("않는다") && want("출발하면", "출발을 누름").includes("알려 준다") && asked("출발하면").includes("늦어지면"), `${data("출발하면")} | ${asked("출발하면")}`);
   check("[출장수리] 두 번 방문했는데 없는 때를 한 번, 두 번, 두 번째에 만난 때로 확인한다", want("집에 없으면", "1번 방문").includes("그대로") && want("집에 없으면", "2번 방문").includes("취소된다") && want("집에 없으면", "2번째에").includes("않는다") && asked("집에 없으면").includes("출장비"), `${data("집에 없으면")} | ${asked("집에 없으면")}`);
+  check("[출장수리] 기사 전화번호를 수리 전후와 켜 둔 화면으로 확인한다", want("전화번호", "수리 진행 중").includes("보인다") && want("전화번호", "수리가 끝남").includes("보이지 않는다") && want("전화번호", "켜 둔").includes("보이지 않는다") && asked("전화번호").includes("연락하는지"), `${data("전화번호")} | ${asked("전화번호")}`);
   // (출장수리 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   for (const [i, tcId] of run.tcIds.entries()) await p.act("recordManual", { runId: run.id, tcId, status: i ? "PASS" : "FAIL", message: i ? "" : "단추가 눌리지 않음" });
