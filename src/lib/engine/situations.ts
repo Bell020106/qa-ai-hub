@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2144,6 +2144,22 @@ function forgotten(text: string): Situations | undefined {
     { label: "틀린 인증", value: "인증 번호를 틀리게 넣음", applies: false, expected: "찾을 수 없다" },
     { label: "지난 인증 번호", value: "인증 번호를 두 번 받고 먼저 온 것을 넣음", applies: false, expected: "찾을 수 없고, 새로 온 번호를 넣으라고 안내한다" },
     { label: `바꾼 뒤 옛 ${what}`, value: `새로 정한 뒤 옛 ${josa(what, "을", "를")} 넣음`, applies: false, expected: "더는 통하지 않는다" },
+  ] };
+}
+
+/** "외운 단어는 1일, 3일, 7일 뒤에 다시 나온다" */
+function spacedDays(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[은는이가을를]\s+((?:\d+\s*(?:일|주|시간|개월)\s*(?:,|·|\/|와|과|그리고)\s*)+\d+\s*(일|주|시간|개월))\s*(?:뒤|후|지나)에?\s*(?:각각\s*)?(?:다시|또|복습)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  const unit = m[3];
+  const days = [...m[2].matchAll(/\d+/g)].map((x) => Number(x[0]));
+  if (days.length < 2 || days.some((d, i) => i > 0 && d <= days[i - 1])) return undefined;
+  const last = days[days.length - 1];
+  return { axis: "경계값", note: `${days.join(", ")}${unit} 뒤`, ask: `${days[0]}${unit} 뒤에 접속하지 않고 건너뛰면`, points: [
+    ...days.map((d) => ({ label: `${d}${unit} 뒤`, value: `${d}${unit} 뒤`, applies: true, expected: `${josa(what, "이", "가")} 다시 나온다` })),
+    { label: "사이의 날", value: `${days[days.length - 2] + 1 < last ? days[days.length - 2] + 1 : last + 1}${unit} 뒤`, applies: false, expected: "다시 나오지 않는다" },
+    { label: "끝난 다음", value: `${last + days[0]}${unit} 뒤`, applies: false, open: true, expected: "더 나오는지, 끝인지 기록해 PM에게 확인한다" },
   ] };
 }
 
