@@ -1009,6 +1009,7 @@ async function remit() {
   check("[송금] 만 원 단위 충전을 1원, 만 원, 만 1원 부족할 때로 확인", want(2, "1원 부족").startsWith("10,000원을 충전") && want(2, "10,000원 부족").includes("0원") && want(2, "10,001원 부족").startsWith("20,000원을"), data(2));
   check("[송금] 1분 안에 다시 보내기를 59초, 61초와 하나만 다른 때로 확인", want(3, "59초 뒤").startsWith("다음이 일어난다") && want(3, "61초 뒤").startsWith("다음이 일어나지 않") && want(3, "다른 금액").includes("않는다") && want(3, "다른 사람").includes("않는다"), data(3));
   check("[송금] 24시간 안에 받지 않은 돈을 23시간 59분과 늦게 받은 때로 확인", want(4, "23시간 59분").startsWith("그대로 되고") && want(4, "그대로 둠").includes("한 번만") && want(4, "24시간 1분").startsWith("되지 않고"), data(4));
+  check("[송금] 최근 3개월을 꼭 3개월 전과 하루 더 지난 날로 확인", want(5, "꼭 3개월 전").startsWith("처음 화면에") && want(5, "하루 더 지난").includes("기간을 넓히면") && !data(5).includes("두 번"), data(5));
   // (송금 점검 끝)
 }
 

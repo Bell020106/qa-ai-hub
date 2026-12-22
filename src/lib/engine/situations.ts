@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1427,6 +1427,20 @@ function notTaken(text: string): Situations | undefined {
     { label: "끝까지 안 함", value: `${n}${unit}이 지날 때까지 그대로 둠`, applies: true, expected: `다음이 한 번만 일어난다: ${act}` },
     { label: "늦게 함", value: `${n}${unit} 1분 뒤 ${did}`, applies: true, expected: "되지 않고, 이미 끝났다는 것을 알 수 있다" },
     { label: "화면을 켜 둔 채 지남", value: `끝나기 전에 화면을 열어 두고 ${n}${unit}이 지난 뒤 ${did}`, applies: true, expected: "되지 않는다. 두 가지가 함께 일어나지 않는다" },
+  ] };
+}
+
+/** "송금 내역은 최근 3개월을 먼저 보여 준다" */
+function recentFirst(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[은는]\s+최근\s*(\d+)\s*(개월|일|주|년)(?:치)?[을를]?\s*(?:먼저|기본으로|처음에)\s*(?:보여|표시|나온|조회)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, num, unit] = m;
+  const span = `${num}${unit}`;
+  return { axis: "경계값", note: `최근 ${span}`, ask: `최근 ${span} 안에 ${josa(what, "이", "가")} 하나도 없으면`, points: [
+    { label: "가장 오래된 날", value: `꼭 ${span} 전 ${what}`, applies: true, expected: "처음 화면에 나온다" },
+    { label: "하루 더 오래됨", value: `${span}보다 하루 더 지난 ${what}`, applies: false, expected: "처음에는 나오지 않고, 기간을 넓히면 나온다" },
+    { label: "방금 한 것", value: `방금 생긴 ${what}`, applies: true, expected: "맨 앞에 나온다" },
+    { label: "오래된 것만 있음", value: `${span}보다 오래된 ${what}만 있음`, applies: false, expected: "없다고만 하지 않고, 더 오래된 것을 볼 방법이 보인다" },
   ] };
 }
 
