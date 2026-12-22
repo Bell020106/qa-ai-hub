@@ -1010,6 +1010,24 @@ async function navigation() {
   check("[내비] 피할 길밖에 없는 때를 묻고, 켬과 끔을 나눠 확인", want(6, "우선을 켬").includes("유료 도로가 나오지") && want(6, "우선을 끔").includes("함께 나온다") && asked(6).includes("하나도 없으면"), `${data(6)} | ${asked(6)}`);
   check("[내비] 해가 지기 직전과 직후, 다시 뜬 뒤를 확인", want(7, "지기 1분 전").includes("일어나지 않는다") && want(7, "진 1분 뒤").includes("다음이 일어난다") && want(7, "뜬 뒤").includes("원래대로"), `${data(7)} | ${asked(7)}`);
   check("[내비] 안내가 끝나거나 연달아 나온 뒤 소리가 돌아오는지 확인", want(8, "안내 끝남").includes("처음 크기") && want(8, "연달아").includes("점점 더") && asked(8).includes("통화 중"), `${data(8)} | ${asked(8)}`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    const one = project.tcs[0];
+    await p.act("updateTc", { tcId: one.id, patch: { note: "손본 메모" } });
+    await p.act("addDefect", { patch: { title: "흔들림", actual: "화살표가 흔들린다" } });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "복제" }).click();
+    await page.waitForURL((u) => !u.pathname.endsWith(p.id));
+    const copyId = new URL(page.url()).pathname.split("/").pop();
+    const made = (await api(`/api/projects/${copyId}`)).project;
+    await api(`/api/projects/${copyId}`, null, "DELETE");
+    check("[과제] 복제하면 TC와 고친 내용은 가져가고 실행과 결함은 비운다", made.name === "내비 시험 (복사본)" && made.tcs[0].note === "손본 메모" && made.tcs.length === project.tcs.length && !made.defects.length && !made.runs.length && (await p.get()).project.defects.length === 1, `${made.name}, TC ${made.tcs.length}건`);
+    // (내비 화면 끝)
+  } finally {
+    await browser.close();
+  }
   // (내비 점검 끝)
 }
 

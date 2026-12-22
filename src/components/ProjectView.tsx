@@ -145,7 +145,7 @@ export default function ProjectView({ id }: { id: string }) {
       <div className="container">
         <div className="row">
           {name === null ? (
-            <><h1>{p.name}</h1><button className="btn sm ghost" onClick={() => setName(p.name)}>이름 바꾸기</button></>
+            <><h1>{p.name}</h1><button className="btn sm ghost" onClick={() => setName(p.name)}>이름 바꾸기</button><button className="btn sm ghost" title="기획서·설정·답변·설계·TC를 그대로 가져간 새 과제를 만듭니다. 실행 기록과 결함은 비웁니다" onClick={() => call<{ id: string }>("/api/projects", { copyOf: id }).then((r) => router.push(`/projects/${r.id}`), (e) => notify(`복제하지 못했습니다. ${(e as Error).message}`, true))}>복제</button></>
           ) : (
             <form className="row" onSubmit={(e) => { e.preventDefault(); rename(); }}>
               <input aria-label="과제 이름" autoFocus maxLength={100} style={{ width: 320 }} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.preventDefault(); setName(null); } }} />

@@ -1,7 +1,8 @@
 import { handle } from "@/lib/http";
-import { insertProject, listProjects, now, uid, HttpError } from "@/lib/db";
+import { getProject, insertProject, listProjects, now, uid, HttpError } from "@/lib/db";
 import { pickEngine, tcMetrics } from "@/lib/pipeline";
 import { getSample } from "@/lib/samples";
+import { copyProject } from "@/lib/transfer";
 import { resolveDomain, suggestDomain } from "@/lib/domains";
 import { isOpenDefect, PLATFORMS, type Project } from "@/lib/types";
 
@@ -26,7 +27,17 @@ export async function GET() {
 
 export async function POST(req: Request) {
   return handle(async () => {
-    const body = (await req.json()) as Partial<Project> & { sample?: string };
+    const body = (await req.json()) as Partial<Project> & { sample?: string; copyOf?: string };
+    if (body.copyOf) {
+      const from = getProject(body.copyOf);
+      if (!from) throw new HttpError(404, "복제할 과제를 찾을 수 없습니다.");
+      const names = new Set(listProjects().map((x) => x.name));
+      let name = `${from.name} (복사본)`;
+      for (let i = 2; names.has(name); i++) name = `${from.name} (복사본 ${i})`;
+      const made = copyProject(from, name);
+      insertProject(made);
+      return { id: made.id };
+    }
     const sample = body.sample ? getSample(body.sample) : undefined;
     if (body.sample && !sample) throw new HttpError(400, "없는 샘플입니다.");
     const spec = sample ? sample.spec : (body.spec ?? "").trim();
