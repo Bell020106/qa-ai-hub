@@ -1040,6 +1040,7 @@ async function bus() {
     const got = filled.map((t) => run.results.find((r) => r.tcId === t.id)?.status).join();
     check("[문장 실행] AI 키 없이 실제로 실행해 맞는 것은 통과, 문구가 다른 것은 실패로 잡는다", got === "PASS,PASS,FAIL", got);
       check("[버스] 즐겨찾기 맨 위를 여럿, 풀기, 두 번 나옴으로 확인", want(7, "셋을").includes("PM에게") && want(7, "즐겨찾기를 풂").includes("원래 자리") && want(7, "끝까지 내림").includes("또 나오지"), data(7));
+    check("[버스] 막차가 지난 때를 자정을 넘김, 첫차 전, 첫차 뒤로 확인", want(8, "1분 전").includes("나오지 않는다") && want(8, "0시 10분").includes("날짜가 바뀌었어도") && want(8, "새벽").includes("PM에게"), data(8));
   // (버스 점검 끝)
   } finally {
     await browser.close();
