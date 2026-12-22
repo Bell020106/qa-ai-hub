@@ -1296,6 +1296,23 @@ async function moving() {
   } finally { await browser.close(); }
 }
 
+async function kidsCafe() {
+  // ── 키즈카페: 이용 시간·보호자 규칙과 휴대폰으로 하는 수동 실행 ──
+  const p = await create({ name: "키즈 시험", domain: "custom", domainName: "키즈카페", platforms: ["Android"], targetUrl: "", spec: "# 키즈카페 입장 앱\n## 입장\n- 기본 이용 시간은 2시간이고, 넘으면 10분마다 1,000원을 더 받는다.\n- 어린이는 보호자와 함께 와야 입장할 수 있다.\n- 보호자 한 명이 어린이 세 명까지 데려올 수 있다.\n- 12개월 미만 아기는 무료이다.\n- 미끄럼 방지 양말이 없으면 매장에서 사야 한다.\n- 안전 동의서는 1년에 한 번 쓴다.\n## 이용\n- 나갔다가 30분 안에 돌아오면 다시 입장할 수 있다.\n- 음료 쿠폰은 입장한 날에만 쓸 수 있다.\n- 정원이 차면 대기 번호를 준다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[키즈] '2시간 넘으면 10분마다 1,000원'을 2시간 10분과 30분의 금액으로 확인한다", want("기본 이용 시간", "2시간 10분").startsWith("1,000원") && want("기본 이용 시간", "2시간 30분").startsWith("3,000원") && want("기본 이용 시간", "2시간 1분").includes("PM에게"), `${data("기본 이용 시간")} | ${asked("기본 이용 시간")}`);
+  // (키즈 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    // (키즈 화면 끝)
+  } finally { await browser.close(); }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3623,7 +3640,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
