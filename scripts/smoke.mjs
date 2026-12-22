@@ -1433,6 +1433,7 @@ async function garage() {
   check("[정비소] '30분 단위 예약'을 10:15와 바뀐 요청으로 확인한다", want("30분 단위", "그다음 시각 10:30").includes("둘 다") && want("30분 단위", "10:15").includes("고를 수 없다") && want("30분 단위", "바꾼 예약 요청").includes("예약되지 않는다"), `${data("30분 단위")} | ${asked("30분 단위")}`);
   check("[정비소] 차량 번호로 남의 정비 기록이 보이는지 확인한다", want("차량 번호를", "다른 사람의").includes("PM에게") && want("차량 번호를", "없는 차량").includes("다른 기록이 보이지") && asked("차량 번호를").includes("본인 것이 아닌"), `${data("차량 번호를")} | ${asked("차량 번호를")}`);
   check("[정비소] '부품값과 공임을 더한 금액'을 계산한 값으로 확인한다", want("더한 금액", "35,000원, 공임").includes("55,000원") && want("더한 금액", "2개, 공임").includes("90,000원") && asked("더한 금액").includes("부가세"), `${data("더한 금액")} | ${asked("더한 금액")}`);
+  check("[정비소] 동의하지 않은 것과 아직 답이 없는 것을 나눠 확인한다", want("동의하지", "답이 없음").includes("시작할 수 없다") && want("동의하지", "다시 동의").includes("PM에게") && asked("동의하지").includes("얼마나 기다리는지"), `${data("동의하지")} | ${asked("동의하지")}`);
   // (정비소 점검 끝)
   const browser = await chromium.launch();
   try {
