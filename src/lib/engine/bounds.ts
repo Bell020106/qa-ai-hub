@@ -93,6 +93,11 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   // "5천원보다 적으면", "10MB보다 작아야"
   [new RegExp(`${VALUE}보다\\s*(?:더\\s*)?(?:적|작|낮|짧|가벼|싸)[가-힣]*`, "g"), "max", false],
   [new RegExp(`${VALUE}보다\\s*(?:더\\s*)?(?:많|크|큰|커|높|길|긴|무거|비싸)[가-힣]*`, "g"), "min", false],
+  // "60점이 안 되면", "60점에 못 미치면"
+  [new RegExp(`${VALUE}\\s*(?:[이가]\\s*(?:안 ?되|못 ?되|되지 않으)면|에\\s*(?:못 ?미치|모자라|미치지 못하)면)`, "g"), "max", false],
+  // "영하 10도 아래로 내려가면", "30도 위로 올라가면"
+  [new RegExp(`${VALUE}\\s*(?:아래로|밑으로)\\s*[가-힣]+면`, "g"), "max", false],
+  [new RegExp(`${VALUE}\\s*위로\\s*[가-힣]+면`, "g"), "min", false],
   // "30분 넘게 늦으면"
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘게`, "g"), "min", false],
   // "500자를 넘으면", "3장을 넘지 않아야"
