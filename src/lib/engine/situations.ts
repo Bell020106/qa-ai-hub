@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1374,6 +1374,23 @@ function sumPerDay(text: string): Situations | undefined {
     { label: "나눠서 1원 넘김", value: `이미 ${won(used)}을 쓴 뒤 ${won(max - used + 1)}`, applies: false, expected: "막히고, 더 쓸 수 있는 금액을 알 수 있다" },
     { label: "실패한 것", value: `${won(max)}을 넣었다가 실패한 뒤 다시 ${won(max)}`, applies: true, expected: "실패한 금액은 합계에 들어가지 않아 다시 할 수 있다" },
     { label: "한도가 새로 시작됨", value: `한도를 다 쓰고 ${next}`, applies: true, expected: "합계가 0원부터 다시 시작된다" },
+  ] };
+}
+
+/** "잔액이 부족하면 연결된 계좌에서 만 원 단위로 충전한다" */
+function chargeUnit(text: string): Situations | undefined {
+  const m = text.match(/(?:부족|모자라)[가-힣]*면\s+[^."]*?([\d,]*)\s*(만|천)?\s*원 단위로\s*(충전|이체|출금)/);
+  if (!m || /"/.test(text) || !(m[1] || m[2])) return undefined;
+  const unit = (Number(m[1].replaceAll(",", "")) || 1) * (m[2] === "만" ? 10000 : m[2] === "천" ? 1000 : 1);
+  if (unit < 10) return undefined;
+  const act = m[3];
+  const won = (n: number) => `${n.toLocaleString("en-US")}원`;
+  return { axis: "경계값", note: `${won(unit)} 단위`, ask: `연결된 곳에도 돈이 모자라 ${act}하지 못하면`, points: [
+    { label: "딱 맞음", value: "잔액이 필요한 금액과 같음", applies: false, expected: `${act}하지 않고 잔액이 0원이 된다` },
+    { label: "1원 부족", value: "1원 부족", applies: true, expected: `${josa(won(unit), "을", "를")} ${act}한다. 쓰고 남은 ${won(unit - 1)}은 잔액에 남는다` },
+    { label: "단위만큼 부족", value: `${won(unit)} 부족`, applies: true, expected: `${josa(won(unit), "을", "를")} ${act}하고 잔액은 0원이 된다` },
+    { label: "단위보다 1원 더 부족", value: `${won(unit + 1)} 부족`, applies: true, expected: `${josa(won(unit * 2), "을", "를")} ${act}한다` },
+    { label: `${act} 뒤 실패`, value: `${act}은 됐지만 그다음 처리가 실패함`, applies: true, expected: `${act}한 돈이 잔액에 그대로 남고, 두 번 ${act}되지 않는다` },
   ] };
 }
 
