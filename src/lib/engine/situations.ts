@@ -324,7 +324,7 @@ function closed(text: string): Situations | undefined {
 
 /** "욕설을 3번 하면 상담을 끝낼 수 있다" */
 function nthTime(text: string): Situations | undefined {
-  const m = text.match(/([가-힣]+[을를]?)\s(\d+)\s*(번|회)\s*(?:이상\s*)?(하|받|누르|보내|어기)면\s+([^."]+)/);
+  const m = text.match(/([가-힣]+[을를]?)\s(\d+)\s*(번|회|장(?=을? 받))[을를]?\s*(?:이상\s*)?(하|받으|누르|보내|어기)면\s+([^."]+)/);
   if (!m || /"/.test(text) || Number(m[2]) < 2) return undefined;
   const [, what, n, unit, verb, act] = m;
   const times = (k: number) => `${what} ${k}${unit}`;
