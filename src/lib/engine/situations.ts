@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? fromNth(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? weeklyAt(text) ?? fromNth(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -503,6 +503,25 @@ function fromNth(text: string): Situations | undefined {
     { label: "바로 앞", value: at(n - 1), applies: false, expected: `아직 다음이 적용되지 않는다: ${m[3].trim()}` },
     { label: "시작", value: at(n), applies: true, expected: `다음이 적용된다: ${m[3].trim()}` },
     { label: "그다음", value: at(n + 1), applies: true, expected: `다음이 적용된다: ${m[3].trim()}` },
+  ] };
+}
+
+/** "매주 금요일 오후 5시에 올라온다" */
+function weeklyAt(text: string): Situations | undefined {
+  const m = text.match(/매주 ([월화수목금토일])요일 (?:(오전|오후|밤|저녁|아침|낮) ?)?(\d{1,2})시(?: ?(\d{1,2})분)?에\s+([^."]+)/);
+  if (!m) return undefined;
+  const hour = Number(m[3]) + (/오후|밤|저녁/.test(m[2] ?? "") && Number(m[3]) < 12 ? 12 : 0);
+  const mins = hour * 60 + Number(m[4] ?? 0);
+  if (mins < 1 || mins >= 1440) return undefined;
+  const clock = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  const week = "월화수목금토일";
+  const day = `${m[1]}요일`;
+  const act = m[5].trim();
+  return { axis: "경계값", note: `매주 ${day} ${clock(mins)}`, ask: `${josa(day, "이", "가")} 공휴일이면`, points: [
+    { label: "1분 전", value: `${day} ${clock(mins - 1)}`, applies: false, expected: `아직 다음이 일어나지 않는다: ${act}` },
+    { label: "정각", value: `${day} ${clock(mins)}`, applies: true, expected: `한 번 일어난다: ${act}` },
+    { label: "전날 같은 시각", value: `${week[(week.indexOf(m[1]) + 6) % 7]}요일 ${clock(mins)}`, applies: false, expected: `다음이 일어나지 않는다: ${act}` },
+    { label: "공휴일", value: `${josa(day, "이", "가")} 공휴일인 주`, applies: true, open: true, expected: "그대로 일어나는지, 앞뒤로 옮기는지 기록해 PM에게 확인한다" },
   ] };
 }
 
