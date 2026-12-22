@@ -999,6 +999,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function flowers() {
+  // ── 꽃 배달 ──
+  const p = await create({ name: "꽃 시험", domain: "custom", domainName: "꽃 배달", platforms: ["Android"], targetUrl: "", spec: "# 꽃 배달\n1. 오후 2시 이전 주문은 당일 배송한다.\n2. 기념일을 등록하면 7일 전에 알려 준다.\n3. 받는 사람이 없으면 문 앞에 두고 사진을 보낸다.\n4. 보내는 사람 이름을 숨길 수 있다.\n5. 품절된 꽃은 비슷한 꽃으로 바꿔 보낸다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[꽃] 마감 뒤 주문은 막는 것이 아니라 다음 날로 넘긴다", want(1, "13:59에 주문").startsWith("그날 배송한다") && want(1, "14:01에 주문").includes("다음 날로") && !of(1).some((t) => t.expected.includes("허용되지 않")), data(1));
+  // (꽃 점검 끝)
+}
+
 async function bus() {
   // ── 버스 안내 웹: AI 키 없이 기획서 문장만으로 자동 실행 ──
   const server = http.createServer((_, res) => {
@@ -3091,7 +3102,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

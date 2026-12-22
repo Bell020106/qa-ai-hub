@@ -1189,14 +1189,15 @@ function inOrder(text: string): Situations | undefined {
 
 /** "오후 2시 전에 접수하면 그날 출발한다": 늦으면 막는 것이 아니라 다음 날로 넘어간다 */
 function sameDayCutoff(text: string): Situations | undefined {
-  const m = text.match(/(오전|오후)?\s*(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)\s*(전에?|이전에?|까지)\s+([가-힣]+)(?:하면|되면)\s+(?:그날|당일|오늘)(?:에)?\s+([^."]+)/);
+  const m = text.match(/(오전|오후)?\s*(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)\s*(전에?|이전에?|까지)\s+([가-힣]+)(?:하면|되면)\s+(?:그날|당일|오늘)(?:에)?\s+([^."]+)/)
+    ?? text.match(/(오전|오후)?\s*(\d{1,2})(?::(\d{2})|시(?:\s*(\d{1,2})분)?)\s*(전|이전|까지)(?:의|에)?\s+(?:들어온 |한 )?([가-힣]+?)(?:분|건)?[은는]\s+(?:그날|당일|오늘)(?:에)?\s+([^."]+)/);
   if (!m || /"/.test(text)) return undefined;
   const h = Number(m[2]) + (m[1] === "오후" && Number(m[2]) < 12 ? 12 : 0);
   const at = h * 60 + Number(m[3] ?? m[4] ?? 0);
   if (at < 2 || at > 1437) return undefined;
   const clock = (x: number) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
   const [, , , , , how, what, act] = m;
-  const incl = how === "까지";
+  const incl = /^(까지|이전)/.test(how);
   return { axis: "경계값", note: `${clock(at)} 마감`, ask: `${clock(at)} 뒤나 쉬는 날에 ${what}하면`, points: [
     { label: "마감 직전", value: `${clock(at - 1)}에 ${what}`, applies: true, expected: `그날 ${act.trim()}` },
     { label: "마감 시각", value: `${clock(at)}에 ${what}`, applies: incl, ...(incl ? { open: true } : {}), expected: incl ? "그날로 치는지 기록해 PM에게 확인한다" : "그날이 아니라 다음 날로 넘어가고, 그것을 미리 알 수 있다" },
