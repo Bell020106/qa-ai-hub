@@ -453,7 +453,7 @@ function onePer(text: string): Situations | undefined {
 
 /** "같은 디자이너의 같은 시간에는 한 명만 예약할 수 있다" */
 function oneSlot(text: string): Situations | undefined {
-  const m = text.match(/같은 ([가-힣]{1,8})[의,]?\s*같은 (시간|시간대|날|날짜)에는?\s*한\s*(명|팀|건|사람)만\s*([가-힣]{2,4}?)(?:할|받을|잡을)?\s?수 있/);
+  const m = text.match(/같은 ([가-힣]{1,8}?)[의,]?\s*같은 (시간|시간대|날|날짜)에는?\s*한\s*(명|팀|건|사람)만\s*([가-힣]{2,4}?)(?:할|받을|잡을)?\s?수 있/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, when, unit, act] = m;
   return { axis: "경계값", note: `같은 ${what}, 같은 ${when}에 한 ${unit}`, points: [

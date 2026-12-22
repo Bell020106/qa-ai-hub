@@ -1004,7 +1004,7 @@ async function salon() {
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[미용실] '그 뒤에는'에 적힌 규칙을 기대 결과로 쓴다", want(1, "2시간 전").includes("돌려주지 않는다") && !want(1, "2시간 전").includes("전액") && !asked(1), want(1, "2시간 전"));
   check("[미용실] 1시간 전의 바로 뒤는 0시간 전이 아니라 59분 전", want(2, "59분 전").includes("허용되지 않") && !`${data(2)}${asked(2)}`.includes("0시간 전"), data(2));
-  check("[미용실] 같은 시간에 두 사람이 동시에 예약", want(3, "동시에 예약").includes("한 명만") && want(3, "먼저 예약한").includes("막힌다") && want(3, "취소한").includes("다시"), data(3));
+  check("[미용실] 같은 시간에 두 사람이 동시에 예약", want(3, "동시에 예약").includes("한 명만") && data(3).includes("디자이너와 시간") && want(3, "먼저 예약한").includes("막힌다") && want(3, "취소한").includes("다시"), data(3));
   check("[미용실] 첫 방문 할인을 두 번째 방문과 취소 뒤에도 확인", want(4, "한 번 방문한").includes("혜택 없이") && asked(4).includes("첫 방문을 취소한 뒤"), `${data(4)} | ${asked(4)}`);
   const browser = await chromium.launch();
   try {
