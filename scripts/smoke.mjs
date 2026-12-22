@@ -2096,6 +2096,7 @@ async function karaoke() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[노래방] '0점부터 100점까지 나온다'를 입력 제한처럼 다루지 않는다", !by("0점부터").some((x) => /허용|실패 안내/.test(x.expected)) && want("0점부터", "가장 높게").includes("100점을 넘지 않는다") && asked("0점부터").includes("어떤 때"), `${data("0점부터")} | ${asked("0점부터")}`);
   // (노래방 점검 끝)
   const first = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: first.id, tcId: first.tcIds[0], status: "PASS" });
