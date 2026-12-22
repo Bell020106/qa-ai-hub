@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2130,6 +2130,20 @@ function sendsProof(text: string): Situations | undefined {
     { label: "잘못된 연락처", value: `없는 번호나 주소로 등록한 상태`, applies: false, expected: `하던 일은 끝나고, ${josa(paper, "을", "를")} 다시 받을 방법이 있다` },
     { label: "보내는 곳 장애", value: `${by} 서비스가 멈춘 상태`, applies: false, open: true, expected: "나중에 다시 보내는지 기록해 PM에게 확인한다" },
     { label: "개인정보", value: `${by} 화면을 옆 사람이 봄`, applies: true, expected: "비밀번호, 카드 번호 전체가 적혀 있지 않다" },
+  ] };
+}
+
+/** "비밀번호를 잊으면 휴대폰 인증으로 찾을 수 있다" */
+function forgotten(text: string): Situations | undefined {
+  const m = text.match(/(비밀번호|아이디|인증 번호|보관 번호|예약 번호|핀 번호)[을를]\s*(?:잊으면|잊었으면|잊어버리면|잃어버리면|모르면|잊은 경우)\s+([가-힣]+(?: [가-힣]+)?)(?:으로|로)\s*(?:다시\s*)?(찾|재설정|바꾸|새로 정|확인|변경)[가-힣]*\s*(?:수 있|한다|된다)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, by] = m;
+  return { axis: "경계값", note: `${what} 잊음`, ask: `휴대폰 번호가 바뀌어 ${josa(by, "을", "를")} 할 수 없으면`, points: [
+    { label: "본인", value: `등록한 사람이 ${by}`, applies: true, expected: `다시 쓸 수 있게 된다. 전에 쓰던 ${josa(what, "을", "를")} 화면에 그대로 보여 주지 않는다` },
+    { label: "다른 사람", value: `등록하지 않은 사람이 ${by}`, applies: false, expected: "찾을 수 없고, 누가 등록했는지도 알려 주지 않는다" },
+    { label: "틀린 인증", value: "인증 번호를 틀리게 넣음", applies: false, expected: "찾을 수 없다" },
+    { label: "지난 인증 번호", value: "인증 번호를 두 번 받고 먼저 온 것을 넣음", applies: false, expected: "찾을 수 없고, 새로 온 번호를 넣으라고 안내한다" },
+    { label: `바꾼 뒤 옛 ${what}`, value: `새로 정한 뒤 옛 ${josa(what, "을", "를")} 넣음`, applies: false, expected: "더는 통하지 않는다" },
   ] };
 }
 
