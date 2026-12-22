@@ -49,6 +49,8 @@ export function readReply(text: string, questions: { id: string; question: strin
   const norm = (x: string) => x.replace(/\s+/g, " ").trim();
   const found = new Map<string, string[]>();
   const unknown: string[] = [];
+  // 문의를 "Q-01"이나 "1번"으로 가리켰으면, 그 아래 "1) … 2) …"는 답 안의 목록이다
+  const named = /^[\s>*•]*(?:\[[^\]]*\]\s*){0,2}(?:Q\s*-?\s*\d|\d{1,3}\s*번)/im.test(text);
   let cur: string[] | undefined;
   let also: string[][] = []; // 같은 답을 함께 받는 문의
   let quoted: string | undefined;
@@ -58,7 +60,8 @@ export function readReply(text: string, questions: { id: string; question: strin
     let line = raw.trim().replace(/^\[[^\]]{1,30}\]\s*\[(?:오전|오후)?\s*\d{1,2}:\d{2}(?::\d{2})?\]\s*/, "").replace(/^\d{4}(?:[.년/-]\s*)\d{1,2}(?:[.월/-]\s*)\d{1,2}[.일]?\s*(?:오전|오후)?\s*\d{1,2}:\d{2},\s*[^:]{1,30}?\s:\s/, "").replace(/^[>*•]\s*/, "");
     // "① …", "(1) …"도 번호다
     line = line.replace(/^[①-⑳]\s*/, (c) => `${c.charCodeAt(0) - 0x245f}. `).replace(/^\((\d{1,3})\)\s*/, "$1. ");
-    const m = line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번(?:\s*[.):\-–→]+|은|\s+(?!이상|이하|초과|미만|넘|틀|연속|까지|안에|만))|[.):](?!\d)))\s*/i);
+    const list = named && !!cur && /^\d{1,3}\s*[.):](?!\d)/.test(line);
+    const m = list ? null : line.match(/^(?:Q\s*-?\s*0*(\d{1,3})(?!\d)\s*(?:번)?\s*[.):\-–→]*|0*(\d{1,3})\s*(?:번(?:\s*[.):\-–→]+|은|\s+(?!이상|이하|초과|미만|넘|틀|연속|까지|안에|만))|[.):](?!\d)))\s*/i);
     const several = severalOf(line);
     if (several) {
       const ids = several.nums.map((n) => questions.find((q) => Number(q.id.replace(/\D/g, "")) === n)?.id);
