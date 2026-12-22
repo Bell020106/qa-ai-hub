@@ -1036,6 +1036,17 @@ async function parcel() {
     const told = await page.getByText("그때 남긴 메모").count();
     const csv = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=defects-csv`)).text();
     check("[결함 정리] 기각한 이유를 남기고, 다시 실패하면 그 이유를 보여 준다", closed.status === "dismissed" && closed.note.startsWith("서버 점검") && told === 1 && csv.includes("서버 점검 시간이라"), `${closed.status}, ${told}곳`);
+    await open();
+    await page.getByLabel("결함 검색").waitFor();
+    const typed = page.locator(".panel input[style*='700']").first();
+    const before = await typed.inputValue();
+    await typed.fill("고치던 제목");
+    await page.getByLabel("결함 검색").fill(ids[4]);
+    const some = await page.locator(".panel input[style*='700']:visible").count();
+    await page.getByLabel("결함 검색").fill("없는 말");
+    const none = await page.getByText("찾는 결함이 없습니다.").count();
+    await page.getByLabel("결함 검색").fill("");
+    check("[결함 정리] 결함이 많으면 찾아서 보고, 고치던 내용은 남는다", some === 1 && none === 1 && (await typed.inputValue()) === "고치던 제목" && before !== "고치던 제목", `${some}건, 없음 안내 ${none}`);
     // (택배 화면 끝)
   } finally {
     await browser.close();

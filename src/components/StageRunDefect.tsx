@@ -362,6 +362,12 @@ export function DefectStage({ view, act, busy }: StageProps) {
   // 심각한 것부터. 같은 심각도에서는 최근에 나온 것이 먼저
   const list = byUrgency(p.defects.filter((d) => showDismissed || isOpenDefect(d)));
   const opened = p.defects.filter(isOpenDefect);
+  const [q, setQ] = useState("");
+  const [level, setLevel] = useState("");
+  const many = p.defects.length > 5;
+  const words = (many ? q : "").toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (d: Defect) => (!many || !level || d.severity === level) && words.every((w) => `${d.title} ${d.actual} ${d.tcId} ${d.reqId} ${d.environment} ${d.jiraKey ?? ""} ${d.note ?? ""}`.toLowerCase().includes(w));
+  const hits = list.filter(hit).length;
   if (!p.defects.length) return <div className="col"><Empty>실행 결과에 FAIL이 생기면 결함 리포트 초안이 여기에 자동으로 만들어집니다.</Empty><NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} /></div>;
   return (
     <div className="col">
@@ -373,8 +379,15 @@ export function DefectStage({ view, act, busy }: StageProps) {
       </div>
       {!view.env.jira && <div className="callout small">Jira가 연결되지 않았습니다. <code>.env</code>에 JIRA_BASE_URL·JIRA_EMAIL·JIRA_API_TOKEN을 넣으면 [Jira 등록]이 실제 이슈를 만듭니다. 지금은 Jira 형식 JSON과 Markdown으로 내보낼 수 있어요.</div>}
       <NewDefect reqs={p.design?.requirements ?? []} act={act} busy={busy} />
+      {many && <div className="row">
+        <input className="grow" aria-label="결함 검색" placeholder="제목·실제 결과·TC·REQ·메모로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select style={{ width: 150 }} aria-label="심각도로 거르기" value={level} onChange={(e) => setLevel(e.target.value)}><option value="">모든 심각도</option>{SEVERITY.map((s) => <option key={s}>{s}</option>)}</select>
+        {(words.length > 0 || level) && <span className="small muted">{hits}/{list.length}건</span>}
+      </div>}
+      {list.length > 0 && !hits && <Empty>찾는 결함이 없습니다.{!showDismissed && p.defects.some((d) => !isOpenDefect(d) && hit(d)) && " 닫은 결함에는 있으니 [닫은 결함도 보기]를 켜 보세요."}</Empty>}
       {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
-      {list.map((d, i) => <DefectCard key={d.id} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} />)}
+      {/* 거르는 동안에도 고치던 카드의 내용이 사라지지 않게 숨기기만 한다 */}
+      {list.map((d, i) => <div key={d.id} hidden={!hit(d)}><DefectCard d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} /></div>)}
     </div>
   );
 }
