@@ -1006,6 +1006,7 @@ async function webtoon() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   check("[웹툰] 23시간마다 무료를 22시간 59분과 쌓이는지로 확인", want(1, "22시간 59분").includes("아직") && want(1, "쓴 지 23시간").includes("다시") && want(1, "46시간").includes("PM에게") && want(1, "시계를").includes("서버 시각"), data(1));
   check("[웹툰] 대여 3일을 끝나기 직전, 직후, 보던 중으로 확인", want(2, "2일 23시간 59분").startsWith("볼 수 있고") && want(2, "3일 1분").startsWith("볼 수 없고") && want(2, "2분 기다림").includes("보던 것까지"), data(2));
+  check("[웹툰] 이어보기를 강제 종료, 끝까지 본 뒤, 다른 기기로 확인", want(3, "강제로").includes("처음이 아니라") && want(3, "끝까지 간").includes("다음 것") && want(3, "처음 여는").includes("맨 처음"), data(3));
   // (웹툰 점검 끝)
 }
 
