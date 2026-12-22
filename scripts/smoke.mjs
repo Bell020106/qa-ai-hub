@@ -1940,6 +1940,7 @@ async function skiResort() {
   check("[스키장] 맞지 않는 부츠를 두 번째 바꾼 때와 맞는 것이 없는 때로 확인한다", want("맞지 않으면", "1번째").includes("무료로 바꿔") && want("맞지 않으면", "2번째").includes("무료가 아니다") && asked("맞지 않으면").includes("2번째부터"), `${data("맞지 않으면")} | ${asked("맞지 않으면")}`);
   check("[스키장] 헬멧 무료를 어린이가 아닌 사람과 함께 빌린 때로 확인한다", want("헬멧은", "아닌 사람이").includes("무료가 아니다") && want("헬멧은", "하나씩").includes("어린이 것만") && asked("헬멧은").includes("몇 살까지"), `${data("헬멧은")} | ${asked("헬멧은")}`);
   check("[스키장] 강습 최소 인원을 두 명, 세 명, 모인 뒤 빠진 때로 확인한다", want("최소 세 명", "신청 2명").includes("열리지 않는다") && want("최소 세 명", "신청 3명").includes("열린다") && asked("최소 세 명").includes("언제까지"), `${data("최소 세 명")} | ${asked("최소 세 명")}`);
+  check("[스키장] 아픈 강사를 대신할 사람이 있을 때와 없을 때로 확인한다", want("강사가 아프면", "강사가 있음").includes("바뀌고") && want("강사가 아프면", "강사가 없음").includes("PM에게") && want("강사가 아프면", "다른 강사에게").includes("가지 않는다") && asked("강사가 아프면").includes("돌려받을"), `${data("강사가 아프면")} | ${asked("강사가 아프면")}`);
   // (스키장 점검 끝)
   const rules = spec.split("\n").filter((l) => l.startsWith("- "));
   const long = Array.from({ length: 18 }, (_, k) => `## ${k + 1}구역\n${rules.map((l) => l.replace("- ", `- ${k + 1}구역에서 `)).join("\n")}`).join("\n");
