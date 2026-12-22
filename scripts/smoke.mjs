@@ -1686,6 +1686,8 @@ async function plants() {
     const size = (await tcs()).length;
     const again = await bring(...more);
     check("[식물] 같은 엑셀을 두 번 가져와도 새 TC가 두 벌 생기지 않는다", size === project.tcs.length + 1 && (await tcs()).length === size && again.includes("똑같은 새 줄 1건"), `${project.tcs.length} → ${size} → ${(await tcs()).length} | ${again.replaceAll("\n", " ")}`);
+    const plus = await bring(["TC-ID", "REQ-ID", "소분류", "기대 결과"], [one.id, one.reqId, one.depth3, one.expected], ["", reqOf("시든 그림"), "다시 물을 줌", "시들지 않은 그림으로 돌아온다"]);
+    check("[식물] 가져오기 전에 새로 생길 TC와 파일에 없는 TC가 몇 건인지 보여 준다", plus.includes("다시 물을 줌") && plus.includes(`파일에 없는 TC ${size - 1}건은 지우지 않고`), plus.replaceAll("\n", " ").slice(0, 200));
     // (식물 화면 끝)
   } finally { await browser.close(); }
 }

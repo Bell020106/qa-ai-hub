@@ -107,7 +107,10 @@ export function TcStage({ view, act, busy, go }: StageProps) {
     if (!plan.changes.length && !plan.adds.length) return alert(["지금 TC와 달라진 내용이 없습니다.", ...plan.notes].join("\n\n"));
     const short = (s = "") => { const t = s.replace(/\s+/g, " ").trim(); return t.length > 30 ? `${t.slice(0, 30)}…` : t || "(빈칸)"; };
     const names = plan.changes.slice(0, 8).map((c) => `${c.id}\n${Object.entries(c.patch).map(([k, v]) => `  ${TC_COLUMNS.find(([x]) => x === k)![1]}: ${short(c.was[k as keyof typeof c.was])} → ${short(v)}`).join("\n")}`);
-    if (!confirm(`TC ${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가할까요? 파일에 없는 TC는 그대로 둡니다.\n\n${names.join("\n")}${plan.changes.length > 8 ? `\n… 외 ${plan.changes.length - 8}건` : ""}${plan.notes.map((n) => `\n\n※ ${n}`).join("")}`)) return;
+    const fresh = plan.adds.slice(0, 5).map((a) => `  ${a.reqId} · ${short(a.depth3 || a.testData || a.expected)}`);
+    const ids = new Set(rows.flat());
+    const left = p.tcs.filter((t) => t.status !== "deleted" && !ids.has(t.id)).length;
+    if (!confirm(`TC ${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가할까요? ${left ? `파일에 없는 TC ${left}건은 지우지 않고 그대로 둡니다.` : ""}\n\n${names.join("\n")}${plan.changes.length > 8 ? `\n… 외 ${plan.changes.length - 8}건` : ""}${fresh.length ? `\n추가\n${fresh.join("\n")}${plan.adds.length > 5 ? `\n… 외 ${plan.adds.length - 5}건` : ""}` : ""}${plan.notes.map((n) => `\n\n※ ${n}`).join("")}`)) return;
     if (!(await act({ type: "importTcs", changes: plan.changes, adds: plan.adds }, `${plan.changes.length}건을 고치고 ${plan.adds.length}건을 추가했습니다`))) return;
     setDirty(false);
     setSel(null);
