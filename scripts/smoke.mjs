@@ -1002,6 +1002,7 @@ async function approval() {
   const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
   check("[결재] 개당 20MB와 최대 5개를 모두 확인", at(1, "20MB").startsWith("허용된다") && at(1, "21MB").includes("허용되지 않고") && at(1, "6개").includes("허용되지 않고"), data(1));
   check("[결재] 첫 결재 전과 뒤를 나눠 확인", at(2, "첫 결재가 일어나기 직전").startsWith("허용된다") && at(2, "첫 결재가 끝난 직후").includes("허용되지 않고") && project.analysis.questions.some((q) => q.reqRef === "REQ-002" && q.question.includes("첫 결재 뒤")), data(2));
+  check("[결재] PDF로만 내려받기", at(3, "PDF 형식으로").includes("내용이 화면과 같다") && at(3, "PDF 말고").includes("막힌다"), data(3));
   // (전자결재 점검 끝)
 }
 

@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -109,6 +109,17 @@ function onlyVia(text: string): Situations | undefined {
   return { axis: "경계값", note: `${via}만 ${m[2]}`, points: [
     { label: `${via} ${m[2]}`, value: `${via} ${m[2]}`, applies: true },
     { label: "다른 방법으로 시도", value: `${m[1]} 말고 다른 방법으로 ${m[2]} 시도`, applies: false, expected: `${m[2]}되지 않고 ${via} ${m[2]}하라는 안내가 보인다` },
+  ] };
+}
+
+/** "문서는 PDF로만 내려받을 수 있다" */
+function onlyFormat(text: string): Situations | undefined {
+  const m = text.match(/(PDF|CSV|HWP|JPG|PNG|ZIP|엑셀|워드|한글)(?: ?(?:파일|형식))?(?:으로|로)만\s+([가-힣]+(?:할|을|를|올릴|볼)) 수 있/i);
+  if (!m) return undefined;
+  const [, format, act] = m;
+  return { axis: "경계값", note: `${format}로만`, points: [
+    { label: `${format} 형식`, value: `${format} 형식으로 ${act} 때`, applies: true, expected: "파일이 열리고 내용이 화면과 같다" },
+    { label: "다른 형식", value: `${format} 말고 다른 형식으로 ${act} 때 (요청 주소의 형식만 바꾼 경우 포함)`, applies: false, expected: "다른 형식은 고를 수 없고, 직접 요청해도 막힌다" },
   ] };
 }
 
