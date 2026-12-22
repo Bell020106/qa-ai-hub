@@ -2075,6 +2075,7 @@ async function farmMarket() {
   check("[직거래] '나중에 정한다'는 TC를 만들지 않고 보류로 두고 묻는다", project.design.requirements.find((r) => r.description.includes("해외 배송")).scope === "보류" && !by("해외 배송").length && asked("해외 배송").includes("미정 부분"), asked("해외 배송"));
   check("[직거래] TODO로 남긴 메모를 버리지 않고 문의로 올린다", project.analysis.questions.some((q) => q.question.includes("농부 인증 방법")) && !reqOf("농부 인증 방법"), project.analysis.questions.filter((q) => !q.reqRef).map((q) => q.question).join(" | "));
   check("[직거래] '이틀 안에 답해야 한다'를 넘긴 때 막힌다고 단정하지 않는다", want("답해야", "48시간 되기 1분 전").includes("제때") && want("답해야", "지나도록").includes("PM에게") && !by("답해야").some((x) => x.expected.includes("허용되지")) && asked("답해야").includes("답하지 않으면"), `${data("답해야")} | ${asked("답해야")}`);
+  check("[직거래] 환불하지 않는 경우를 상품 잘못, 보내기 전, 이유를 바꾼 때로 확인한다", want("단순 변심", "단순 변심으로 환불").includes("환불되지 않고") && want("단순 변심", "상한 상품").includes("환불된다") && asked("단순 변심").includes("받기 전"), `${data("단순 변심")} | ${asked("단순 변심")}`);
   // (직거래 점검 끝)
 }
 
