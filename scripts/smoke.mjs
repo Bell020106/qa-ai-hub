@@ -1008,6 +1008,8 @@ async function reading() {
   /** 값마다 조건에 드는지: "9명x 10명o" */
   const data = (n) => of(n).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
   check("[읽기] 막힌 시간을 허용하는 시간으로 뒤집지 않는다", data(1) === "21:59x 22:00o 22:01o 06:59o 07:00o 07:01x" && of(1).every((t) => !t.expected.startsWith("허용")), data(1));
+  check("[읽기] '초과하는 결제는 승인한다'에서 작은 금액을 막지 않는다", data(2) === "9,999원x 10,000원x 10,001원o" && of(2)[0].expected.includes("해당하지 않아") && !project.analysis.questions.some((q) => q.reqRef === "REQ-002"), data(2));
+  check("[읽기] '초과하는 파일은 올릴 수 없다'에서 큰 파일이 막힌다", data(3) === "9MBx 10MBx 11MBo" && of(3)[2].expected.includes("올릴 수 없다") && !of(3)[2].expected.startsWith("허용"), data(3));
   // (읽기 점검 끝)
 }
 
