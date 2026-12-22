@@ -1828,8 +1828,8 @@ function pastDue(text: string): Situations | undefined {
   const m = text.match(/(마감일|마감|기한|만료일|유통기한|예정일|납기)[이가]\s*(?:지난|넘은|지나간)\s*([가-힣]+(?: [가-힣]+)?)[은는]\s+([가-힣]+색)(?:으로|로)?/);
   if (!m || /"/.test(text)) return undefined;
   const [, day, what, color] = m;
-  return { axis: "경계값", note: `${day} 앞뒤`, ask: `이미 끝낸 ${josa(what, "이", "가")} ${day}을 지나면`.replace(/(기한|마감|마감일|만료일|유통기한|예정일)을/, "$1을").replace("납기을", "납기를"), points: [
-    { label: "어제까지", value: `${josa(day, "이", "가")} 어제`, applies: true, expected: `${color}으로 나온다`.replace("색으로", "색으로") },
+  return { axis: "경계값", note: `${day} 앞뒤`, ask: `이미 끝낸 ${josa(what, "이", "가")} ${josa(day, "을", "를")} 지나면`, points: [
+    { label: "어제까지", value: `${josa(day, "이", "가")} 어제`, applies: true, expected: `${color}으로 나온다` },
     { label: "오늘까지", value: `${josa(day, "이", "가")} 오늘`, applies: false, expected: `아직 지나지 않았으므로 ${color}이 아니다` },
     { label: "켜 둔 채 자정", value: `${josa(day, "이", "가")} 오늘인 것을 화면에 켜 둔 채 자정을 넘김`, applies: true, expected: `다시 열지 않아도 ${color}으로 바뀐다` },
     { label: `${day} 없음`, value: `${josa(day, "을", "를")} 정하지 않음`, applies: false, expected: `${color}이 아니다` },
@@ -1902,7 +1902,7 @@ function blankTitle(text: string): Situations | undefined {
   const m = text.match(/([가-힣]+(?: [가-힣]+)?)[이가]\s*(?:비어 있으면|비었으면|비면|없으면|빈칸이면)\s+(저장|등록|전송|발송|제출|추가)(?:하지 않|되지 않|할 수 없)/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, act] = m;
-  return { axis: "경계값", note: `빈 ${what}`, ask: `${josa(what, "이", "가")} 비었을 때 ${act}을 누르면`.replace(/(제출|전송|저장|등록|발송)을/, "$1을").replace("추가을", "추가를"), points: [
+  return { axis: "경계값", note: `빈 ${what}`, ask: `${josa(what, "이", "가")} 비었을 때 ${josa(act, "을", "를")} 누르면`, points: [
     { label: "비움", value: `${josa(what, "을", "를")} 비움`, applies: false, expected: `${act}되지 않고, ${josa(what, "을", "를")} 적어야 한다는 것을 알 수 있다` },
     { label: "공백만", value: `${what}에 빈칸 세 개와 줄바꿈만 넣음`, applies: false, expected: `비운 것과 똑같이 ${act}되지 않는다` },
     { label: "한 글자", value: `${what}에 한 글자`, applies: true, expected: `${act}된다` },
@@ -1917,7 +1917,7 @@ function handOver(text: string): Situations | undefined {
   if (!m || /"/.test(text)) return undefined;
   const [, what, verb, by] = m;
   const did = { 맡기: "맡김", 배정하: "배정함", 할당하: "할당함", 넘기: "넘김", 지정하: "지정함", 초대하: "초대함", 공유하: "공유함" }[verb]!;
-  return { axis: "경계값", note: `${did} → ${by}`, ask: `${by}을 꺼 둔 사람에게 ${verb.replace(/하$/, "하")}면`.replace("메시지을", "메시지를").replace("문자을", "문자를"), points: [
+  return { axis: "경계값", note: `${did} → ${by}`, ask: `${josa(by, "을", "를")} 꺼 둔 사람에게 ${verb}면`, points: [
     { label: "다른 사람에게", value: `다른 사람에게 ${josa(what, "을", "를")} ${did}`, applies: true, expected: `그 사람에게만 ${josa(by, "이", "가")} 한 번 가고, 누르면 그 ${josa(what, "으로", "로")} 간다` },
     { label: "나에게", value: `나에게 ${josa(what, "을", "를")} ${did}`, applies: false, expected: `내게 ${josa(by, "이", "가")} 오지 않는다` },
     { label: "바로 바꿈", value: `${did}, 곧바로 다른 사람으로 바꿈`, applies: true, open: true, expected: `먼저 사람에게도 ${josa(by, "이", "가")} 가는지 기록해 PM에게 확인한다` },
