@@ -69,7 +69,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const promise = bounds.find((b) => b.promise);
     if (promise) push({ priority: "P1", category: "정의 누락", reqRef: ref, question: `"${promise.text.replace(/에$/, "")}"를 지키지 못하면 고객에게 무엇을 안내하거나 보상하나요?`, reason: "지키기로 한 기한만 있고, 늦었을 때의 안내·보상·담당자 알림이 없습니다." });
     const ask = situationsOf(r)?.ask;
-    if (ask && !/"/.test(r) && !(rateTable(r) && siblingRule(reqs, i))) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`, reason: "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." });
+    if (ask && !/"/.test(r) && !(rateTable(r) && siblingRule(reqs, i))) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`, reason: /(기준일|날짜|지나|전날|다음 날|기한)/.test(ask) ? "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." : "기획서에 이 경우의 동작이 없습니다." });
     // "131m마다 100원씩": 단위를 다 채우지 못했을 때
     const per = r.match(/(\d[\d,.]*\s*(?:km|m|kg|g|분|초|시간|일|MB|GB|kWh))\s*(?:마다|당)\s*([\d,]+\s*원)/);
     if (per) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${josa(per[1], /[A-Za-z]$/.test(per[1]) ? "를" : "을", "를")} 다 채우지 못했을 때도 ${per[2]}을 더하나요?`, reason: "올림인지 버림인지에 따라 금액이 달라지는데 기획서에 없습니다." });

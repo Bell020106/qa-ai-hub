@@ -1053,6 +1053,8 @@ async function todo() {
   } finally {
     await browser.close();
   }
+  const why = project.analysis.questions.find((q) => q.reqRef === "REQ-001")?.reason ?? "없음";
+  check("[할 일] 날짜와 상관없는 문의의 이유에 기준일을 말하지 않는다", !why.includes("기준일") && why.includes("이 경우"), why);
   // (할 일 점검 끝)
 }
 
