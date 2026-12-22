@@ -293,6 +293,8 @@ function exceptionOf(text: string, platform: Platform): { name: string; data: st
   if (/입력/.test(text) && extractBounds(text).length) return { name: "빈 값", data: "빈 값, 공백만 입력", step: "값을 비우거나 공백만 넣고 시도한다", expected: `저장·적용되지 않고 ${fail}` };
   if (ENUM.test(text)) return { name: "목록에 없는 값", data: "목록에 없는 값, 대소문자가 다른 값, 빈 값", step: "허용 목록에 없는 값으로 시도한다", expected: `저장·적용되지 않고 ${fail}` };
   if (platform === "API" && /(토큰|인증|로그인)/.test(text)) return { name: "잘못된 인증 토큰", data: "토큰 없음, 만료된 토큰, 변조한 토큰", step: "토큰을 빼거나 잘못된 토큰으로 호출한다", expected: "401을 응답하고 데이터가 나오지 않는다" };
+  const age = text.match(/(성인|연령|나이) ?(?:인증|확인)/)?.[0];
+  if (age) return { name: `${age}을 통과하지 못함`, data: `미성년자, ${age} 취소, ${age} 시간 초과`, step: `${age}을 마치지 못한 상태로 계속 진행한다. 화면을 뒤로 돌리거나 다시 시도해 건너뛸 수 있는지도 본다`, expected: `${age}이 필요한 동작이 되지 않고 ${fail}. 다른 상품이나 입력한 내용은 그대로 남는다` };
   if (/(비밀번호|로그인|인증)/.test(text)) return { name: "잘못된 인증 정보", data: "등록되지 않은 계정, 틀린 비밀번호", step: "틀린 정보로 시도한다", expected: `로그인되지 않고 ${fail}. 계정과 비밀번호 중 무엇이 틀렸는지는 알려 주지 않는다` };
   if (DEVICE_PERMIT.test(text)) return { name: "거부했다가 다시 허용", data: "권한을 두 번 거부해 더 묻지 않는 상태", step: "권한을 거부하고 기능을 쓴 다음, 기기 설정에서 허용하고 돌아온다", expected: "앱이 멈추지 않고 대신할 방법이나 설정으로 가는 길을 안내한다. 허용하고 돌아오면 바로 쓸 수 있다" };
   if (/(관리자|권한|승인|결재)/.test(text)) return { name: "권한 없는 사용자", data: "해당 권한이 없는 계정", step: "권한이 없는 계정으로 같은 동작을 시도한다", expected: "동작이 막히고 데이터가 바뀌지 않는다" };

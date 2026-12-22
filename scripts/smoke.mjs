@@ -1012,6 +1012,7 @@ async function kiosk() {
   v = (await p.act("generateTcs", { force: true })).project;
   const kept = v.tcs.filter((t) => t.reqId === "REQ-001");
   check("[키오스크] 마침표·띄어쓰기만 바뀌면 답변과 검수를 이어받는다", v.analysis.questions.some((q) => q.reqRef === "REQ-001" && q.answer === "담기 버튼이 비활성화됩니다") && kept.length > 0 && kept.every((t) => t.status === "reviewed") && v.tcs.filter((t) => t.reqId === "REQ-002").every((t) => t.status !== "reviewed"), kept.map((t) => t.status).join(", "));
+  check("[키오스크] 성인 인증을 로그인으로 읽지 않는다", data(3).includes("미성년자") && !data(3).includes("비밀번호"), data(3));
   // (키오스크 점검 끝)
 }
 
