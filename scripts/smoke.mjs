@@ -1309,6 +1309,7 @@ async function kidsCafe() {
   check("[키즈] 보호자와 함께 와야 하는 입장을 혼자, 형제끼리로 확인한다", want("보호자와 함께", "혼자 온").includes("할 수 없다") && want("보호자와 함께", "둘이 온").includes("세지 않는다") && asked("보호자와 함께").includes("먼저 나가면"), `${data("보호자와 함께")} | ${asked("보호자와 함께")}`);
   check("[키즈] '보호자 한 명에 세 명까지'를 보호자가 두 명일 때까지 확인한다", want("보호자 한 명이", "보호자 2명, 어린이 6명").includes("수 있다") && want("보호자 한 명이", "보호자 2명, 어린이 7명").includes("수 없다") && want("보호자 한 명이", "1명 더 옴").includes("앞서 온"), `${data("보호자 한 명이")} | ${asked("보호자 한 명이")}`);
   check("[키즈] '12개월 미만 무료'를 생일 하루 전과 당일, 예약한 뒤 자란 때로 확인한다", want("12개월 미만", "내일 12개월").startsWith("무료") && want("12개월 미만", "오늘 12개월").startsWith("요금") && !asked("12개월 미만").includes("벗어나면") && asked("12개월 미만").includes("무엇으로"), `${data("12개월 미만")} | ${asked("12개월 미만")}`);
+  check("[키즈] '양말이 없으면 사야 한다'를 가져온 사람과 한 명만 없는 때로 확인한다", want("양말", "가져온").includes("않아도 된다") && want("양말", "한 명만").includes("1개 값만") && asked("양말").includes("다 떨어지면"), `${data("양말")} | ${asked("양말")}`);
   // (키즈 점검 끝)
   const browser = await chromium.launch();
   try {
