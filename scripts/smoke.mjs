@@ -1435,6 +1435,7 @@ async function garage() {
   check("[정비소] '부품값과 공임을 더한 금액'을 계산한 값으로 확인한다", want("더한 금액", "35,000원, 공임").includes("55,000원") && want("더한 금액", "2개, 공임").includes("90,000원") && asked("더한 금액").includes("부가세"), `${data("더한 금액")} | ${asked("더한 금액")}`);
   check("[정비소] 동의하지 않은 것과 아직 답이 없는 것을 나눠 확인한다", want("동의하지", "답이 없음").includes("시작할 수 없다") && want("동의하지", "다시 동의").includes("PM에게") && asked("동의하지").includes("얼마나 기다리는지"), `${data("동의하지")} | ${asked("동의하지")}`);
   check("[정비소] 부품이 모자랄 때와 도착할 날을 모를 때를 확인한다", want("부품이 없으면", "1개만 있음").includes("예정일이 보인다") && want("부품이 없으면", "아직 모르는").includes("PM에게") && want("부품이 없으면", "부품이 있음").includes("보이지 않는다"), `${data("부품이 없으면")} | ${asked("부품이 없으면")}`);
+  check("[정비소] '10,000km 또는 1년마다'를 먼저 찬 쪽과 둘 다 모자란 때로 확인한다", want("엔진오일", "10,000km, 1개월").includes("온다") && want("엔진오일", "100km, 1년").includes("온다") && want("엔진오일", "9,999km, 11개월").includes("오지 않는다") && want("엔진오일", "교체를 마침").includes("다시 세고"), `${data("엔진오일")} | ${asked("엔진오일")}`);
   // (정비소 점검 끝)
   const browser = await chromium.launch();
   try {
