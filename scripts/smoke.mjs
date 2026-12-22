@@ -1022,11 +1022,17 @@ async function reading() {
   const more = (n) => tcs2.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
   check("[읽기] '이후 이용할 수 없다', '두 개 이상 고를 수 없다'를 허용으로 뒤집지 않는다", more(1) === "00:59x 01:00o 01:01o 04:59o 05:00o 05:01x" && more(2) === "21:59x 22:00o 22:01o" && more(3) === "1개x 2개o 3개o" && !tcs2.some((t) => /^REQ-00[123]$/.test(t.reqId) && t.expected.startsWith("허용")), [1,2,3].map(more).join(" / "));
   check("[읽기] '결제할 때는', '쉬면', '아기는 무료다'를 막는 조건으로 읽지 않는다", more(4) === "49,999원x 50,000원o 50,001원o" && more(5) === "1주x 2주o 3주o" && more(6) === "11개월o 12개월o 13개월x" && !tcs2.some((t) => /^REQ-00[456]$/.test(t.reqId) && t.expected.includes("허용되지 않고")), [4,5,6].map(more).join(" / "));
-  check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간o 8시간o 9시간x", [7,13,8].map(more).join(" / "));
+  check("[읽기] '넘는 짐은', '벗어나면', '넘겨 일할 수 없다'를 읽는다", more(7).startsWith("19kgx 20kgx 21kgo") && more(13) === "1kmx 2kmx 3kmo" && more(8) === "7시간x 8시간x 9시간o", [7,13,8].map(more).join(" / "));
   check("[읽기] '많아야 10장', '적어도 3명', '2매로 제한'을 읽는다", more(9) === "9장o 10장o 11장x" && more(10) === "2명x 3명o 4명o" && more(14) === "1매o 2매o 3매x", [9,10,14].map(more).join(" / "));
   check("[읽기] '18도와 26도 사이일 때만'을 읽는다", more(11) === "17도x 18도o 19도o 25도o 26도o 27도x", [11].map(more).join(" / "));
   check("[읽기] '이틀 연속'을 이틀째로 읽는다", more(12) === "1일x 2일o", [12].map(more).join(" / "));
   check("[읽기] '10명 이상 모이지 않으면 열 수 없다'에서 9명일 때 막힌다", more(15) === "9명o 10명x 11명x", [15].map(more).join(" / "));
+  const p3 = await create({ name: "막는 문장", domain: "custom", domainName: "막는 문장", platforms: ["Android"], targetUrl: "", spec: "# 막기\n1. 하루 8시간을 넘겨 일할 수 없다.\n2. 하루 3회까지 할 수 있고 더는 할 수 없다.\n3. 한 차에 최대 4명 넘게 탈 수 없다.\n4. 4명 넘게 탈 수 없다.\n5. 5개까지 담을 수 있다." });
+  const tcs3 = (await pipeline(p3)).project.tcs;
+  /** 값마다 되는지 막히는지 */
+  const can = (n) => tcs3.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData + (/^허용된다|제한을 받지 않는다/.test(t.expected) ? "된다" : /^조건에 해당한다.*수 없|허용되지 않고|벗어나 다음과 같이 동작한다.*수 없/.test(t.expected) ? "막힌다" : "?")).join(" ");
+  const cans = [1, 2, 3, 4, 5].map(can);
+  check("[읽기] 막는 문장에서 되는 값과 막히는 값이 뒤바뀌지 않는다", cans[0] === "7시간된다 8시간된다 9시간막힌다" && cans[1].startsWith("2회된다 3회된다 4회막힌다") && cans[2] === "3명된다 4명된다 5명막힌다" && cans[3] === cans[2] && cans[4] === "4개된다 5개된다 6개막힌다", cans.join(" / "));
   // (읽기 2차 끝)
 }
 
