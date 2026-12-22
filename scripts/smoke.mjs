@@ -1026,6 +1026,7 @@ async function support() {
   } finally {
     await browser.close();
   }
+  check("[상담] '3번 하면'을 2번과 3번으로 나눠 확인", want(1, "욕설을 2번").includes("아직") && want(1, "욕설을 3번").includes("끝낼 수 있다"), data(1));
   // (상담 점검 끝)
 }
 
