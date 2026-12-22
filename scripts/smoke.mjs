@@ -1870,6 +1870,18 @@ async function careHome() {
     const free = await on("① 요구사항 분석");
     await step(0);
     check("[요양원] 실행 설정을 고치고 저장하지 않았으면 옮기기 전에 묻고, 저장하면 묻지 않는다", words.includes("저장하지 않은") && held && free, `${words} ${held} ${free}`);
+    await tab.getByRole("button", { name: "기획서 수정" }).click();
+    await tab.locator("textarea").first().fill("# 고치던 글");
+    await tab.waitForTimeout(200);
+    let kind = "";
+    tab.once("dialog", (d) => { kind = d.type(); d.dismiss(); });
+    await tab.evaluate(() => { setTimeout(() => location.reload(), 0); });
+    await tab.waitForTimeout(600);
+    const safe = await tab.locator("textarea").first().inputValue();
+    tab.once("dialog", (d) => d.accept());
+    await tab.reload();
+    await on("기획서");
+    check("[요양원] 고치던 글이 있으면 새로고침하기 전에 묻는다", kind === "beforeunload" && safe === "# 고치던 글", `${kind} ${safe}`);
     // (요양원 화면 끝)
   } finally { await browser.close(); }
 }
