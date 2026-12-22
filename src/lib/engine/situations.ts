@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? groupFrom(text) ?? deleteApi(text) ?? webhookRetry(text) ?? idempotent(text) ?? clampTo(text) ?? cursorPage(text) ?? tooMany(text) ?? tokenAuth(text) ?? yearRange(text) ?? sleepLog(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -3143,6 +3143,21 @@ function deleteApi(text: string): Situations | undefined {
     { label: "없는 id", value: "한 번도 없던 id로 요청", applies: true, expected: missing ? `${missing}를 응답하고 아무것도 지워지지 않는다` : "서버 오류(5xx)가 나지 않고 아무것도 지워지지 않는다" },
     { label: "두 번 삭제", value: "같은 id로 두 번 요청", applies: true, expected: missing ? `두 번째는 ${missing}를 응답한다` : "두 번째 응답을 기록해 PM에게 확인한다" },
     { label: "다른 사람의 것", value: "다른 사용자가 만든 id로 요청", applies: false, expected: "지워지지 않고 오류 코드(4xx)를 응답한다" },
+  ] };
+}
+
+/** "단체는 20명부터 10% 할인하고" */
+function groupFrom(text: string): Situations | undefined {
+  const m = text.match(/(\d+)(명|인|개|장|박스|권)\s*(?:부터|이상(?:이면|은|부터)?)\s*(?:은|는)?\s*(\d+)% 할인/);
+  if (!m || !/단체|묶음|대량|모임/.test(text)) return undefined;
+  const [, n, unit, off] = m;
+  const from = Number(n);
+  const won = (k: number, cut: boolean) => (k * 1000 * (cut ? 1 - Number(off) / 100 : 1)).toLocaleString("ko-KR");
+  return { axis: "경계값", note: `${n}${unit}부터 ${off}% 할인`, ask: `할인을 받은 뒤 취소해서 ${n}${unit}보다 줄면`, points: [
+    { label: `${from - 1}${unit}`, value: `1${unit}에 1,000원, ${from - 1}${unit}`, applies: false, expected: `할인 없이 ${won(from - 1, false)}원이다` },
+    { label: `${from}${unit}`, value: `1${unit}에 1,000원, ${from}${unit}`, applies: true, expected: `${from}${unit} 모두 할인되어 ${won(from, true)}원이다` },
+    { label: `${from + 1}${unit}`, value: `1${unit}에 1,000원, ${from + 1}${unit}`, applies: true, expected: `${from + 1}${unit} 모두 할인되어 ${won(from + 1, true)}원이다` },
+    { label: "할인 뒤에 줄어듦", value: `${from}${unit}으로 할인받은 뒤 1${unit}을 취소`, applies: false, open: true, expected: "할인을 거두는지 그대로 두는지 기록해 PM에게 확인한다" },
   ] };
 }
 

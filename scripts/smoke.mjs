@@ -1103,6 +1103,7 @@ async function museum() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   check("[박물관] '20명부터 10% 할인'을 10%에서 20%까지로 읽지 않는다", !/9%|19%|21%/.test(data("20명부터")) && by("20명부터").length > 0, data("20명부터"));
+  check("[박물관] '20명부터 10% 할인'을 19명, 20명, 21명의 금액과 할인 뒤 취소로 확인한다", want("20명부터", "원, 19명").includes("19,000원") && want("20명부터", "원, 20명").includes("18,000원") && want("20명부터", "취소").includes("PM에게"), data("20명부터"));
   // (박물관 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {
