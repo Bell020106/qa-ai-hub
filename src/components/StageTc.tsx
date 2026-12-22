@@ -11,17 +11,19 @@ import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type Requirement, ty
 
 type Tc = View["project"]["tcs"][number];
 
+/** 과제마다 걸러 보던 조건. 앱을 새로 열면 처음부터 모두 보이게 저장하지는 않는다 */
+const lists = new Map<string, { q?: string; type?: string; state?: string }>();
+
 export function TcStage({ view, act, busy, go }: StageProps) {
   const p = view.project;
   const m = view.metrics;
   const [sel, setSel] = useState<string | null>(() => window.location.hash.match(/^#tc\/(TC-\d+)$/)?.[1] ?? null);
   // 실행 화면에 다녀와도 걸러 보던 목록 그대로 이어서 본다
-  const listKey = `qa-hub:tc:${p.id}`;
-  const [was] = useState(() => { try { return JSON.parse(sessionStorage.getItem(listKey) ?? "{}") as Record<string, string>; } catch { return {}; } });
+  const was = lists.get(p.id) ?? {};
   const [q, setQ] = useState(was.q ?? "");
   const [type, setType] = useState(was.type ?? "");
   const [state, setState] = useState(was.state ?? "");
-  useEffect(() => { try { sessionStorage.setItem(listKey, JSON.stringify({ q, type, state })); } catch {} }, [listKey, q, type, state]);
+  useEffect(() => { lists.set(p.id, { q, type, state }); }, [p.id, q, type, state]);
   const [dirty, setDirty] = useState(false);
   // 단계 탭으로 옮길 때도 물어볼 수 있게 알린다
   useEffect(() => { unsaved.current = dirty; return () => { unsaved.current = false; }; }, [dirty]);
