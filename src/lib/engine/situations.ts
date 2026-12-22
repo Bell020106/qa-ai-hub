@@ -551,7 +551,7 @@ function discountUpTo(text: string): Situations | undefined {
 
 /** "대기 시간은 5분마다 새로 고친다" */
 function everyFew(text: string): Situations | undefined {
-  const m = text.match(/([가-힣][가-힣 ]{0,14}?)[은는이가]\s+(\d+)\s*(초|분)마다\s*(?:자동으로 )?(?:새로 ?고친|새로 ?고침|업데이트)/);
+  const m = text.match(/([가-힣][가-힣 ]{0,14}?)[은는이가]\s+(\d+)\s*(초|분)마다\s*(?:자동으로 )?(?:새로 ?고친|새로 ?고침|업데이트|다시 계산)/);
   if (!m || /"/.test(text)) return undefined;
   const [, what, n, unit] = m;
   const gap = `${n}${unit}`;
