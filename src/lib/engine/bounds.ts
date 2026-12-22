@@ -261,8 +261,8 @@ export function extractBounds(text: string): Bound[] {
   if (/(?:누르|클릭하|탭하)면,?\s*"/.test(text) && !/(입력|적|짧|길|넘|많|적게)/.test(text.split('"')[0])) text = text.replace(/"[^"]*"/g, (m) => " ".repeat(m.length));
   // "두 번까지", "세 명 이상"
   text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s(번|명|사람|개|장|달|시간|글자|곳|대)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
-  // "이틀 연속", "사흘 안에"
-  text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|전까지|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
+  // "이틀 연속", "사흘 안에". "이틀 전까지"는 시각까지 나눠 보는 dayWord가 맡는다
+  text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
