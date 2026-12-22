@@ -1020,6 +1020,16 @@ async function meeting() {
     const open = async () => { await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" }); await page.locator(".step").nth(1).click(); };
     const list = async () => (await p.get()).project.analysis.questions;
     await open();
+    await page.getByRole("button", { name: "메신저용으로 복사" }).click();
+    await page.getByText("오늘 물어봄").first().waitFor();
+    await p.act("addQuestion", { patch: { question: "녹화 파일은 며칠 보관하나요?", priority: "P1", reqRef: "" } });
+    await open();
+    await page.getByRole("button", { name: "새 문의 1건만 복사" }).click();
+    await page.getByRole("button", { name: "새 문의 1건만 복사" }).waitFor({ state: "detached" });
+    const only = await page.evaluate(() => window.copied);
+    await p.act("analyze");
+    check("[보낸 문의] 이미 보낸 것을 표시하고 새 문의만 복사한다. 다시 분석해도 남는다", only.includes("며칠 보관") && only.includes("확인할 것 1건") && (await list()).every((q) => q.sentAt), only.slice(0, 80));
+    await open();
     // (회의 화면 끝)
     const [q1, q2, q3] = await list();
     await page.getByRole("button", { name: "답변 붙여넣기" }).click();

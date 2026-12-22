@@ -189,6 +189,11 @@ export async function POST(req: Request, { params }: Ctx) {
         }, "① QA가 문의 추가"));
 
       // 우선순위를 바꾸거나, 물을 필요가 없는 문의를 뺀다
+      // 메신저용으로 복사한 문의를 보낸 것으로 적어, 새로 생긴 문의만 다시 보낼 수 있게 한다
+      case "sentQuestions":
+        return view(updateProject(id, (p) => {
+          for (const q of p.analysis?.questions ?? []) if (q.status === "open" && b.tcIds?.includes(q.id)) q.sentAt ??= now();
+        }));
       case "updateQuestion":
         return view(updateProject(id, (p) => {
           const list = p.analysis?.questions ?? [];

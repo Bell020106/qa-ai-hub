@@ -33,6 +33,8 @@ export function carryChoices(prev: Question[], next: Question[], texts: string[]
       next.push({ ...old, id, reqRef: at < 0 ? undefined : `REQ-${String(at + 1).padStart(3, "0")}` });
       continue;
     }
+    const kept = old.sentAt && next.find((q) => key(q) === key(old));
+    if (kept) kept.sentAt = old.sentAt;
     const same = (old.picked || old.status === "dropped") && next.find((q) => key(q) === key(old));
     if (!same) continue;
     if (old.picked) same.priority = same.picked = old.picked;

@@ -23,6 +23,8 @@ export interface Question {
   reason: string;
   answer?: string;
   answeredAt?: string;
+  /** 메신저용으로 복사해 PM에게 보낸 때 */
+  sentAt?: string;
   /** 이 문의가 나온 요구사항 문장. 기획서가 바뀌어도 답변을 이어받을 수 있는지 판단한다. */
   basis?: string;
   /** AI가 아니라 QA가 직접 넣은 문의. 다시 분석해도 남는다 */

@@ -163,6 +163,8 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
     );
 
   const qs = a.questions.filter((q) => filter === "all" || q.status === "open" || edited.current.has(q.id)); // 적고 있는 답은 가리지 않는다
+  const open = a.questions.filter((q) => q.status === "open");
+  const fresh = open.filter((q) => !q.sentAt);
   const count = (pr: string) => a.questions.filter((q) => q.priority === pr).length;
   const openP0 = a.questions.filter((q) => q.priority === "P0" && q.status === "open").length;
 
@@ -195,7 +197,8 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
             <option value="all">전체</option><option value="open">미답변만</option>
           </select>
           <a className="btn sm" href={`/api/projects/${p.id}/export?type=questions-csv`}>엑셀용 CSV 내보내기</a>
-          <CopyQuestions name={p.name} questions={a.questions.filter((q) => q.status === "open")} />
+          <CopyQuestions name={p.name} questions={open} act={act} />
+          {fresh.length > 0 && fresh.length < open.length && <CopyQuestions name={p.name} questions={fresh} act={act} label={`새 문의 ${fresh.length}건만 복사`} />}
           <AnswerImport questions={a.questions} act={act} />
           <button className="btn sm" aria-expanded={pasting} onClick={() => setPasting(!pasting)}>답변 붙여넣기</button>
         </div>
@@ -246,20 +249,28 @@ function NewQuestion({ spec, act, busy }: { spec: string; act: StageProps["act"]
   );
 }
 
+/** 물어본 지 며칠 됐는지. 오래된 것부터 다시 묻기 위함 */
+function waited(at: string) {
+  const day = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+  const n = day(new Date()) - day(new Date(at));
+  return n > 0 ? `물어본 지 ${n}일` : "오늘 물어봄";
+}
+
 /** 미답변 문의를 메신저에 붙여 넣을 글로 복사한다 */
-function CopyQuestions({ name, questions }: { name: string; questions: Question[] }) {
+function CopyQuestions({ name, questions, act, label = "메신저용으로 복사" }: { name: string; questions: Question[]; act: StageProps["act"]; label?: string }) {
   const [said, setSaid] = useState("");
   const copy = async () => {
     const lines = questions.map((q) => `${q.id}. ${q.priority === "P0" ? "[먼저] " : ""}${q.question}${q.basis ? `\n   기획서: ${q.basis}` : ""}`);
     try {
       await navigator.clipboard.writeText(`[${name}] 기획서에서 확인할 것 ${questions.length}건\n\n${lines.join("\n")}\n\n답은 "Q-01 …"처럼 번호를 붙여 보내 주세요.`);
       setSaid(`${questions.length}건 복사함`);
+      await act({ type: "sentQuestions", tcIds: questions.map((q) => q.id) });
     } catch {
       setSaid("복사하지 못함");
     }
     setTimeout(() => setSaid(""), 2500);
   };
-  return <button className="btn sm" disabled={!questions.length} title="아직 답이 없는 문의만 메신저에 붙여 넣을 글로 복사합니다" onClick={copy}><span aria-live="polite">{said || "메신저용으로 복사"}</span></button>;
+  return <button className="btn sm" disabled={!questions.length} title="아직 답이 없는 문의만 메신저에 붙여 넣을 글로 복사합니다" onClick={copy}><span aria-live="polite">{said || label}</span></button>;
 }
 
 /** 메신저로 온 답을 붙여 넣으면 문의별로 나눠 보여 주고, 확인한 뒤 반영한다 */
@@ -345,6 +356,7 @@ function QuestionRow({ q, twins, act, onDirty }: { q: Question; twins: Question[
         <textarea rows={2} value={v} onChange={(e) => setDraft({ answer: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && dirty) { e.preventDefault(); save(); } }} title="Ctrl+Enter로 저장" placeholder="답변 기록 (Ctrl+Enter로 저장)" />
         <div className="row" style={{ marginTop: 4 }}>
           {q.status === "answered" ? <Badge k="ok">답변 완료</Badge> : gap ? <Badge k="P1">다시 확인</Badge> : <Badge>미답변</Badge>}
+          {q.status === "open" && q.sentAt && <span className="small muted">{waited(q.sentAt)}</span>}
           {gap && !dirty && <span className="small muted">설계에 넣지 않습니다: {gap}</span>}
           <span className="grow" />
           {!dirty && !q.answer && <button className="btn sm ghost" title={q.manual ? "직접 넣은 문의를 지웁니다" : "이미 알고 있거나 물을 필요가 없는 문의를 뺍니다. 다시 분석해도 빠진 채로 있습니다"} onClick={() => act({ type: "updateQuestion", qid: q.id, patch: { dropped: true } }, q.manual ? "문의를 지웠습니다" : `${q.id}는 묻지 않습니다`)}>{q.manual ? "지우기" : "묻지 않기"}</button>}
