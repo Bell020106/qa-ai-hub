@@ -1027,6 +1027,10 @@ async function translate() {
     const list = await heard.innerText();
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
     check("[등록] 등록하기 전에 요구사항을 어떻게 나눠 읽는지 보여 준다", none && (await heard.locator("ol li").count()) === project.design.requirements.length && list.includes("PM 문의로 올릴 내용") && list.includes("늘릴지"), list.split("\n")[0]);
+    await page.getByLabel("다른 과제의 정책 가져오기").selectOption(p.id);
+    await page.waitForFunction(() => [...document.querySelectorAll("textarea")].some((t) => t.value.includes("[번역-1]")), undefined, { timeout: 5000 }).catch(() => {});
+    const got = await page.getByLabel(/^도메인 정책/).inputValue();
+    check("[등록] 다른 과제의 정책을 가져온다", got === "- [번역-1] 원문은 서버에 남기지 않는다" && (await box.inputValue()).includes("화살표를"), got);
     // (번역 화면 끝)
   } finally {
     await browser.close();

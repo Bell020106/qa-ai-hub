@@ -23,6 +23,8 @@ export default function NewProject() {
   const [fileErr, setFileErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [others, setOthers] = useState<{ id: string; name: string; hasPolicy: boolean }[]>([]);
+  useEffect(() => { call<typeof others>("/api/projects").then(setOthers).catch(() => {}); }, []); // 못 불러와도 등록은 된다
   const [restored, setRestored] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -61,6 +63,17 @@ export default function NewProject() {
   const suggested = suggestDomain(f.spec);
   const domain = picked ?? suggested ?? "general";
   const template = DOMAINS.find((d) => d.id === domain)?.policy ?? DOMAINS[0].policy;
+
+  // 같은 제품의 다음 기획서를 올릴 때 정책을 다시 적지 않게 한다
+  async function borrow(id: string) {
+    if (!id || (f.policy.trim() && !confirm("지금 적은 정책을 바꿀까요?"))) return;
+    try {
+      const { project } = await call<{ project: { policy: string } }>(`/api/projects/${id}`);
+      setF((now) => ({ ...now, policy: project.policy }));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
 
   async function submit() {
     if (domain === CUSTOM_DOMAIN && !f.domainName.trim()) return setErr("분야 이름을 입력하세요.");
@@ -109,6 +122,12 @@ export default function NewProject() {
             도메인 정책 <span className="hint">팀의 '살아 있는 정책서'. 기획서와 대조해 빠진 정책을 PM 문의로 올립니다. (선택)</span>
             <textarea rows={6} value={f.policy} onChange={set("policy")} placeholder="- [정책ID] 지켜야 할 규칙을 한 줄에 하나씩" />
           </label>
+          {others.some((o) => o.hasPolicy) && (
+            <select aria-label="다른 과제의 정책 가져오기" style={{ width: 320 }} value="" onChange={(e) => borrow(e.target.value)}>
+              <option value="">다른 과제의 정책 가져오기…</option>
+              {others.filter((o) => o.hasPolicy).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          )}
           {!f.policy.trim() && <div className="row small"><button type="button" className="btn sm" onClick={() => setF({ ...f, policy: template })}>이 분야의 정책 초안 넣기</button><span className="muted">예시입니다. 팀의 실제 규칙에 맞게 고쳐 쓰세요.</span></div>}
           <div className="field">
             <b>대상 플랫폼</b>
