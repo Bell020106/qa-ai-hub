@@ -994,6 +994,16 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function messenger() {
+  // ── 메신저 ──
+  const p = await create({ domain: "community", platforms: ["Android"], targetUrl: "", spec: "# 메신저\n1. 채팅방을 나가면 대화 내용이 모두 삭제되고 복구할 수 없다.\n2. 안 읽은 메시지가 100개를 넘으면 99+로 표시한다.\n3. 인터넷이 끊기면 메시지를 보관했다가 다시 연결되면 순서대로 보낸다.\n4. 차단한 사람이 보낸 메시지는 보이지 않는다.\n5. 알림이 99개를 넘으면 99+로 표시한다." });
+  const { project } = await pipeline(p);
+  const at = (n, v) => project.tcs.find((t) => t.reqId === `REQ-00${n}` && t.testData.includes(v))?.expected ?? "없음";
+  const data = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`).map((t) => t.testData).join(" / ");
+  check("[메신저] 되돌릴 수 없는 동작을 막힌 동작으로 읽지 않는다", !project.tcs.some((t) => t.reqId === "REQ-001" && t.expected.includes("막히고")) && at(1, "려고 할 때").includes("다시 묻고") && at(1, "실제로 한").includes("삭제되고"), data(1));
+  // (메신저 점검 끝)
+}
+
 async function approval() {
   // ── 전자결재 ──
   const p = await create({ domain: "saas", targetUrl: "", spec: "# 전자결재\n1. 첨부 파일은 개당 20MB, 최대 5개까지 올릴 수 있다.\n2. 상신한 문서는 첫 결재 전까지만 회수할 수 있다.\n3. 승인이 끝난 문서는 PDF로만 내려받을 수 있다.\n4. 본인이 올린 문서는 본인이 승인할 수 없다." });
@@ -1538,7 +1548,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

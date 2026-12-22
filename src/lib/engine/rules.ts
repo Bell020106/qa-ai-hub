@@ -221,7 +221,7 @@ function riskOf(text: string, dom: ResolvedDomain): Requirement["risk"] {
 }
 
 /** "…할 수 없다"처럼 막혀 있어야 하는 동작. 시도해 보고 막히는지 확인한다. */
-const isForbidden = (text: string) => /(수 없(다|습니다|음|으며|고)|불가(하다|능하다|합니다)?\.?$|금지)/.test(text) && !/"/.test(text) && !extractBounds(text).length;
+const isForbidden = (text: string) => !/면\s.*(?:복구|복원|되돌|되살)[^.]*(?:수 없|불가)/.test(text) && /(수 없(다|습니다|음|으며|고)|불가(하다|능하다|합니다)?\.?$|금지)/.test(text) && !/"/.test(text) && !extractBounds(text).length;
 
 /** "의사만 볼 수 있다", "여성 환자에게만 표시"처럼 대상이 정해진 동작. 대상이 아닌 사람으로도 확인한다. */
 const isRestricted = (text: string) => /에게만|(?:회원|사용자|이용자|고객|관리자|작성자|구매자|판매자|보호자|직원|학생|환자|본인|멤버|등급|가입자|대상자)만 [^.]{0,12}?(?:선택|예매|예약|구매|주문|사용|발급|다운로드|입장|쓸|받을)|[가-힣]만 (볼|보이|조회|열람|접근|이용|수정|삭제|승인|신청|청구|양도|해지|참여|가입)/.test(text) && !extractBounds(text).length;

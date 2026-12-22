@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? irreversible(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -120,6 +120,18 @@ function onlyFormat(text: string): Situations | undefined {
   return { axis: "경계값", note: `${format}로만`, points: [
     { label: `${format} 형식`, value: `${format} 형식으로 ${act} 때`, applies: true, expected: "파일이 열리고 내용이 화면과 같다" },
     { label: "다른 형식", value: `${format} 말고 다른 형식으로 ${act} 때 (요청 주소의 형식만 바꾼 경우 포함)`, applies: false, expected: "다른 형식은 고를 수 없고, 직접 요청해도 막힌다" },
+  ] };
+}
+
+/** "채팅방을 나가면 대화가 모두 삭제되고 복구할 수 없다": 막히는 동작이 아니라 되돌릴 수 없는 결과 */
+function irreversible(text: string): Situations | undefined {
+  const m = text.match(/^(.{2,30}?)(?:하면|면)\s+(.*(?:삭제|사라|없어|초기화|소멸|파기|해지|취소|탈퇴)[^.]*?(?:복구|복원|되돌|되살|취소|철회)[^.]*?(?:수 없|불가|안 된|않는))/);
+  if (!m || /"|\d/.test(text)) return undefined;
+  const act = text.slice(0, text.indexOf(m[2])).trim().replace(/,$/, "");
+  return { axis: "경계값", note: "되돌릴 수 없는 동작", points: [
+    { label: "하기 전 확인", value: `${act.replace(/면$/, "")}려고 할 때`.replace(/하려고/, "하려고"), applies: true, expected: "되돌릴 수 없다는 안내와 함께 다시 묻고, 취소하면 아무것도 바뀌지 않는다" },
+    { label: "하고 난 뒤", value: `"${act}"을 실제로 한 상태`, applies: true, expected: m[2].trim() + (/[없]$/.test(m[2]) ? "다" : "") },
+    { label: "다른 길로 남아 있는지", value: "새로고침, 다른 기기, 검색, 알림, 이전 주소로 확인", applies: true, expected: "지워진 내용이 어디에서도 보이지 않는다" },
   ] };
 }
 
