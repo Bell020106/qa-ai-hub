@@ -994,6 +994,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function parcel() {
+  // ── 택배와 결함 정리 ──
+  const p = await create({ name: "택배 시험", domain: "custom", domainName: "택배", platforms: ["Android"], targetUrl: "", spec: "# 택배\n1. 운송장 번호는 숫자 12자리다.\n2. 배송 상태는 접수, 이동 중, 배송 중, 배송 완료 순서로 바뀐다.\n3. 오후 2시 전에 접수하면 그날 출발한다.\n4. 가로, 세로, 높이의 합이 160cm를 넘으면 추가 요금 3,000원을 받는다.\n5. 제주와 도서 산간은 배송비 3,000원이 더 붙는다.\n6. 기사 전화번호는 배송 당일에만 보인다.\n7. 주소를 바꾸는 것은 출발 전까지만 할 수 있다.\n8. 일요일과 공휴일에는 배송하지 않는다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[택배] 번호를 실제 숫자로, 0으로 시작하거나 글자가 섞인 것도 확인", of(1).some((t) => t.testData === "123456789012") && want(1, "012345678901").includes("맨 앞의 0") && want(1, "1234-5678-9012").includes("하이픈") && want(1, "A").includes("받아들여지지 않고"), `${data(1)} | ${asked(1)}`);
+  // (택배 점검 끝)
+}
+
 async function calendar() {
   // ── 캘린더와 수동 실행 증적 ──
   const p = await create({ name: "캘린더 시험", domain: "custom", domainName: "캘린더", platforms: ["Android"], targetUrl: "", spec: "# 캘린더\n1. 초대받은 사람은 수락, 거절, 미정 중 하나로 답한다.\n2. 일정은 매주, 매월, 매년 반복할 수 있다.\n3. 매월 31일에 반복하는 일정은 31일이 없는 달에는 마지막 날에 표시한다.\n4. 종료 시각은 시작 시각보다 늦어야 한다.\n5. 같은 시간에 일정이 겹치면 나란히 표시한다.\n6. 반복 일정을 지울 때 이 일정만 지울지 앞으로의 일정도 지울지 고른다.\n7. 일정을 끌어서 다른 날로 옮길 수 있다.\n8. 음력 생일을 등록하면 해마다 양력 날짜로 바꿔 표시한다.\n9. 알림 소리는 미정이다." });
@@ -2311,7 +2323,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

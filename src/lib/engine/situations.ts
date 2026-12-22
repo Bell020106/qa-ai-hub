@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1153,6 +1153,24 @@ function lunarDay(text: string): Situations | undefined {
     { label: "이듬해로 넘어감", value: "음력 12월 말일", applies: true, expected: "양력으로 이듬해 1~2월에 나온다. 한 해에 빠지거나 두 번 나오면 맞는지 확인한다" },
     { label: "음력 30일", value: "음력 30일이 없는 달의 30일", applies: true, open: true, expected: "그달의 마지막 날로 보는지 기록해 PM에게 확인한다" },
     { label: "윤달", value: "윤달(예: 2025년 윤6월)에 태어난 생일", applies: true, open: true, expected: "윤달이 없는 해에 언제 나오는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "운송장 번호는 숫자 12자리다": 길이만이 아니라 숫자가 아닌 것과 붙여 넣은 모양이 빠지기 쉽다 */
+function exactDigits(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+(?: [가-힣]+)?)[은는]\s+숫자\s*(\d+)\s*자리(?:다|이다|로|여야|만|입니다)/);
+  if (!m || /"/.test(text) || Number(m[2]) < 3 || Number(m[2]) > 30) return undefined;
+  const [, what, num] = m;
+  const n = Number(num);
+  const run = (k: number) => Array.from({ length: k }, (_, i) => (i + 1) % 10).join("");
+  const no = "받아들여지지 않고 무엇이 틀렸는지 알 수 있다";
+  return { axis: "경계값", note: `${what} ${n}자리`, ask: `${josa(what, "이", "가")} ${n}자리가 아니거나 숫자가 아닌 글자가 섞이면`, points: [
+    { label: `${n - 1}자리`, value: run(n - 1), applies: false, expected: no },
+    { label: `${n}자리`, value: run(n), applies: true, expected: "받아들여진다" },
+    { label: `${n + 1}자리`, value: run(n + 1), applies: false, expected: "마지막 숫자가 말없이 잘려 다른 번호가 되지 않는다. 입력되지 않거나 알려 준다" },
+    { label: "0으로 시작", value: `0${run(n - 1)}`, applies: true, expected: "맨 앞의 0이 사라지지 않는다" },
+    { label: "글자가 섞임", value: `${run(n - 1)}A`, applies: false, expected: no },
+    { label: "붙여 넣음", value: ` ${run(n).replace(/(\d{4})(?=\d)/g, "$1-")} `, applies: true, open: true, expected: "하이픈과 앞뒤 빈칸을 빼고 받는지 기록해 PM에게 확인한다" },
   ] };
 }
 
