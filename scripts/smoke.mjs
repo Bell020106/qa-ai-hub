@@ -1010,6 +1010,7 @@ async function calendar() {
   check("[캘린더] 반복 일정을 이것만, 뒤까지, 취소로 나눠 확인", want(6, "만'으로").includes("앞뒤 일정은 그대로") && want(6, "'앞으로'까지").includes("지난 일정은 남는다") && want(6, "창을 닫음").includes("지워지지 않는다"), data(6));
   check("[캘린더] ㄹ 받침 뒤에는 '로'를 붙인다", data(1).includes("거절로 답함") && !project.tcs.some((t) => /[절날칠글]으로/.test(t.testData + t.expected)), data(1));
   check("[캘린더] 끌어 옮기기를 제자리, 밖, 다음 달로도 확인", want(7, "다른 날로 끌어").includes("놓은 곳") && want(7, "옮길 수 없는").includes("일정이 사라지지") && want(7, "다음 달").includes("PM에게"), data(7));
+  check("[캘린더] 음력을 해마다 다른 양력 날짜와 윤달로 확인", want(8, "8월 15일").includes("10월 6일") && want(8, "윤달").includes("윤달이 없는") && asked(8).includes("윤달"), `${data(8)} | ${asked(8)}`);
   // (캘린더 점검 끝)
 }
 
