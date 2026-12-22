@@ -353,7 +353,7 @@ function onOff(text: string): Situations | undefined {
 
 /** "이자는 원 단위 미만을 버린다", "10원 미만은 절사한다": 버림·반올림·올림이 갈리는 값 */
 function rounding(text: string): Situations | undefined {
-  const m = text.match(ROUNDING);
+  const m = text.match(ROUNDING) ?? (/(원화|금액|요금|가격|원으로)/.test(text) ? text.match(/()소수점(?: ?(?:이하|아래))?[은는을를]?\s*(버린|버리|버림|절사|반올림|올림|올린)/) : null);
   if (!m) return undefined;
   const unit = Number((m[1] ?? "1").replace(/,/g, "")) || 1;
   const how = /반올림/.test(m[0]) ? "반올림" : /올림|올린/.test(m[0]) ? "올림" : "버림";
