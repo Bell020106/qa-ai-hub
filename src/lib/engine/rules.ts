@@ -83,7 +83,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     // "131m마다 100원씩": 단위를 다 채우지 못했을 때
     const per = r.match(/(\d[\d,.]*\s*(?:km|m|kg|g|분|초|시간|일|MB|GB|kWh))\s*(?:마다|당)\s*([\d,]+\s*원)/);
     if (per) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${josa(per[1], /[A-Za-z]$/.test(per[1]) ? "를" : "을", "를")} 다 채우지 못했을 때도 ${per[2]}을 더하나요?`, reason: "올림인지 버림인지에 따라 금액이 달라지는데 기획서에 없습니다." });
-    if (/(입력|선택|업로드|적용|(?<!주민 ?)등록(?!번호))/.test(r) && !ERROR_WORDS.test(r) && !askBounds && !hasErrorCode(r) && !isEndpoint(r)) {
+    if (/(입력|선택|업로드|적용|(?<!주민 ?)등록(?!번호))/.test(r) && !/만 (?:입력|선택)하면\s*"/.test(r) && !ERROR_WORDS.test(r) && !askBounds && !hasErrorCode(r) && !isEndpoint(r)) {
       push({ priority: "P2", category: "예외 처리", reqRef: ref, question: `"${titleOf(r)}" 실패 시(잘못된 값, 네트워크 오류 등) 보여 줄 동작과 문구는 무엇인가요?`, reason: "정상 흐름만 정의되어 있습니다." });
     }
   });
