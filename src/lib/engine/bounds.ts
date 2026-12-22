@@ -98,6 +98,10 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   // "영하 10도 아래로 내려가면", "30도 위로 올라가면"
   [new RegExp(`${VALUE}\\s*(?:아래로|밑으로)\\s*[가-힣]+면`, "g"), "max", false],
   [new RegExp(`${VALUE}\\s*위로\\s*[가-힣]+면`, "g"), "min", false],
+  // "하루 사용 한도는 3만원이다"
+  [new RegExp(`(?<=(?:한도|상한)[은는]\\s)${VALUE}(?=이다|입니다|이며|이고)`, "g"), "max", true],
+  // "목표를 100% 채우면"
+  [new RegExp(`(${NUM})\\s*()(%|퍼센트)[을를]?\\s*(?:다\\s*)?채우면`, "g"), "min", true],
   // "30분 넘게 늦으면"
   [new RegExp(`${VALUE}\\s*[을를이가]?\\s*넘게`, "g"), "min", false],
   // "500자를 넘으면", "3장을 넘지 않아야"
@@ -357,7 +361,7 @@ export function extractBounds(text: string): Bound[] {
         name += kept;
       }
       // "80회까지 나오지 않으면 다음에 지급" = 80회째에도 없으면
-      let reach = /연속|누적/.test(whole) && /^(일|주|개월)$/.test(unit);
+      let reach = /채우면$/.test(whole) && value === 100 && /%|퍼센트/.test(unit) || /연속|누적/.test(whole) && /^(일|주|개월)$/.test(unit);
       if (conditional && /까지$/.test(whole) && /^[^.,"]*(않으면|못하면|없으면)/.test(after)) {
         [kind, inclusive, reach] = ["min", true, true];
         name += after.match(/^[^.,"]*?(?:않으면|못하면|없으면)/)![0];
