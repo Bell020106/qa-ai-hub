@@ -14,6 +14,16 @@ import type { Analysis, Budget, MatrixRow, Platform, Question, Requirement, Test
 const VAGUE = ["적절히", "적절한", "적당히", "추후", "TBD", "미정", "필요시", "필요 시", "빠르게", "일부", "협의", "검토 예정", "가능하면", "기타"];
 // '학생 등'처럼 열거를 흐리는 '등'만 찾는다 ('등록'·'1등'은 제외)
 const ETC = /[가-힣A-Za-z)]\s+등(?=[을를이의은는에과]|\s|[,.)]|$)/;
+/** 물음의 끝을 앞말에 맞춘다. "돌아오는지에 따라 어떻게 동작하고 …"는 무엇을 답할지 알 수 없다 */
+export function asking(ask: string) {
+  if (/어떻게 되는지에 따라$/.test(ask)) return ask.replace(/어떻게 되는지에 따라$/, "어떻게 되나요?");
+  if (/지에 따라$/.test(ask)) return ask.replace(/에 따라$/, " 정해 주세요.");
+  if (/기준에 따라$/.test(ask)) return ask.replace(/기준에 따라$/, "기준은 무엇인가요?");
+  if (/방법은$/.test(ask)) return `${ask} 무엇인가요?`;
+  if (/때는$/.test(ask) && /(빠지는|끝나는|바뀌는) 때는$/.test(ask)) return `${ask} 언제인가요?`;
+  return `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`;
+}
+
 const ERROR_WORDS = /(실패|오류|에러|불가|만료|잘못|예외|유효하지|없는|미달|비어|누락|잠긴|거부|차단|부족|막힌|막는)/;
 const UI_ONLY = /(노출|표시|문구|버튼|화면|레이아웃|색상|아이콘)/;
 // "배송비 제외 금액"처럼 규칙에 쓰인 '제외'는 해당하지 않는다
@@ -69,7 +79,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const promise = bounds.find((b) => b.promise);
     if (promise) push({ priority: "P1", category: "정의 누락", reqRef: ref, question: `"${promise.text.replace(/에$/, "")}"를 지키지 못하면 고객에게 무엇을 안내하거나 보상하나요?`, reason: "지키기로 한 기한만 있고, 늦었을 때의 안내·보상·담당자 알림이 없습니다." });
     const ask = situationsOf(r)?.ask;
-    if (ask && !/"/.test(r) && !(rateTable(r) && siblingRule(reqs, i))) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${ask} 어떻게 동작하고 어떤 문구를 보여 주나요?`, reason: /(기준일|날짜|지나|전날|다음 날|기한)/.test(ask) ? "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." : "기획서에 이 경우의 동작이 없습니다." });
+    if (ask && !/"/.test(r) && !(rateTable(r) && siblingRule(reqs, i))) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: asking(ask), reason: /(기준일|날짜|지나|전날|다음 날|기한)/.test(ask) ? "기준일 안의 동작만 있고 벗어났을 때의 동작이 없습니다." : "기획서에 이 경우의 동작이 없습니다." });
     // "131m마다 100원씩": 단위를 다 채우지 못했을 때
     const per = r.match(/(\d[\d,.]*\s*(?:km|m|kg|g|분|초|시간|일|MB|GB|kWh))\s*(?:마다|당)\s*([\d,]+\s*원)/);
     if (per) push({ priority: dom.risk.test(r) ? "P0" : "P1", category: "경계값", reqRef: ref, question: `${josa(per[1], /[A-Za-z]$/.test(per[1]) ? "를" : "을", "를")} 다 채우지 못했을 때도 ${per[2]}을 더하나요?`, reason: "올림인지 버림인지에 따라 금액이 달라지는데 기획서에 없습니다." });
