@@ -267,6 +267,9 @@ function siblingRule(reqs: string[], i: number) {
   if (over === undefined && limits.length) {
     // "출발 4시간 전까지 온라인으로 살 수 있다" 다음의 "이후에는 카운터에서만 구매 가능"
     if (/^(이후에는|이후엔|그 ?이후|그 ?뒤|그 외|나머지)/.test(next)) return next.replace(/\.$/, "");
+    // "7일 전까지 취소하면 위약금이 없다" 다음의 "6일 전부터 2일 전까지는 …"
+    const [end, then] = [reqs[i].match(/(\d+)일 전까지/), next.match(/^(?:[가-힣]+ )?(\d+)일 전부터/)];
+    if (end && then && Number(end[1]) === Number(then[1]) + 1) return next.replace(/\.$/, "");
     // 환불표처럼 "24시간 전까지: 전액" 다음 줄이 "4시간 전까지: 50%"이면 다음 구간으로 넘어간다
     const [a, b] = [reqs[i], next].map((x) => x.match(/^(.*?)(\d+)\s*(시간|일|주|개월)\s*전까지\s*[:：]/));
     if (a && b && a[1] === b[1] && a[3] === b[3] && Number(a[2]) > Number(b[2])) return next.replace(/\.$/, "");
