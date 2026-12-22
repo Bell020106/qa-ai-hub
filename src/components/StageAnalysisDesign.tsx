@@ -277,7 +277,7 @@ function CopyQuestions({ name, questions, act, label = "메신저용으로 복�
 /** 메신저로 온 답을 붙여 넣으면 문의별로 나눠 보여 주고, 확인한 뒤 반영한다 */
 function AnswerPaste({ questions, act, busy, onDone }: { questions: Question[]; act: StageProps["act"]; busy: string | null; onDone: () => void }) {
   const [text, setText] = useState("");
-  const { answers, unknown } = useMemo(() => readReply(text, questions), [text, questions]);
+  const { answers, unknown, rest } = useMemo(() => readReply(text, questions), [text, questions]);
   const fresh = answers.flatMap(({ id, answer }) => { const q = questions.find((x) => x.id === id)!; return q.status !== "dropped" && q.answer !== answer ? [{ q, answer }] : []; });
   return (
     <form className="col mb" style={{ gap: 8 }} onSubmit={async (e) => { e.preventDefault(); if (await act({ type: "answerQuestions", answers: fresh.map(({ q, answer }) => ({ qid: q.id, answer })) }, `답변 ${fresh.length}건을 반영했습니다`)) onDone(); }}>
@@ -287,6 +287,7 @@ function AnswerPaste({ questions, act, busy, onDone }: { questions: Question[]; 
       {text.trim() && <div className="callout small" aria-label="읽은 답변">
         {!fresh.length && <div>새로 넣을 답변을 찾지 못했습니다. 답 앞에 문의 번호가 있는지 확인해 주세요.</div>}
         {fresh.map(({ q, answer }) => <div key={q.id} style={{ marginBottom: 6 }}><span className="muted">{q.id} {q.question}</span><br /><b style={{ whiteSpace: "pre-wrap" }}>→ {answer}</b>{q.answer && <span className="muted"> (지금 답: {q.answer})</span>}</div>)}
+        {rest.length > 0 && <div>어느 문의인지 알 수 없어 넣지 않습니다: {rest.join(" / ")}</div>}
         {unknown.length > 0 && <div>문의표에 없는 번호라 넣지 않습니다: {unknown.join(" / ")}</div>}
       </div>}
       <div className="row"><button className="btn sm primary" disabled={!!busy || !fresh.length}>답변 {fresh.length}건 반영</button><button type="button" className="btn sm" onClick={() => (!text.trim() || confirm("붙여 넣은 답을 버릴까요?")) && onDone()}>취소</button></div>

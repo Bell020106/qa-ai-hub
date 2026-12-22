@@ -49,6 +49,7 @@ export function readReply(text: string, questions: { id: string; question: strin
   const norm = (x: string) => x.replace(/\s+/g, " ").trim();
   const found = new Map<string, string[]>();
   const unknown: string[] = [];
+  const rest: string[] = []; // 어느 문의의 답인지 적지 않은 말
   // 문의를 "Q-01"이나 "1번"으로 가리켰으면, 그 아래 "1) … 2) …"는 답 안의 목록이다
   const named = /^[\s>*•]*(?:\[[^\]]*\]\s*){0,2}(?:Q\s*-?\s*\d|\d{1,3}\s*번)/im.test(text);
   let cur: string[] | undefined;
@@ -83,6 +84,9 @@ export function readReply(text: string, questions: { id: string; question: strin
     }
     // "Q-04는 …", "Q4에 대한 답: …", "4번 질문은 …"에서 번호에 딸린 말을 뗀다
     if (m || several) line = line.replace(/^(?:에 대한 (?:답변?|내용)(?:은|는)?|(?:질문|문의|항목)(?:은|는|(?=\s*[:：])))\s*[:：]?\s*/, "").replace(/^[은는]\s+/, "");
+    // 인사말은 답이 아니고, "나머지는 …"은 앞 문의의 답이 아니다
+    if (/^(?:감사합니다|고맙습니다|수고하세요|수고하셨습니다|(?:확인 ?)?부탁 ?드립니다|부탁드려요|이상입니다)[\s.!~^ㅎㅋ]*$/.test(line)) continue;
+    if (/^(?:나머지|그 ?외|그 밖)(?: (?:것|건|문의|질문))?(?:들?은|는|에는)?\s/.test(line)) { rest.push(norm(line)); cur = undefined; continue; }
     if (!cur) continue;
     line = norm(line).replace(/^\[먼저\]\s*/, "");
     if (quoted && line.startsWith(norm(quoted))) line = line.slice(norm(quoted).length).trim();
@@ -90,5 +94,5 @@ export function readReply(text: string, questions: { id: string; question: strin
     line = line.replace(/^(?:→|->|=>|답변?\s*[:：]|A\s*[:：.])\s*/, "");
     if (line) for (const list of [cur, ...also]) list.push(line);
   }
-  return { answers: [...found].map(([id, x]) => ({ id, answer: x.join("\n") })).filter((x) => x.answer), unknown };
+  return { answers: [...found].map(([id, x]) => ({ id, answer: x.join("\n") })).filter((x) => x.answer), unknown, rest };
 }
