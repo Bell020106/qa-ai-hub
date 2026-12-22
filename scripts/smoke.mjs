@@ -1110,6 +1110,7 @@ async function museum() {
   check("[박물관] '번호 세 자리'를 0으로 시작, 두 자리, 네 자리, 없는 번호로 확인한다", want("번호 세 자리", "012처럼").includes("앞의 0을") && want("번호 세 자리", "2자리만").includes("엉뚱한") && want("번호 세 자리", "없는 전시물 번호").includes("PM에게"), data("번호 세 자리"));
   check("[박물관] 언어 대체를 언어마다, 없는 항목, 다시 있는 항목, 휴대폰의 다른 언어, 모두 없음으로 확인한다", want("해당 언어", "한국어가 없는").includes("영어로 나오고") && want("해당 언어", "프랑스어").startsWith("영어로") && want("해당 언어", "모두 없는").includes("PM에게"), data("해당 언어"));
   check("[박물관] 가까운 5개를 6개, 4개, 움직임, 같은 거리, 위치 꺼짐으로 확인한다", want("거리순", "전시물 6개").includes("5개가 가까운") && want("거리순", "전시물 4개").includes("4개만") && want("거리순", "거부함").includes("PM에게"), data("거리순"));
+  check("[박물관] '내려받으면 인터넷 없이도'를 앱 다시 켬, 받다가 끊김, 내려받지 않은 것으로 확인한다", want("인터넷 없이도", "껐다 켬").includes("막히지 않고") && want("인터넷 없이도", "절반쯤").includes("다 받은 것처럼") && want("인터넷 없이도", "내려받지 않은").includes("PM에게"), data("인터넷 없이도"));
   // (박물관 점검 끝)
   const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
   try {
