@@ -150,6 +150,15 @@ function priceOf(text: string) {
   return name && value ? { name, value, free: !!free } : undefined;
 }
 
+/** "다른 사람의 자원을 조회하면 404": 어떤 때에 어떤 오류 코드를 주는가. 원인이나 코드가 여럿이면 견주지 않는다 */
+function codeOf(text: string) {
+  const found = text.split(/(?<=다)\.\s*/).filter((s) => /(?<!\d)4\d\d(?![\d,.]*\s*(?:원|명|개|건|회|번|%))/.test(s));
+  const codes = found[0]?.match(/(?<!\d)4\d\d(?!\d)/g) ?? [];
+  if (found.length !== 1 || codes.length !== 1 || !/반환|응답|코드|HTTP|준다|돌려/i.test(found[0])) return undefined;
+  const cause = Object.entries({ "권한이 없거나 다른 사람의 것이면": /다른 (?:사람|사용자|회원|계정)의|남의|권한[이]? ?없/, "인증되지 않았으면": /토큰|인증|로그인하지/, "이미 있으면": /이미|중복/, "대상이 없으면": /없는|존재하지 않는/ }).find(([, re]) => re.test(found[0]))?.[0];
+  return cause ? { cause, code: codes[0] } : undefined;
+}
+
 /** "2번"과 "1회", "2년"과 "24개월", "1일"과 "24시간"을 같은 잣대로 견준다 */
 const SCALES: Record<string, [string, number]> = { 번: ["회", 1], 인: ["명", 1], 사람: ["명", 1], 년: ["개월", 12], 시간: ["분", 60], 일: ["분", 1440], 주: ["분", 10080] };
 const sameScale = <T extends { value: number; unit: string }>(b: T): T => {
@@ -173,10 +182,17 @@ function comparePolicy(reqs: string[], policy: string) {
     const whole = (x: string) => x.replace(/^\[[^\]]*\]\s*/, "").replace(/"/g, "").replace(/\.$/, "");
     const alike = (x: Set<string>) => (2 * [...words].filter((w) => x.has(w)).length) / (words.size + x.size || 1);
     let clash = false;
+    const code = codeOf(line);
     // 정책의 주제가 요구사항에 모두 들어 있으면, 요구사항에 다른 내용이 더 있어도 같은 규칙이다
     const within = (x: Set<string>) => words.size > 1 && [...words].every((w) => x.has(w));
     const fee = priceOf(line);
     all.forEach((r, i) => {
+      const mineCode = code && codeOf(reqs[i]);
+      if (mineCode && mineCode.cause === code.cause) {
+        clash = true;
+        if (mineCode.code !== code.code) conflicts.push({ req: i, spec: `${code.cause} ${mineCode.code}`, policy: `${code.cause} ${code.code}`, line });
+        return;
+      }
       const same = alike(r.words);
       const price = fee && priceOf(reqs[i]);
       if (price && price.name === fee.name && price.free !== fee.free) {

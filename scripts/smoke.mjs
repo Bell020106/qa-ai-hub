@@ -1057,6 +1057,19 @@ async function camping() {
   // (캠핑 점검 끝)
 }
 
+async function carPrice() {
+  // ── 중고차 시세 API: 화면이 없는 기획서와 팀 정책 견주기 ──
+  const p = await create({ name: "시세 시험", domain: "custom", domainName: "중고차 시세", platforms: ["API"], targetUrl: "", spec: "# 중고차 시세 API v1\n## 공통\n- 모든 요청은 Authorization 헤더에 토큰을 넣는다. 토큰이 없거나 만료되면 401을 반환한다.\n- 분당 60회를 초과하면 429를 반환하고 Retry-After 헤더로 기다릴 시간을 알려 준다.\n- 응답 시간은 평균 300ms, 최대 1초 이내이다.\n- 날짜는 ISO 8601 형식(UTC)으로 준다.\n## 시세\n- year는 필수이며 1990 이상 올해 이하의 정수이다.\n- mileage는 선택이며 0 이상 1,000,000 이하이다. 생략하면 연식 평균 주행거리를 쓴다.\n- 목록은 한 번에 20건씩 주고 다음 페이지가 있으면 next_cursor를 함께 준다.\n- limit은 최대 100이며 넘으면 100으로 처리한다.\n## 관심 차량\n- 같은 Idempotency-Key로 다시 요청하면 처음 결과를 그대로 반환한다.\n- 이미 등록한 차량이면 409를 반환한다.\n- 다른 사람의 관심 차량을 조회하면 403을 반환한다.\n- 시세가 5% 이상 바뀌면 웹훅을 보내고, 실패하면 최대 3번 다시 보낸다.", policy: "- 분당 요청 한도는 100회이다.\n- 다른 사람의 자원을 조회하면 404를 반환한다.\n- 목록은 한 번에 최대 50건까지 준다.\n- 이미 있는 자원을 만들면 409를 반환한다." });
+  const { project } = await pipeline(p);
+  const asks = project.analysis.questions;
+  const clash = (s) => asks.filter((q) => q.category === "정책 충돌" && q.question.includes(s)).length;
+  const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  check("[시세] 오류 코드가 정책과 다르면 충돌로 묻고, 같으면 묻지 않는다", clash("다른 사람의 것이면 403") === 1 && !asks.some((q) => /이미 있/.test(q.question)), asks.map((q) => q.question).join(" | "));
+  // (시세 점검 끝)
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3384,7 +3397,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
