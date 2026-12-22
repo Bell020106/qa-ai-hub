@@ -2008,6 +2008,7 @@ async function weddingHall() {
   check("[결혼식장] 보증 인원을 적게, 꼭 맞게, 넘게 온 때로 확인한다", want("적게 와도", "150명").includes("200명 식대") && want("적게 와도", "201명").includes("PM에게") && asked("적게 와도").includes("넘게 오면"), `${data("적게 와도")} | ${asked("적게 와도")}`);
   check("[결혼식장] 식권을 계정이 아니라 식권 한 장으로, 두 번째와 동시에 찍은 때로 확인한다", want("식권은", "이미 쓴 식권").includes("쓸 수 없고") && want("식권은", "두 곳에서").includes("한 곳") && !data("식권은").includes("계정") && asked("식권은").includes("되돌릴"), `${data("식권은")} | ${asked("식권은")}`);
   check("[결혼식장] 초등학생 식대 반을 금액과 나누어지지 않는 값으로 확인한다", want("초등학생은", "초등학생 1명, 원래 식대 50,000원").length > 0 && data("초등학생은").includes("45,001원") && want("초등학생은", "어른 2명").includes("125,000원") && asked("초등학생은").includes("더 어린"), `${data("초등학생은")} | ${asked("초등학생은")}`);
+  check("[결혼식장] 마친 일의 줄을 되돌린 때와 다시 켠 때로 확인한다", want("줄이 그어진다", "다시 누름").includes("없어진다") && want("줄이 그어진다", "껐다 켬").includes("그대로") && asked("줄이 그어진다").includes("아래로"), `${data("줄이 그어진다")} | ${asked("줄이 그어진다")}`);
   // (결혼식장 점검 끝)
   const browser = await chromium.launch();
   try {
