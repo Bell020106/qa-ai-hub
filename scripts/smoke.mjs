@@ -1008,6 +1008,7 @@ async function meeting() {
   check("[문의 문장] 무엇을 답할지 알 수 있게 묻는다", !asks.some((x) => /(에 따라|방법은|빠지는 때는) 어떻게/.test(x)) && asks.some((x) => x.endsWith("돌아오는지 정해 주세요.")) && asks.some((x) => x.endsWith("방법은 무엇인가요?")) && asks.some((x) => x.endsWith("때는 언제인가요?")), asks.slice(-3).join(" | "));
   check("[회의] 승인을 거절, 기다리는 중, 취소, 다시 들어올 때로 확인", want(1, "거절함").includes("거절됐다는") && want(1, "거절도 하지 않음").includes("기다리는 중") && want(1, "다시 들어옴").includes("PM에게"), data(1));
   check("[회의] 꺼진 마이크로 말할 때를 기침, 주변 소리, 켠 상태, 1분 동안으로 확인", want(2, "3초 동안").includes("꺼진 것을") && want(2, "기침").includes("알리지") && want(2, "1분 동안").includes("쌓이지"), data(2));
+  check("[회의] 한 사람만 되는 것을 동시에 누름, 하던 사람이 끊김으로 확인", want(3, "1초 안에").includes("한 사람만") && want(3, "끊김").includes("다른 사람이 시작할") && asks.some((x) => x.includes("막는지 이어받는지 정해 주세요")), data(3));
   // (회의 점검 끝)
 }
 
