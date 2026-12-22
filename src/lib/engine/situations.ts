@@ -32,7 +32,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return rates(text) ?? irreversible(text) ?? resend(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return rates(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -143,6 +143,19 @@ function resend(text: string): Situations | undefined {
     { label: "끊긴 동안 여러 건", value: "끊긴 상태에서 3건을 처리한 뒤 다시 연결", applies: true, expected: "3건이 한 순서 그대로 한 번씩만 처리된다" },
     { label: "보내는 도중에 끊김", value: "1건을 보내는 중에 연결을 끊었다가 다시 연결", applies: true, expected: "빠지거나 두 번 처리되지 않는다" },
     { label: "끊긴 채로 껐다 켬", value: "끊긴 상태에서 1건을 처리하고 껐다 켠 뒤 다시 연결", applies: true, expected: "보관한 것이 사라지지 않고 처리된다" },
+  ] };
+}
+
+/** "차단한 사람이 보낸 메시지는 보이지 않는다" */
+function blocked(text: string): Situations | undefined {
+  const m = text.match(/차단(?:한|된) (사람|사용자|회원|상대|상대방|친구|계정|번호|판매자)[^.]*?(메시지|글|댓글|게시물|전화|문자|알림|쪽지|사진|상품)[^.]*(?:보이지 않|볼 수 없|숨|안 보|오지 않|받지 않|가려)/);
+  if (!m || /"|\d/.test(text)) return undefined;
+  const [, who, what] = m;
+  return { axis: "경계값", note: "차단 전, 차단 중, 해제 뒤", points: [
+    { label: "차단하지 않음", value: `차단하지 않은 ${who}의 ${what}`, applies: false, expected: `${josa(what, "이", "가")} 보인다` },
+    { label: "차단 중", value: `차단한 ${who}이 새로 보낸 ${what}`.replace(/([가-힣])이 새로/, (_, c) => `${josa(c, "이", "가")} 새로`), applies: true, expected: `목록, 알림, 검색 결과 어디에서도 ${josa(what, "이", "가")} 보이지 않는다` },
+    { label: "여럿이 함께 있는 곳", value: `차단한 ${josa(who, "과", "와")} 함께 있는 단체방이나 공용 목록`, applies: true },
+    { label: "차단 해제 뒤", value: `차단을 푼 뒤 새로 온 ${what}`, applies: false, expected: `${josa(what, "이", "가")} 다시 보인다` },
   ] };
 }
 
