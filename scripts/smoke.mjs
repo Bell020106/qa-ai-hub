@@ -1,6 +1,7 @@
 // 실행 중인 허브(서버 + 워커)를 API로 끝까지 돌려 보는 점검 스크립트
 //   npm run dev  →  다른 터미널에서  npm run smoke
 // 만든 과제는 끝나면 지운다.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { copyFileSync, readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { chromium } from "playwright";
@@ -9,7 +10,8 @@ import { writeXlsx } from "../src/lib/xlsx.ts";
 import { extractBounds, boundPoints } from "../src/lib/engine/bounds.ts";
 
 const HUB = process.env.HUB_URL || "http://localhost:3000";
-const created = [];
+// 묶음마다 만든 과제. 끝나는 대로 지워, 과제가 쌓여 허브가 느려지지 않게 한다
+const made = new AsyncLocalStorage();
 let failed = 0;
 
 const api = async (p, body, method) => {
@@ -25,7 +27,7 @@ const check = (name, ok, detail = "") => {
 const refused = async (fn) => fn().then(() => null, (e) => e.message);
 const create = async (body) => {
   const { id } = await api("/api/projects", body);
-  created.push(id);
+  made.getStore().push(id);
   return { id, act: (type, rest) => api(`/api/projects/${id}`, { type, ...rest }), get: () => api(`/api/projects/${id}`) };
 };
 const wait = async (p, done) => {
@@ -2706,7 +2708,7 @@ async function webtoon() {
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png"), fullPage: true });
     const inside = (await p.get()).project;
     const twin = await api("/api/projects", { copyOf: p.id });
-    created.push(twin.id);
+    made.getStore().push(twin.id);
     const copied = (await api(`/api/projects/${twin.id}`)).project.archivedAt;
     await row().getByRole("button", { name: /꺼내기$/ }).click();
     await page.getByRole("heading", { name: "과제 목록" }).waitFor().catch(() => {});
@@ -4251,7 +4253,12 @@ const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen
 const quick = sections.filter((f) => !SLOW.includes(f));
 const runSection = async (section) => {
   const start = Date.now();
-  await section();
+  const ids = [];
+  try {
+    await made.run(ids, section);
+  } finally {
+    for (const id of ids) await api(`/api/projects/${id}`, undefined, "DELETE").catch(() => {});
+  }
   took.push([section.name, Math.round((Date.now() - start) / 1000)]);
 };
 const lane = async () => {
@@ -4267,7 +4274,6 @@ for (const r of await Promise.allSettled([...sections.filter((f) => SLOW.include
 }
 check("[전체] 스스로 만든 TC가 추상 표현 검사에 걸리지 않는다", !blurry.length, blurry.join(" | ") || "모든 과제");
 check("[전체] 만든 TC와 문의에 깨진 조사가 없다", !clumsy.length, clumsy.slice(0, 5).join(" | ") || "모든 과제");
-for (const id of created) await api(`/api/projects/${id}`, undefined, "DELETE").catch(() => {});
 console.log("오래 걸린 부분:", took.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, t]) => `${n} ${t}초`).join(", "));
 console.log(failed ? `\n실패 ${failed}건` : "\n모두 통과");
 process.exit(failed ? 1 : 0);
