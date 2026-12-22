@@ -1422,7 +1422,7 @@ function notTaken(text: string): Situations | undefined {
   const did = { 받: "받음", 수락하: "수락함", 보내: "보냄" }[verb]!;
   const act = rest.trim();
   const before = unit === "시간" ? `${n - 1 ? `${n - 1}시간 ` : ""}59분` : `${n - 1 ? `${n - 1}일 ` : ""}23시간 59분`;
-  return { axis: "경계값", note: `${n}${unit} 안에 ${did}`, ask: `${n}${unit}이 지난 뒤에 ${verb === "받" ? "받으려" : verb === "보내" ? "보내려" : "수락하려"} 하면`.replace("일이", "일이"), points: [
+  return { axis: "경계값", note: `${n}${unit} 안에 ${did}`, ask: `${n}${unit}이 지난 뒤에 ${verb === "받" ? "받으려" : verb === "보내" ? "보내려" : "수락하려"} 하면`, points: [
     { label: "끝나기 직전", value: `${before} 뒤 ${did}`, applies: false, expected: `그대로 되고, ${n}${unit}이 지나도 다음이 일어나지 않는다: ${act}` },
     { label: "끝까지 안 함", value: `${n}${unit}이 지날 때까지 그대로 둠`, applies: true, expected: `다음이 한 번만 일어난다: ${act}` },
     { label: "늦게 함", value: `${n}${unit} 1분 뒤 ${did}`, applies: true, expected: "되지 않고, 이미 끝났다는 것을 알 수 있다" },
@@ -1450,7 +1450,7 @@ function pinTop(text: string): Situations | undefined {
   if (!m || /"/.test(text)) return undefined;
   const [, what, where] = m;
   return { axis: "경계값", note: `${where}에 고정`, ask: `고정한 ${josa(what, "이", "가")} 여럿일 때 순서와 고정할 수 있는 수를 넘으면`, points: [
-    { label: "하나 고정", value: `맨 아래 ${josa(what, "을", "를")} 고정함`, applies: true, expected: `${where}${where === "상단" || where === "위쪽" ? "" : ""}에 나오고, 나머지 순서는 그대로다` },
+    { label: "하나 고정", value: `맨 아래 ${josa(what, "을", "를")} 고정함`, applies: true, expected: `${where}에 나오고, 나머지 순서는 그대로다` },
     { label: "둘 고정", value: "하나를 고정한 뒤 다른 하나를 더 고정함", applies: true, expected: "둘 다 고정하지 않은 것보다 위에 나온다. 둘 사이의 순서도 기록한다" },
     { label: "고정을 풂", value: "고정을 풂", applies: false, expected: "원래 순서의 자리로 돌아간다" },
     { label: "새것이 생김", value: "고정한 뒤 다른 것이 새로 생김", applies: true, expected: "고정한 것이 새것보다 위에 있다" },
