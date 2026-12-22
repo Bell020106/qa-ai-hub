@@ -1008,6 +1008,7 @@ async function words() {
   check("[단어장] 오답 노트에 모이는 것을 되풀이, 비었을 때, 원래 것을 지울 때로 확인", want(2, "세 번 되풀이").includes("한 건만") && want(2, "하나도 없을 때").includes("비어 있다") && want(2, "지운 뒤").includes("PM에게"), data(2));
   check("[단어장] 있는 단어를 다시 추가할 때를 똑같은 뜻, 다른 뜻, 쌓인 기록으로 확인", want(3, "똑같은 단어").includes("두 번 적히지") && want(3, "다른 같은 단어").includes("남아 있다") && want(3, "오래 써 온").includes("돌아가지 않는다"), data(3));
   check("[단어장] 섞이는 보기를 채점, 겹침, 푸는 도중, 단어가 모자랄 때로 확인", want(4, "첫 번째일 때").includes("채점") && want(4, "나갔다 옴").includes("다시 섞이지") && want(4, "3개뿐").includes("4개 채우지"), data(4));
+  check("[단어장] 도중에 나갔다 이어 풀기를 강제로 꺼짐, 처음부터, 끝낸 뒤로 확인", want(5, "절반쯤").includes("답이 남아") && want(5, "강제로").includes("마지막으로 답한") && want(5, "마친 뒤").includes("나오지 않는다"), data(5));
   // (단어장 점검 끝)
 }
 
