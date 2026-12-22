@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? addByStep(text) ?? callAfterFall(text) ?? zeroAtNight(text) ?? keptApart(text) ?? notWorn(text) ?? everyScreen(text) ?? dayTotal(text) ?? quietWhile(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2867,6 +2867,22 @@ function callAfterFall(text: string): Situations | undefined {
     { label: "그 직전", value: `${did}. ${Number(n) - 1}${unit}`, applies: false, expected: "아직 연락하지 않는다. 얼마 남았는지 알 수 있고 소리나 진동이 난다" },
     { label: "잘못 앎", value: "손뼉을 치거나 기기를 떨어뜨림", applies: false, expected: "연락이 가지 않는다. 가더라도 바로 취소할 수 있다" },
     { label: "연락할 길이 없음", value: `${did}. 휴대폰 연결과 인터넷이 없음`, applies: true, open: true, expected: "이어지는 대로 연락하는지, 다른 방법을 쓰는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "물 마신 양을 200mL씩 더할 수 있다" */
+function addByStep(text: string): Situations | undefined {
+  const m = text.match(/([가-힣 ]{1,12}?)[을를]\s*(\d+)\s*(mL|ml|L|잔|개|g|kg|분|회|km)씩\s*(?:더할|늘릴|추가할|올릴)\s*수 있/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, num, unit] = m;
+  const n = Number(num);
+  const name = what.trim();
+  return { axis: "경계값", note: `${name} ${n}${unit}씩`, ask: `${josa(name, "은", "는")} 하루에 얼마까지 더할 수 있는지에 따라`, points: [
+    { label: "한 번", value: "한 번 더함", applies: true, expected: `${n}${unit} 늘어난다` },
+    { label: "빠르게 여러 번", value: "빠르게 다섯 번 누름", applies: true, expected: `${n * 5}${unit} 늘어난다. 빠지거나 더 늘지 않는다` },
+    { label: "잘못 더함", value: "잘못 더한 것을 되돌림", applies: false, expected: `${n}${unit}만 줄어들고, 0보다 작아지지 않는다` },
+    { label: "다른 양", value: `${n}${unit}이 아닌 양을 적으려 함`.replace("L이", "L가"), applies: true, open: true, expected: "따로 적을 수 있는지 기록해 PM에게 확인한다" },
+    { label: "어제 것", value: "어제 빠뜨린 것을 오늘 더함", applies: true, open: true, expected: "어느 날에 더할지 고를 수 있는지 기록해 PM에게 확인한다" },
   ] };
 }
 
