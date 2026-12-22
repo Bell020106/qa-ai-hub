@@ -37,7 +37,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? regionFee(text) ?? inOrder(text) ?? lunarDay(text) ?? dragDay(text) ?? thisOrAll(text) ?? repeatKinds(text) ?? replyOneOf(text) ?? quieter(text) ?? bySun(text) ?? avoidWhenOn(text) ?? gpsLost(text) ?? widgetEvery(text) ?? raisedCleared(text) ?? lastKnown(text) ?? tempUnit(text) ?? minusSign(text) ?? offAtFirst(text) ?? sharedCard(text) ?? copied(text) ?? dDay(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -1221,6 +1221,20 @@ function sumOver(text: string): Situations | undefined {
     { label: `합 ${max + 1}${unit}`, value: split(max + 1), applies: true, expected: say(true) },
     { label: "한쪽만 김", value: parts.map((x, i) => `${x} ${i ? 5 : max - 5 * (parts.length - 1) + 1}${unit}`).join(", "), applies: true, expected: `한 변이 아니라 합으로 따져 ${say(true)}` },
     { label: "소수", value: `모두 더해 ${max}.5${unit}`, applies: over, open: true, expected: "반올림해 재는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "제주와 도서 산간은 배송비 3,000원이 더 붙는다" */
+function regionFee(text: string): Situations | undefined {
+  const m = text.match(/((?:제주|도서|산간|섬|해외|수도권|지방)[가-힣,· ]*?)[은는에의]*\s+([가-힣]*(?:배송비|배송료|요금|운임))[가이를을은는]?\s*([\d,]+)\s*원[이을]?\s*(?:더|추가)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, zone, fee, won] = m;
+  const first = zone.match(/제주|도서|섬|해외|산간/)?.[0] ?? zone;
+  return { axis: "경계값", note: `${zone.trim()} 추가 ${fee}`, ask: `무료배송 조건을 채운 주문에도 ${zone.trim()} 추가 ${josa(fee, "이", "가")} 붙는지에 따라`, points: [
+    { label: "해당 지역", value: `받는 곳: ${first === "제주" ? "제주시" : first === "도서" || first === "섬" ? "울릉도" : first === "산간" ? "산간 지역" : first}`, applies: true, expected: `${josa(fee, "이", "가")} ${won}원 더해지고, 결제 전에 따로 보인다` },
+    ...(/제주/.test(zone) && /도서|섬/.test(zone) ? [{ label: "다른 해당 지역", value: "받는 곳: 울릉도", applies: true, expected: `${won}원이 한 번만 더해진다` }] : []),
+    { label: "그 밖의 지역", value: "받는 곳: 서울", applies: false, expected: "더해지지 않는다" },
+    { label: "주소를 바꿈", value: `${first}로 적었다가 서울로 바꿈`.replace(/산간로/, "산간으로"), applies: false, expected: "더해졌던 금액이 빠진다" },
   ] };
 }
 
