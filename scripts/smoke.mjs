@@ -1932,6 +1932,7 @@ async function skiResort() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[스키장] 산 날만 쓰는 리프트권을 산 날, 다음 날, 자정을 넘긴 때로 확인한다", want("산 날이", "5월 20일에 씀").includes("쓸 수 있다") && want("산 날이", "5월 21일에 씀").includes("없다") && want("산 날이", "00:01").includes("PM에게") && asked("산 날이").includes("미리 산"), `${data("산 날이")} | ${asked("산 날이")}`);
   check("[스키장] 잃어버린 리프트권을 두 번째 분실과 되찾은 표로 확인한다", want("잃어버리면", "1번째").includes("다시 발급된다") && want("잃어버리면", "2번째").includes("않는다") && want("잃어버리면", "잃어버렸던").includes("쓸 수 없다") && asked("잃어버리면").includes("무엇으로"), `${data("잃어버리면")} | ${asked("잃어버리면")}`);
+  check("[스키장] 상급 코스 경고를 다른 코스, 경계, 화면이 꺼진 때로 확인한다", want("상급 코스", "코스에 들어감").includes("뜬다") && want("상급 코스", "아닌 곳").includes("뜨지 않는다") && asked("상급 코스").includes("확인해야"), `${data("상급 코스")} | ${asked("상급 코스")}`);
   // (스키장 점검 끝)
   const rules = spec.split("\n").filter((l) => l.startsWith("- "));
   const long = Array.from({ length: 18 }, (_, k) => `## ${k + 1}구역\n${rules.map((l) => l.replace("- ", `- ${k + 1}구역에서 `)).join("\n")}`).join("\n");
