@@ -1682,9 +1682,11 @@ async function plants() {
     /** 고친 파일을 가져오고, 앱이 한 말을 돌려준다 */
     const bring = async (...lines) => {
       told = "";
+      const saved = tab.waitForResponse((r) => r.request().method() === "POST" && r.url().includes(p.id), { timeout: 20000 }).catch(() => {});
       await tab.getByLabel("엑셀에서 고친 파일").setInputFiles({ name: "tc.csv", mimeType: "text/csv", buffer: Buffer.from(lines.map(line).join("\r\n")) });
-      for (let i = 0; i < 50 && !told; i++) await tab.waitForTimeout(100);
-      await tab.waitForTimeout(400);
+      for (let i = 0; i < 200 && !told; i++) await tab.waitForTimeout(100);
+      if (told.includes("추가할까요")) await saved;
+      await tab.waitForTimeout(300);
       return told;
     };
     const [one] = await tcs();
