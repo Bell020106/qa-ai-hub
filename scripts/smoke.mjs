@@ -1606,6 +1606,7 @@ async function healthCheck() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[건강검진] 금식은 앱이 막는 시간이 아니라 저녁 6시 알림으로 확인한다", want("금식", "18:00").includes("밤 9시부터 금식") && want("금식", "17:59").includes("오지 않는다") && !by("금식").some((x) => x.expected.includes("허용되지 않고")), `${data("금식")} | ${asked("금식")}`);
   // (건강검진 점검 끝)
   // 7명도 예약되는 결함을 찾은 뒤, 6명이 4명으로 바뀌고 비교 기능이 빠진 기획서를 받는다
   await p.act("bulkTcs", { tcIds: project.tcs.map((t) => t.id), patch: { status: "reviewed" } });
