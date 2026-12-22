@@ -1797,6 +1797,10 @@ async function repairVisit() {
     await paper.emulateMedia({ media: "screen" });
     await paper.locator(".print").click();
     check("[출장수리] 리포트에서 바로 인쇄할 수 있고, 그 단추는 종이에 나오지 않는다", !onPaper && await paper.evaluate(() => window.printed === true), "인쇄 창");
+    const roomy = (await paper.locator("article").boundingBox()).height;
+    await paper.emulateMedia({ media: "print" });
+    const tight = (await paper.locator("article").boundingBox()).height;
+    check("[출장수리] 인쇄할 때는 결함을 촘촘히 담아 종이를 아낀다", tight < 260 && tight < roomy * 0.8, `화면 ${Math.round(roomy)}px → 종이 ${Math.round(tight)}px`);
     // (출장수리 화면 끝)
   } finally { await browser.close(); }
 }
