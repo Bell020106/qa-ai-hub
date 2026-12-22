@@ -1376,6 +1376,7 @@ async function lostFound() {
   check("[유실물] 사진을 감춘 물건을 상세 화면, 알림, 네트워크 응답에서도 확인한다", want("지갑과", "네트워크 응답").includes("주소가 들어 있지") && want("지갑과", "우산").startsWith("사진이 보이고") && want("지갑과", "휴대폰 하나").includes("직접 문의"), data("지갑과"));
   check("[유실물] 신분증 확인을 이름이 다른 때와 신분증을 잃어버린 때로 확인한다", want("신분증을", "이름과 다른").includes("없다") && want("신분증을", "잃어버려").includes("PM에게") && asked("신분증을").includes("어린이나 외국인"), `${data("신분증을")} | ${asked("신분증을")}`);
   check("[유실물] 위임 번호를 다른 물건의 번호, 이미 쓴 번호, 0으로 시작하는 번호로 확인한다", want("위임 번호 6자리", "다른 물건").includes("없다") && want("위임 번호 6자리", "이미 한 번").includes("없다") && want("위임 번호 6자리", "0으로 시작").includes("6자리로 보이고") && asked("위임 번호 6자리").includes("여러 번 틀리면"), `${data("위임 번호 6자리")} | ${asked("위임 번호 6자리")}`);
+  check("[유실물] '음식물은 당일에 버린다'를 늦은 밤과 가방 안에 든 때로 확인한다", want("음식물", "23:50").includes("PM에게") && want("음식물", "가방 안에").includes("가방은 보관") && want("음식물", "다음 날").includes("버렸다고"), `${data("음식물")} | ${asked("음식물")}`);
   // (유실물 점검 끝)
   const browser = await chromium.launch();
   try {
