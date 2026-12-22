@@ -7,6 +7,9 @@ const CHOICES: Partial<Record<TcField, readonly string[]>> = { type: ["기능", 
 /** 엑셀에서 흔히 쓰는 다른 표기 */
 const ALIAS: Partial<Record<TcField, Record<string, string>>> = { priority: { 높음: "High", 상: "High", 보통: "Medium", 중간: "Medium", 중: "Medium", 낮음: "Low", 하: "Low" } };
 
+/** 내보낸 파일의 검수 상태 */
+export const STATUS: Record<TestCase["status"], string> = { draft: "초안", reviewed: "검수 완료", deleted: "삭제" };
+
 type Patch = Partial<Record<TcField, string>>;
 export interface ImportPlan {
   changes: { id: string; patch: Patch; was: Patch }[];
@@ -29,6 +32,7 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
   const extra = head.filter((h, i) => h.trim() && !mine.has(h.trim()) && body.some((r) => r[i]?.trim()));
   if (extra.length) plan.notes.push(`가져오지 않는 칸: ${extra.join(", ")}. 남길 내용은 [비고] 칸에 옮겨 적으세요.`);
   const seen = new Set<string>();
+  let judged = 0;
   body.forEach((row, i) => {
     const id = row[at.get("id")!]?.trim() ?? "";
     const name = id || `${i + 2 + ((rows as { skipped?: number }).skipped ?? 0)}번째 줄`;
@@ -36,6 +40,8 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
     if (id && !tc) return plan.errors.push(`${id}는 이 과제에 없습니다. 새 TC라면 TC-ID를 비워 두세요.`);
     if (id && seen.has(id)) return plan.errors.push(`${id}가 두 번 나옵니다. 하나만 남기거나, 새 TC라면 TC-ID를 비워 두세요.`);
     seen.add(id);
+    const said = row[at.get("status")!]?.trim();
+    if (tc && said && said !== STATUS[tc.status]) judged++;
     const [patch, was]: Patch[] = [{}, {}];
     for (const k of EDITABLE) {
       const col = at.get(k)!;
@@ -55,5 +61,6 @@ export function planImport(rows: string[][], tcs: TestCase[], reqIds: string[], 
     if (tc) plan.changes.push({ id, patch, was });
     else plan.adds.push(patch);
   });
+  if (judged) plan.notes.push(`검수 상태를 바꾼 ${judged}건은 상태를 그대로 둡니다. 내용을 확인한 뒤 ③ 화면에서 [검수 완료]를 눌러 주세요.`);
   return plan;
 }

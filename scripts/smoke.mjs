@@ -1679,6 +1679,8 @@ async function plants() {
     const lone = await bring(["TC-ID", "검토 의견"], [one.id, "겨울 기준이 궁금해요"]);
     const both = await bring(["TC-ID", "비고", "검토 의견", "담당"], [one.id, "다시 봄", "겨울 기준이 궁금해요", ""]);
     check("[식물] 팀원이 새로 만든 칸을 버릴 때 어느 칸인지 알려 준다", lone.includes("달라진 내용이 없습니다") && lone.includes("가져오지 않는 칸: 검토 의견.") && both.includes("※ 가져오지 않는 칸: 검토 의견."), both.replaceAll("\n", " ").slice(0, 160));
+    const state = await bring(["TC-ID", "검수 상태"], [one.id, "검수 완료"]);
+    check("[식물] 엑셀에서 바꾼 검수 상태는 반영하지 않는다고 알려 준다", state.includes("검수 상태를 바꾼 1건") && (await tcs())[0].status === "draft", state.replaceAll("\n", " "));
     // (식물 화면 끝)
   } finally { await browser.close(); }
 }
