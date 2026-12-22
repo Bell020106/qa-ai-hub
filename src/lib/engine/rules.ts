@@ -64,7 +64,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     // 문구까지 정해진 조건은 다시 묻지 않는다
     const askBounds = bounds.length > 0 && !/\d\s*\+/.test(r) && (!/"[^"]+"/.test(r) || !!sideCase(r)) && !hasErrorCode(r);
     // "6개월 미만이면 경고한다": 벗어나면 경고하지 않을 뿐이라 물을 것이 없다
-    const limits = openLimits(bounds).filter((b) => !(b.conditional && /(?:면|[은는])\s+[^."]*(?:승인한다|필요하다|무료다|낸다|않는다|해야 한다|내야 한다|달아야 한다|경고|경보|알림|알린다|알려 준다|멈춘다|정지한다|켠다|끈다|묶는다)[^."]*\.?$/.test(r)));
+    const limits = openLimits(bounds).filter((b) => !(b.conditional && /(?:면|[은는])\s+[^."]*(?:승인한다|필요하다|무료다|낸다|(?:동의|승인|허락|서명|[가-힣]*료|[가-힣]*비|요금|수수료)[을를] 받는다|않는다|해야 한다|내야 한다|달아야 한다|경고|경보|알림|알린다|알려 준다|멈춘다|정지한다|켠다|끈다|묶는다)[^."]*\.?$/.test(r)));
     if (askBounds && !situationsOf(r) && limits.length && !siblingRule(reqs, i) && !(i && siblingRule(reqs, i - 1))) {
       const range = [...new Set(limits.map((b) => b.text))].join(", ");
       const out = [...new Set(limits.map(outsideOf).filter(Boolean))].join(", ");
