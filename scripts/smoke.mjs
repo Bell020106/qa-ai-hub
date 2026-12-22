@@ -1723,6 +1723,7 @@ async function fanClub() {
   check("[팬클럽] 계정 하나를 다른 이메일과 두 기기에서 동시에 만든 때로 확인한다", want("계정 하나만", "다른 이메일").includes("않는다") && want("계정 하나만", "동시에").includes("하나만") && asked("계정 하나만").includes("무엇으로"), `${data("계정 하나만")} | ${asked("계정 하나만")}`);
   check("[팬클럽] 회원 번호를 동시에 가입한 때와 가운데 회원이 빠진 때로 확인한다", want("회원 번호", "동시에").includes("서로 다르다") && want("회원 번호", "빠진 뒤").includes("바뀌지 않는다") && asked("회원 번호").includes("다시 쓸"), `${data("회원 번호")} | ${asked("회원 번호")}`);
   check("[팬클럽] 선예매를 나누어 산 때와 회원이 아닌 사람이 주소로 들어간 때로 확인한다", want("선예매는", "산 뒤 1장 더").includes("없다") && want("선예매는", "아님, 1장").includes("없다") && want("선예매는", "직접 엶").includes("없다") && asked("선예매는").includes("취소하면"), `${data("선예매는")} | ${asked("선예매는")}`);
+  check("[팬클럽] 예매 대기를 새로고침, 다른 앱을 본 때, 두 창으로 확인한다", want("새로고침하면", "100명, 새로고침").includes("맨 뒤") && want("새로고침하면", "하지 않음").includes("앞으로만") && asked("새로고침하면").includes("끊긴"), `${data("새로고침하면")} | ${asked("새로고침하면")}`);
   // (팬클럽 점검 끝)
   const run = (await p.act("startManualRun")).project.runs[0];
   await p.act("recordManual", { runId: run.id, tcId: run.tcIds[0], status: "PASS" });
