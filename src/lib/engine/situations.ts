@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -1593,6 +1593,25 @@ function shorterThan(text: string): Situations | undefined {
     { label: "바로 아래", value: `${v(n - 1)} ${what}`, applies: under, expected: under ? yes : no },
     { label: "꼭 같음", value: `${v(n)} ${what}`, applies: false, expected: no },
     { label: "바로 위", value: `${v(n + 1)} ${what}`, applies: !under, expected: under ? no : yes },
+  ] };
+}
+
+/** "심박수가 180을 넘으면 진동으로 경고한다": 단위가 없는 수 */
+function plainOver(text: string): Situations | undefined {
+  const m = text.match(/(심박수|맥박|점수|지수|농도|소음|수치|혈당|혈압|속도|조회수|평점)[이가]\s+(\d+)[을를]?\s*(넘으면|넘어가면|초과하면|이상이면|밑으로 내려가면|아래로 떨어지면|아래면|이하면|이하이면)\s+([^."]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, num, how, rest] = m;
+  const n = Number(num);
+  const up = /(넘|초과|이상)/.test(how);
+  const at = /(이상|이하)/.test(how);
+  const act = rest.trim();
+  const yes = `다음이 일어난다: ${act}`;
+  const no = `다음이 일어나지 않는다: ${act}`;
+  return { axis: "경계값", note: `${what} ${n}`, ask: `${josa(what, "이", "가")} 계속 ${n}${/[136780]$/.test(num) ? "을" : "를"} ${up ? "넘어" : "밑돌아"} 있으면 몇 번 알리는지에 따라`, points: [
+    { label: "바로 아래", value: `${what} ${n - 1}`, applies: !up, expected: up ? no : yes },
+    { label: "꼭 같음", value: `${what} ${n}`, applies: at, expected: at ? yes : no },
+    { label: "바로 위", value: `${what} ${n + 1}`, applies: up, expected: up ? yes : no },
+    { label: "오르내림", value: `${josa(what, "이", "가")} ${n - 1}과 ${n + 1} 사이를 1분에 10번 오르내림`.replace(/(\d+)과/, (_, d) => `${d}${/[136780]$/.test(d) ? "과" : "와"}`), applies: true, open: true, expected: "그때마다 일어나는지, 한동안 한 번만 일어나는지 기록해 PM에게 확인한다" },
   ] };
 }
 
