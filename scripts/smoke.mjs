@@ -999,6 +999,18 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function reading() {
+  // ── 어린이 용돈 카드: 조건 문장을 거꾸로 읽지 않는지 ──
+  const p = await create({ name: "용돈 시험", domain: "custom", domainName: "용돈 카드", platforms: ["Android"], targetUrl: "", spec: "# 용돈\n1. 밤 10시부터 다음 날 오전 7시까지는 결제할 수 없다.\n2. 한 번에 1만원을 초과하는 결제는 부모가 승인한다.\n3. 10MB를 초과하는 파일은 올릴 수 없다.\n4. 만 7세부터 만 18세까지 만들 수 있다.\n5. 잔액이 5천원보다 적으면 부모에게 알린다.\n6. 파일은 10MB보다 작아야 한다.\n7. 점수가 60점이 안 되면 다시 본다.\n8. 한 달에 두 번까지만 환불할 수 있다.\n9. 하루 사용 한도는 3만원이다.\n10. 영하 10도 아래로 내려가면 경고한다.\n11. 저금 목표를 100% 채우면 배지를 준다.\n12. 1분 넘게 응답이 없으면 연결을 끊는다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-${String(n).padStart(3, "0")}`);
+  const yes = (t) => !/해당하지 않|벗어나|일어나지 않/.test(t.expected);
+  /** 값마다 조건에 드는지: "9명x 10명o" */
+  const data = (n) => of(n).map((t) => t.testData + (yes(t) ? "o" : "x")).join(" ");
+  check("[읽기] 막힌 시간을 허용하는 시간으로 뒤집지 않는다", data(1) === "21:59x 22:00o 22:01o 06:59o 07:00o 07:01x" && of(1).every((t) => !t.expected.startsWith("허용")), data(1));
+  // (읽기 점검 끝)
+}
+
 async function watch() {
   // ── 스마트워치와 과제 파일 옮기기 ──
   const p = await create({ name: "워치 시험", domain: "custom", domainName: "건강 기록", platforms: ["기기"], targetUrl: "", spec: "# 건강 기록\n1. 10분 동안 쉬고 있으면 알린다.\n2. 시계를 차지 않은 동안에는 걸음 수를 세지 않는다.\n3. 휴대폰과 연결이 끊겨도 기록은 시계에 남는다.\n4. 자정에 걸음 수가 0으로 초기화된다.\n5. 넘어지면 60초 뒤 보호자에게 연락한다.\n6. 물 마신 양을 200mL씩 더할 수 있다.\n7. 잠든 시간과 깬 시간을 자동으로 기록한다.\n8. 30일 동안 무료로 쓸 수 있다." });
@@ -3240,7 +3252,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
