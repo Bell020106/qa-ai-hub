@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2567,6 +2567,20 @@ function hideWho(text: string): Situations | undefined {
     { label: "내 화면", value: `${josa(what, "을", "를")} 숨긴 뒤 내 내역을 엶`, applies: false, expected: "나에게는 보이고, 숨긴 상태라는 것을 알 수 있다" },
     { label: "숨기지 않음", value: "아무것도 고르지 않음", applies: false, open: true, expected: "처음부터 숨겨지는지 보이는지 기록해 PM에게 확인한다" },
     { label: "나중에 바꿈", value: `이미 보낸 뒤 ${josa(what, "을", "를")} 숨김`, applies: true, open: true, expected: "바꿀 수 있는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "품절된 꽃은 비슷한 꽃으로 바꿔 보낸다" */
+function swapSoldOut(text: string): Situations | undefined {
+  const m = text.match(/(품절된|재고가 없는|떨어진)\s+([가-힣]+)[은는이가]\s+(비슷한|다른|대체)\s+[가-힣]+(?:으로|로)\s*(?:바꿔|바꾸어|대신|대체)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, gone, what] = m;
+  return { axis: "경계값", note: `${gone} ${what} 바꾸기`, ask: `바꾸기를 원하지 않는 사람은`, points: [
+    { label: "품절", value: `주문한 뒤 ${josa(what, "이", "가")} 품절됨`, applies: true, expected: "무엇으로 바뀌는지 보내기 전에 알 수 있다" },
+    { label: "더 비쌈", value: `바꿔 보낼 ${josa(what, "이", "가")} 더 비쌈`, applies: true, expected: "돈을 더 받지 않는다" },
+    { label: "더 쌈", value: `바꿔 보낼 ${josa(what, "이", "가")} 더 쌈`, applies: true, open: true, expected: "차액을 돌려주는지 기록해 PM에게 확인한다" },
+    { label: "바꿀 것도 없음", value: `비슷한 ${what}도 모두 품절`, applies: false, expected: "보내지 못한다는 것과 돈을 돌려받는 방법을 알 수 있다" },
+    { label: "품절 아님", value: `${josa(what, "이", "가")} 1개 남음`, applies: false, expected: "바꾸지 않고 주문한 것을 보낸다" },
   ] };
 }
 
