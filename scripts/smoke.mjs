@@ -1820,6 +1820,7 @@ async function careHome() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[요양원] 하루 전까지 하는 예약을 전날 23:59와 당일 00:00으로 확인한다", want("하루 전까지", "19일 23:59").includes("예약된다") && want("하루 전까지", "20일 00:00").includes("되지 않고") && asked("하루 전까지").includes("늦게 예약할"), `${data("하루 전까지")} | ${asked("하루 전까지")}`);
+  check("[요양원] 면회 30분을 24분, 25분, 30분, 일찍 끝낸 때로 확인한다", want("끝나기 5분", "14:24").includes("아직") && want("끝나기 5분", "14:25").includes("한 번 알린다") && want("끝나기 5분", "일찍").length > 0 && want("끝나기 5분", "14:20에 끝냄").includes("알리지 않는다") && asked("끝나기 5분").includes("늦게 시작"), `${data("끝나기 5분")} | ${asked("끝나기 5분")}`);
   // (요양원 점검 끝)
   const browser = await chromium.launch();
   try {
