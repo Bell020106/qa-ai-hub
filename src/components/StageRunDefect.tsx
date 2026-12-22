@@ -419,7 +419,7 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
             <div className="row verdict">
               {(["PASS", "FAIL", "BLOCKED"] as const).map((s, i) => <button key={s} className="btn" title={`Alt+${i + 1}`} style={{ color: `var(--${s === "PASS" ? "pass" : s === "FAIL" ? "fail" : "block"})` }} onClick={() => record(s)}>{s}</button>)}
               {!prev && <span className="small muted keys">Alt+1·2·3으로도 기록합니다.</span>}
-              {prev && <><span className="small muted">이미 {prev.status}로 기록됨. 다시 누르면 고칩니다.</span><button className="btn sm ghost" onClick={() => confirm(`${cur}의 기록을 지우고 아직 확인하지 않은 것으로 둘까요?${prev.screenshot ? " 붙인 화면도 지워집니다." : ""}`) && act({ type: "clearManual", runId: run.id, tcId: cur }, `${cur} 기록을 지웠습니다`)}>기록 지우기</button></>}
+              {prev && <><span className="small muted">이미 {prev.status}로 기록됨. 다시 누르면 고칩니다.</span><button className="btn sm ghost" onClick={() => confirm(`${cur}의 기록을 지우고 아직 확인하지 않은 것으로 둘까요?${prev.screenshot ? " 붙인 화면도 지워집니다." : ""}`) && act({ type: "clearManual", runId: run.id, tcId: cur, was: { status: prev.status, message: prev.message } }, `${cur} 기록을 지웠습니다`)}>기록 지우기</button></>}
             </div>
           </>
         ) : <div className="empty small">삭제된 TC입니다.</div>}

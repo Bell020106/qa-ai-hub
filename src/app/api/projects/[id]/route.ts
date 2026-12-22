@@ -432,7 +432,9 @@ export async function POST(req: Request, { params }: Ctx) {
           const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
           if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
           if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 지우지 못했습니다.", "conflict");
-          dropShot(run.results.find((r) => r.tcId === b.tcId)?.screenshot);
+          const old = run.results.find((r) => r.tcId === b.tcId);
+          if (b.was && old && (old.status !== b.was.status || old.message !== b.was.message)) throw new HttpError(409, `다른 창에서 ${old.status}로 바꿔 지우지 않았습니다${old.status === "PASS" ? "" : `: ${old.message.slice(0, 80)}`}. 그래도 지우려면 한 번 더 누르세요.`, "conflict");
+          dropShot(old?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== b.tcId);
         }));
       // 서버가 내려가는 등 같은 이유로 더 할 수 없을 때, 아직 기록하지 않은 것만 한 번에 BLOCKED로 둔다

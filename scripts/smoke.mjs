@@ -2030,6 +2030,13 @@ async function weddingHall() {
     const lost = await refused(() => p.act("commentRun", { runId: run.id, message: "나중 의견", was: { message: "" } }));
     const seenIt = (await p.act("commentRun", { runId: run.id, message: "합친 의견", was: { message: "먼저 적은 의견" } })).project.runs[0].comment;
     check("[결혼식장] 리포트에 실을 말도 다른 사람이 먼저 적었으면 알려 준다", lost?.includes("먼저 적은 의견") && seenIt === "합친 의견", lost);
+    const tcId = run.tcIds[0];
+    await p.act("recordManual", { runId: run.id, tcId, status: "PASS" });
+    const seen = (await p.get()).project.runs[0].results[0];
+    await p.act("recordManual", { runId: run.id, tcId, status: "FAIL", message: "다시 보니 안 됨" });
+    const notCleared = await refused(() => p.act("clearManual", { runId: run.id, tcId, was: { status: seen.status, message: seen.message } }));
+    const still = (await p.get()).project.runs[0].results.length;
+    check("[결혼식장] 기록을 지우려는 사이에 다른 사람이 FAIL로 바꿨으면 지우지 않는다", notCleared?.includes("다시 보니 안 됨") && still === 1, notCleared);
     // (결혼식장 화면 끝)
   } finally { await browser.close(); }
 }
