@@ -1095,6 +1095,27 @@ async function carPrice() {
   // (시세 점검 끝)
 }
 
+async function museum() {
+  // ── 박물관 오디오 가이드: 문장 읽기와 ② 설계 화면의 범위 정하기 ──
+  const p = await create({ name: "박물관 시험", domain: "custom", domainName: "박물관", platforms: ["Android"], targetUrl: "", spec: "# 박물관 오디오 가이드 앱\n## 전시 안내\n- 전시물 번호 세 자리를 입력해도 해설을 들을 수 있다.\n- 해설은 한국어, 영어, 일본어, 중국어로 제공한다. 해당 언어 해설이 없으면 영어로 들려준다.\n- 가까운 전시물 5개를 거리순으로 보여 준다.\n## 관람 코스\n- 관람 시간은 오전 9시부터 오후 6시까지이며 입장은 마감 1시간 전까지 할 수 있다.\n- 매주 월요일은 휴관한다. 월요일이 공휴일이면 다음 날 휴관한다.\n- 만 65세 이상과 만 6세 이하는 무료로 입장한다.\n- 단체는 20명부터 10% 할인하고 해설사 예약을 할 수 있다.\n## 오프라인\n- 해설을 미리 내려받으면 인터넷 없이도 들을 수 있다.\n- 저장 공간이 부족하면 필요한 용량을 알려 준다." });
+  const { project } = await pipeline(p);
+  const by = (s) => project.tcs.filter((x) => x.reqId === project.design.requirements.find((r) => r.description.includes(s))?.id);
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  check("[박물관] '20명부터 10% 할인'을 10%에서 20%까지로 읽지 않는다", !/9%|19%|21%/.test(data("20명부터")) && by("20명부터").length > 0, data("20명부터"));
+  // (박물관 점검 끝)
+  const browser = await chromium.launch(process.env.WORKER_BROWSER_CHANNEL ? { channel: process.env.WORKER_BROWSER_CHANNEL } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto(`${HUB}/projects/${p.id}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /②/ }).first().click();
+    const now = async () => (await p.get()).project;
+    // (박물관 화면 끝)
+  } finally {
+    await browser.close();
+  }
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -3422,7 +3443,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

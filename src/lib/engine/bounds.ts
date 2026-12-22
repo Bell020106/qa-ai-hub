@@ -330,6 +330,9 @@ export function extractBounds(text: string): Bound[] {
   for (const m of text.matchAll(RANGE)) {
     const nums = [m[1], m[2]].map(toNumber);
     if (m[3] === "년" && nums[0] > 1900) continue; // 연도
+    // "20명부터 10% 할인": 단위가 다르면 범위가 아니다
+    const first = m[0].slice(m[1].length).match(new RegExp(`^\\s*(${UNIT})`))?.[1];
+    if (first && first !== m[3] && /부터|에서/.test(m[0])) continue;
     if (m[3] === "일" && /월\s*$/.test(text.slice(0, m.index))) continue; // "1월 3일부터 5일까지"는 날짜
     const [lo, hi] = nums.sort((a, b) => a - b);
     const unit = m[3] + (m[4] ? " 전" : "");
