@@ -997,6 +997,17 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function vacuum() {
+  // ── 로봇청소기와 엑셀 내보내기 ──
+  const p = await create({ name: "청소기 시험", domain: "custom", domainName: "로봇청소기", platforms: ["Android"], targetUrl: "", spec: "# 로봇청소기\n1. 배터리가 부족하면 충전대로 돌아가 충전한 뒤 이어서 청소한다.\n2. 지도에서 청소하지 않을 구역을 그릴 수 있다.\n3. 예약한 시간에 자동으로 청소를 시작한다.\n4. 먼지통이 가득 차면 알림을 보낸다.\n5. 바퀴가 걸리면 멈추고 도움을 요청한다.\n6. 방마다 흡입력을 다르게 정할 수 있다.\n7. 가족을 초대해 함께 조작할 수 있다.\n8. 필터를 갈 때가 되면 알려 준다." });
+  const { project } = await pipeline(p);
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  check("[청소기] 충전하고 이어서 하기를 멈춘 자리, 막힌 길, 충전 안 됨으로 확인", want(1, "절반쯤").includes("멈춘 자리부터") && want(1, "의자로 막음").includes("헤매지") && want(1, "전원을 뽑아").includes("충전되지"), data(1));
+  // (청소기 점검 끝)
+}
+
 async function meeting() {
   // ── 화상회의와 문의표 ──
   const p = await create({ name: "회의 시험", domain: "custom", domainName: "화상회의", platforms: ["Android"], targetUrl: "", spec: "# 화상회의\n1. 주최자가 승인해야 회의에 들어올 수 있다.\n2. 마이크가 꺼진 채 말하면 알려 준다.\n3. 화면 공유는 한 번에 한 사람만 할 수 있다.\n4. 주최자가 나가면 다른 사람에게 주최자를 넘긴다.\n5. 회의를 녹화하면 모두에게 알림이 뜬다.\n6. 인터넷이 끊기면 자동으로 다시 연결한다.\n7. 말하는 사람이 가운데에 크게 보인다.\n8. 할 일을 완료하면 목록 맨 아래로 내려간다.\n9. 할 일을 왼쪽으로 밀면 삭제된다.\n10. 틀린 단어는 오답 노트에 모인다." });
@@ -2983,7 +2994,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2362,6 +2362,20 @@ function spotlight(text: string): Situations | undefined {
     { label: "짧은 소리", value: "다른 사람이 기침하거나 맞장구침", applies: false, expected: "크게 나오는 사람이 바뀌지 않는다" },
     { label: "카메라 끔", value: `카메라를 끈 사람`, applies: true, expected: "검은 화면만 나오지 않고 이름이나 사진으로 누구인지 알 수 있다" },
     { label: "아무도 안 함", value: "모두 조용함", applies: false, open: true, expected: "누가 크게 나오는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "배터리가 부족하면 충전대로 돌아가 충전한 뒤 이어서 청소한다" */
+function chargeResume(text: string): Situations | undefined {
+  const m = text.match(/(배터리|전력|전기)[가이]?\s*(?:부족하|모자라|떨어지|다 되)면\s+[^."]*충전[^."]*(?:이어서|다시)/);
+  if (!m || /"/.test(text) || extractBounds(text).length) return undefined;
+  const what = m[1];
+  return { axis: "경계값", note: `${what} 부족 → 충전 → 이어서`, ask: `${josa(what, "이", "가")} 몇 %일 때부터 부족한 것으로 보는지에 따라`, points: [
+    { label: "도중에 부족", value: `절반쯤 했을 때 ${josa(what, "이", "가")} 부족해짐`, applies: true, expected: "충전한 뒤 멈춘 자리부터 이어진다. 이미 한 곳을 처음부터 다시 하지 않는다" },
+    { label: "거의 끝났을 때", value: `조금만 남았을 때 ${josa(what, "이", "가")} 부족해짐`, applies: true, expected: "남은 곳까지 마친 뒤에 끝났다고 나온다" },
+    { label: "가는 길이 막힘", value: "충전하러 가는 길을 의자로 막음", applies: false, expected: "꺼질 때까지 헤매지 않고, 어디에 멈췄는지와 도와 달라는 것을 알 수 있다" },
+    { label: "충전이 안 됨", value: "충전 자리의 전원을 뽑아 둠", applies: false, expected: "충전되지 않는다는 것을 알 수 있다" },
+    { label: "충전 중에 시작", value: "충전하는 도중에 사람이 시작을 누름", applies: false, open: true, expected: "바로 시작하는지, 더 충전하는지 기록해 PM에게 확인한다" },
   ] };
 }
 
