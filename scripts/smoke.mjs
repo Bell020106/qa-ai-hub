@@ -1003,6 +1003,7 @@ async function wedding() {
   const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
   const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
   check("[청첩장] 6개월 동안은 5개월이 아니라 하루 전과 다음 날로", want(1, "6개월이 되기 하루 전").includes("적용된다") && want(1, "6개월이 지난 다음 날").includes("지나") && !data(1).includes("5개월"), data(1));
+  check("[청첩장] 글마다 정한 비밀번호는 로그인 실패가 아니라 틀린 비밀번호와 다른 글의 비밀번호로 확인", !of(2).some((t) => t.expected.includes("로그인")) && want(2, "틀린 비밀번호").includes("그대로 남는다") && want(2, "다른 방명록").includes("되지 않는다") && asked(2).includes("잊어버려"), `${data(2)} | ${asked(2)}`);
   // (청첩장 점검 끝)
 }
 

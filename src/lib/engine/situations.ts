@@ -36,7 +36,7 @@ export function situationsOf(text: string, platform?: string): Situations | unde
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
   if (best) return { axis: "정상", note: best.label, points: [{ ...best, applies: true }] };
-  return remind(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
+  return remind(text) ?? ownPassword(text) ?? noRepeat(text) ?? earphones(text) ?? phoneCall(text) ?? checkIn(text) ?? oneDevice(text) ?? everyNth(text) ?? onlyLetters(text) ?? toggled(text) ?? blockBoth(text) ?? vanishAfter(text) ?? rankCut(text) ?? allAgree(text) ?? tieBreak(text) ?? eachCase(text) ?? everyFew(text) ?? decimals(text) ?? weeklyAt(text) ?? dayWord(text) ?? firstOnly(text) ?? oneSlot(text) ?? onePer(text) ?? dayBeforeAt(text) ?? onlyToday(text) ?? lateBy(text) ?? waitSpan(text) ?? nthTime(text) ?? closed(text) ?? collect(text) ?? zoneSpeed(text) ?? meter(text) ?? nightFee(text) ?? retries(text) ?? fromNext(text) ?? firstThen(text) ?? fromNth(text) ?? rates(text) ?? sameDay(text) ?? staged(text) ?? irreversible(text) ?? resend(text) ?? blocked(text) ?? midnight(text) ?? localTime(text) ?? viewOnly(text) ?? muted(text) ?? rates(text) ?? closing(text) ?? onlyVia(text) ?? onlyFormat(text) ?? zero(text) ?? rounding(text) ?? thresholds(text) ?? lastMinutes(text) ?? unreached(text) ?? holidayRate(text) ?? reached(text) ?? relative(text) ?? limit(text) ?? eve(text) ?? untilEvent(text) ?? during(text) ?? masked(text) ?? killed(text, platform) ?? despite(text) ?? overlap(text) ?? yearly(text) ?? weekday(text) ?? holiday(text) ?? choices(text) ?? bonusRate(text) ?? groupRate(text) ?? perUnit(text) ?? items(text) ?? message(text) ?? onOff(text);
 }
 
 /** "복용 기록은 당일 자정까지만 고칠 수 있다" */
@@ -807,6 +807,20 @@ function noRepeat(text: string): Situations | undefined {
     { label: "이미 담긴 것", value: `이미 담긴 ${what}`, applies: false, expected: "하나만 남고, 이미 담겨 있다는 것을 알 수 있다" },
     { label: "이름만 같은 것", value: `이름은 같지만 다른 ${what}`, applies: true, expected: "다른 것으로 보고 담긴다" },
     { label: "뺀 뒤 다시", value: `담았다가 뺀 ${what}`, applies: true, expected: "다시 담긴다" },
+  ] };
+}
+
+/** "방명록은 작성할 때 정한 비밀번호로만 지울 수 있다" */
+function ownPassword(text: string): Situations | undefined {
+  const m = text.match(/([가-힣]+)[은는]\s+(?:글을 )?(?:작성|등록|쓸|올릴|만들)(?:할)? 때 (?:정한|입력한|설정한|넣은)\s*비밀번호(?:로만|를 입력해야|가 맞아야)\s*([가-힣]+)/);
+  if (!m || /"/.test(text)) return undefined;
+  const what = m[1];
+  const act = /지|삭제/.test(m[2]) ? "지우기" : /고|수정/.test(m[2]) ? "고치기" : "열기";
+  return { axis: "경계값", note: `${what} 비밀번호`, ask: `정한 비밀번호를 잊어버려 ${josa(what, "을", "를")} ${act.replace("기", "")}지 못하면`, points: [
+    { label: "맞는 비밀번호", value: `작성할 때 정한 비밀번호로 ${act}`, applies: true, expected: "된다" },
+    { label: "틀린 비밀번호", value: `틀린 비밀번호로 ${act}`, applies: false, expected: "되지 않고 비밀번호가 다르다는 것을 알 수 있다. 내용은 그대로 남는다" },
+    { label: "다른 글의 비밀번호", value: `다른 ${what}에 정한 비밀번호로 ${act}`, applies: false, expected: "되지 않는다" },
+    { label: "빈 값", value: `비밀번호를 비운 채 ${act}`, applies: false, expected: "되지 않는다" },
   ] };
 }
 
