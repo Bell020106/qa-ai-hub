@@ -362,7 +362,7 @@ export function extractBounds(text: string): Bound[] {
           if (!out.some((b) => b.at === p)) out.push({ value: toNumber(prev[1]) * (prev[2] ? SCALE[prev[2]] : 1), unit, kind, inclusive, step: 10 ** -decimals(prev[1]), text: prev[0].slice(prev[0].lastIndexOf(prev[1])).trim() + whole.match(/\s*(?:이상|이하|이내|까지|미만|초과)$/)?.[0], conditional, at: p });
         }
       // "24시간 전까지 취소하면 전액, 이후에는 50%만 환불한다"
-      const otherwise = conditional ? after.match(/(?:[,，]|고|며)\s*((?:이후에는|이후엔|그 ?이후|아니면|그렇지 않으면|그 외에는|나머지는)[^.]*)/)?.[1] : undefined;
+      const otherwise = conditional ? after.match(/(?:[,，]|고|며)\s*((?:이후에는|이후엔|그 ?이후|그 ?뒤에는|그 ?뒤엔|그 ?다음에는|아니면|그렇지 않으면|그 외에는|나머지는)[^.]*)/)?.[1] : undefined;
       // "1천원 단위로 입력": 단위에 맞지 않는 값은 한 번만 확인한다
       const unitOnly = grain && step > 1 && !conditional && !cap && /단위(?:로|만)/.test(text) && !out.some((b) => b.grain) ? { grain: grain[0].trim() } : part && !conditional && !cap ? { grain: `${part[1]}분 단위` } : undefined;
       const promise = kind === "max" && !conditional && /^(분|시간|일|영업일|주)$/.test(unit) && /(이내|안에|내에)$/.test(whole) && /^에?\s+(?:[가-힣]+(?:을|를|이|가|으로|로)\s+)?(?:배송|답변|처리|환불|지급|입금|발송|회신|답장|환급)(?:한다|된다|합니다|됩니다|해야|돼야|되어야)/.test(after)
