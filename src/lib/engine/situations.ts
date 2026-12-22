@@ -32,7 +32,7 @@ const MORE = /^(많|크|큰|높|길|늦)/;
 const TIMELY = /^(늦|이르|빠르|일찍)/;
 
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
+  const within = periodCount(text) ?? groupLimit(text) ?? freeUpTo(text) ?? lateFee(text) ?? discountUpTo(text) ?? gatherBy(text) ?? keepThenDelete(text) ?? pileUp(text) ?? perHour(text) ?? withMe(text) ?? groupRepeat(text) ?? twoApprove(text) ?? mustPress(text) ?? pushBack(text) ?? offlineView(text) ?? manyCurrencies(text) ?? splitBill(text) ?? shareWith(text) ?? allBut(text) ?? scanToOpen(text) ?? liveCount(text) ?? nextBooked(text) ?? almostOver(text) ?? swapSoldOut(text) ?? noticeAhead(text) ?? eachOwn(text) ?? chargeResume(text) ?? spacedDays(text) ?? forgotten(text) ?? baseThenStep(text) ?? undoWithin(text) ?? afterTyping(text) ?? everyDistance(text) ?? streak(text) ?? batteryLeft(text) ?? plainOver(text) ?? shorterThan(text) ?? longPress(text) ?? adultOnly(text) ?? rental(text) ?? everyHoursFree(text) ?? recentFirst(text) ?? notTaken(text) ?? sameAgain(text) ?? chargeUnit(text) ?? sumPerDay(text) ?? withinOne(text) ?? dailyFill(text) ?? sumOver(text) ?? sameDayCutoff(text) ?? exactDigits(text) ?? laterThan(text) ?? noSuchDay(text) ?? offRoute(text) ?? keepLatest(text) ?? scrollSpan(text) ?? gradeBands(text);
   if (within) return within;
   if (extractBounds(text).length || /^(GET|POST|PUT|PATCH|DELETE) \//.test(text)) return undefined;
   const best = bestOf(text);
@@ -2752,6 +2752,22 @@ function twoApprove(text: string): Situations | undefined {
     { label: "같은 사람", value: `한 사람이 ${josa(ok, "을", "를")} 여러 번 누름`, applies: false, expected: "한 명으로 센다" },
     { label: "한 명이 거절", value: `한 명은 ${ok}, 한 명은 거절`, applies: false, expected: `${act}되지 않고, 모두에게 거절된 것을 알린다` },
     { label: "요청한 사람", value: `요청한 사람이 스스로 ${ok}`, applies: true, open: true, expected: "한 명으로 세는지 기록해 PM에게 확인한다" },
+  ] };
+}
+
+/** "같은 경보가 1분 안에 반복되면 하나로 묶는다" */
+function groupRepeat(text: string): Situations | undefined {
+  const m = text.match(/같은\s+([가-힣]+)[이가]\s*(\d+)\s*(초|분|시간)\s*(?:안에|이내에|내에)\s*(?:여러 번\s*|다시\s*|또\s*)?(?:반복되|나오|오|생기|울리|발생하)면\s+[^."]*(?:하나로|한 번만|한 건으로|묶)/);
+  if (!m || /"/.test(text)) return undefined;
+  const [, what, num, unit] = m;
+  const n = Number(num) * (unit === "시간" ? 3600 : unit === "분" ? 60 : 1);
+  const at = (s: number) => (s % 3600 === 0 ? `${s / 3600}시간` : s % 60 === 0 ? `${s / 60}분` : s < 120 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`);
+  return { axis: "경계값", note: `같은 ${what} 묶기`, ask: `${at(n)} 안에 계속 이어지면 언제까지 묶는지에 따라`, points: [
+    { label: "바로 전", value: `같은 ${josa(what, "이", "가")} ${at(n - 1)} 뒤에 또 나옴`, applies: true, expected: "하나로 묶이고, 몇 번 나왔는지 알 수 있다" },
+    { label: "바로 뒤", value: `같은 ${josa(what, "이", "가")} ${at(n + 1)} 뒤에 또 나옴`, applies: false, expected: "묶이지 않고 새로 나온다" },
+    { label: "계속 이어짐", value: `같은 ${josa(what, "이", "가")} ${at(Math.max(1, Math.round(n / 2)))}마다 열 번 나옴`, applies: true, open: true, expected: "열 번이 모두 묶이는지, 중간에 새로 나오는지 기록해 PM에게 확인한다" },
+    { label: "다른 것", value: `다른 곳에서 같은 ${josa(what, "이", "가")} 나옴`, applies: false, expected: "서로 묶이지 않는다" },
+    { label: "끈 뒤", value: `${josa(what, "을", "를")} 확인하고 끈 뒤 바로 또 나옴`, applies: false, expected: "묶여서 놓치지 않고 다시 알 수 있다" },
   ] };
 }
 

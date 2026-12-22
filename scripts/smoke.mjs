@@ -1009,6 +1009,7 @@ async function plant() {
   check("[설비] 스스로 멈추거나 묶는 조건에 벗어나면 어떤 문구가 나오는지 묻지 않는다", !project.analysis.questions.some((q) => q.question.includes("조건을 벗어나면")), project.analysis.questions.map((q) => q.reqRef).join());
   check("[설비] 경보 끄기를 누르지 않음, 원인이 사라짐, 다른 사람으로 확인", want(2, "누르지 않고").includes("꺼지지 않는다") && want(2, "원인이 사라짐").includes("PM에게") && want(2, "담당자가 아닌").startsWith("꺼지지 않고"), data(2));
   check("[설비] 두 사람 승인을 한 명 모자람, 같은 사람, 요청한 사람으로 확인", want(3, "모자라게").startsWith("정지되지 않고") && want(3, "여러 번").includes("한 명으로") && want(3, "스스로").includes("PM에게"), data(3));
+  check("[설비] 반복 경보 묶기를 59초, 61초, 다른 곳, 끈 뒤로 확인", want(4, "59초 뒤").includes("묶이고") && want(4, "61초 뒤").includes("새로 나온다") && want(4, "30초마다").includes("PM에게") && want(4, "다른 곳").includes("묶이지"), data(4));
   // (설비 점검 끝)
   for (let i = 1; i <= 6; i++) await create({ name: `설비 목록 ${i}`, domain: "custom", domainName: "", platforms: ["Web"], targetUrl: "", spec: `# 목록\n1. 이름은 ${i + 4}자까지 쓴다.` });
   const browser = await chromium.launch();
