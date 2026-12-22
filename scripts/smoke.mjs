@@ -994,6 +994,21 @@ go.onclick=()=>{const v=(n)=>q("[name="+n+"]:checked")?.value;st.textContent=v("
   }
 }
 
+async function cafe() {
+  // ── 카페 멤버십 + 정책 문서 ──
+  const p = await create({ domain: "commerce", platforms: ["Android"], targetUrl: "", spec: "# 카페\n1. 쿠폰은 발급일로부터 30일 동안 쓸 수 있다.\n2. 1년 동안 30잔 이상 마시면 골드 등급이 된다.\n3. 스탬프 10개를 모으면 무료 음료 쿠폰을 준다.\n4. 생일 쿠폰은 생일 7일 전에 발급한다.\n5. 매장이 문을 닫으면 앱 주문을 받지 않는다.", policy: "- 쿠폰 유효기간은 발급일로부터 60일이다." });
+  const clash = (await p.act("analyze")).project.analysis.questions.find((q) => q.category === "정책 충돌");
+  await p.act("answerQuestion", { qid: clash.id, answer: "정책이 맞아요" });
+  await p.act("design");
+  const project = (await p.act("generateTcs", { force: true })).project;
+  const of = (n) => project.tcs.filter((t) => t.reqId === `REQ-00${n}`);
+  const data = (n) => of(n).map((t) => t.testData).join(" / ");
+  const want = (n, v) => of(n).find((t) => t.testData.includes(v))?.expected ?? "없음";
+  const asked = (n) => project.analysis.questions.filter((q) => q.reqRef === `REQ-00${n}`).map((q) => q.question).join(" / ");
+  check("[카페] 정책이 맞다고 답하면 값만 바뀌고 경계값은 남는다", project.design.requirements[0].description === "쿠폰은 발급일로부터 60일 동안 쓸 수 있다." && data(1) === "59일 / 60일 / 61일", data(1));
+  // (카페 점검 끝)
+}
+
 async function scooter() {
   // ── 공유 킥보드 ──
   const p = await create({ domain: "mobility", platforms: ["Android"], targetUrl: "", spec: "# 킥보드\n1. 밤 10시부터 새벽 6시까지는 기본 요금이 1,500원이다.\n2. 잠금 해제 요금은 1,000원이고, 1분마다 150원씩 붙는다.\n3. 최고 속도는 시속 25km이며, 어린이 보호구역에서는 시속 15km로 줄어든다.\n4. 만 16세 이상이고 면허를 등록한 사람만 빌릴 수 있다." });
@@ -1671,7 +1686,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

@@ -452,13 +452,16 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
     if (!answer || bareAnswer(answer)) continue;
     if (q.category === "정책 충돌") {
       const target = reqs.find((x) => x.id === q.reqRef);
-      const [, inSpec, inPolicy] = q.question.match(/^기획서는 "(.*?)", 정책은 "(.*?)"/) ?? [];
-      if (!target || !inPolicy) continue;
+      const [, inSpec, policyValue] = q.question.match(/^기획서는 "(.*?)", 정책은 "(.*?)"/) ?? [];
+      if (!target || !policyValue) continue;
+      // 정책이 "60일"처럼 값만 말하면, 기획서의 "30일 동안"에서 값만 바꿔 "동안"·"이내"를 지킨다
+      const VALUE = /\d[\d,.]*\s*[천만억]?\s*(?:영업일|개월|시간|[가-힣%])/;
+      const inPolicy = policyValue.replace(VALUE, "").trim() === "" && VALUE.test(inSpec) ? inSpec.replace(VALUE, policyValue) : policyValue;
       // "기획서가 오타입니다, 5건이 맞아요"에서 틀렸다고 한 쪽은 빼고 읽는다
       const heard = answer.replace(/[^,.]*?(아니|오타|잘못|틀[렸린]|말고)[가-힣]*/g, "");
       const num = (s: string) => s.match(/\d[\d,.]*/)?.[0] ?? s;
       const has = (word: string, v: string) => heard.includes(word) || (num(v) !== v && new RegExp(`(?<![\\d,.])${num(v).replace(/[.]/g, "\\.")}(?![\\d])`).test(heard));
-      const [toPolicy, toSpec] = [has("정책", inPolicy), has("기획서", inSpec)];
+      const [toPolicy, toSpec] = [has("정책", policyValue), has("기획서", inSpec)];
       const wrongSpec = heard !== answer && /기획서[^,.]*(아니|오타|잘못|틀[렸린])/.test(answer);
       if ((toPolicy || wrongSpec) && !toSpec) {
         target.description = target.description.replace(/"/g, "").replace(/\.$/, "") === inSpec ? inPolicy : target.description.replace(inSpec, inPolicy);
