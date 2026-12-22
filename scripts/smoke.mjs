@@ -1615,6 +1615,7 @@ async function healthCheck() {
   check("[건강검진] '14일 뒤'를 3월 15일과 16일로 계산해 확인한다", want("14일 뒤에", "오늘 3월 15일").includes("없다") && want("14일 뒤에", "오늘 3월 16일").includes("있다") && asked("14일 뒤에").includes("늦어지면"), `${data("14일 뒤에")} | ${asked("14일 뒤에")}`);
   check("[건강검진] 정상 범위를 양쪽 끝(70, 99)과 바로 바깥(69, 100)으로 확인한다", want("정상 범위", "수치 99").includes("아니다") && want("정상 범위", "수치 100").includes("빨간색이다") && want("정상 범위", "수치 69").includes("빨간색이다") && asked("정상 범위").includes("성별·나이"), `${data("정상 범위")} | ${asked("정상 범위")}`);
   check("[건강검진] 작년 결과 비교를 작년 것이 없는 사람과 새 항목으로 확인한다", want("작년 결과와", "모두 있음").includes("같은 항목끼리") && want("작년 결과와", "새로 더한").includes("들어가지 않는다") && asked("작년 결과와").includes("없는 사람"), `${data("작년 결과와")} | ${asked("작년 결과와")}`);
+  check("[건강검진] 결과지를 틀린 생년월일과 다른 사람의 결과지로 확인한다", want("생년월일을", "틀린").includes("열리지 않는다") && want("생년월일을", "다른 사람의").includes("열리지 않는다") && asked("생년월일을").includes("여러 번 틀리면"), `${data("생년월일을")} | ${asked("생년월일을")}`);
   // (건강검진 점검 끝)
   // 7명도 예약되는 결함을 찾은 뒤, 6명이 4명으로 바뀌고 비교 기능이 빠진 기획서를 받는다
   await p.act("bulkTcs", { tcIds: project.tcs.map((t) => t.id), patch: { status: "reviewed" } });
