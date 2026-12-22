@@ -116,6 +116,14 @@ td.nowrap { white-space: nowrap; }
   .panel-head { flex-wrap: wrap; }
   .panel-head h2, .panel-head h3 { flex: 1 0 100%; }
   .table-wrap table { min-width: 760px; }
+  /* 답을 적는 표는 옆으로 넘기지 않고 한 건씩 위아래로 쌓는다 */
+  .table-wrap.cards { overflow: visible; }
+  .table-wrap.cards table, .table-wrap.cards tbody { display: block; min-width: 0; }
+  .table-wrap.cards thead { display: none; }
+  .table-wrap.cards tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .table-wrap.cards tr:last-child { border-bottom: none; }
+  .table-wrap.cards td { border-bottom: none; padding: 4px 10px; }
+  .table-wrap.cards td:nth-child(n+5), .table-wrap.cards td[colspan] { flex: 1 0 100%; }
   .table-wrap.wide table { min-width: 1080px; }
   .table-wrap.fit { max-height: 240px !important; }
   .table-wrap.fit table { min-width: 0; }

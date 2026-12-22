@@ -1040,6 +1040,15 @@ async function todo() {
     await open(3);
     const kind = await lines(page.locator(`#row-${of(1)[0].id} td`).nth(2));
     check("[좁은 창] 표의 과제 이름과 분류가 한두 글자씩 끊기지 않는다", named === 1 && kind <= 3, `${named}줄 / ${kind}줄`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(1);
+    const ask = project.analysis.questions[0];
+    const row = page.locator("tr").filter({ hasText: ask.question });
+    const fits = await row.locator("td").evaluateAll((l) => l.every((e) => e.getBoundingClientRect().right <= innerWidth));
+    await row.locator("textarea, input").last().scrollIntoViewIfNeeded();
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(".png", "2.png") });
+    const answerable = await seen(row.locator("textarea, input").last());
+    check("[좁은 창] 문의표에서 옆으로 넘기지 않고 답을 적는다", fits && answerable);
     // (할 일 화면 끝)
   } finally {
     await browser.close();

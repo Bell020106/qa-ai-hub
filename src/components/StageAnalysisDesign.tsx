@@ -199,7 +199,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
         </div>
         <NewQuestion spec={p.spec} act={act} busy={busy} />
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
-        <div className="table-wrap">
+        <div className="table-wrap cards">
           <table>
             <thead><tr><th>ID</th><th>우선</th><th>분류</th><th>REQ</th><th style={{ width: "34%" }}>문의</th><th>근거</th><th style={{ width: "22%" }}>PM 답변</th></tr></thead>
             <tbody>{!qs.length && <tr><td colSpan={7}><div className="empty">{a.questions.length ? "모든 문의에 답이 있습니다. [다시 설계]를 누르면 답변이 요구사항과 TC에 반영됩니다." : "PM에게 물어볼 것이 없습니다."}</div></td></tr>}{qs.map((q) => <QuestionRow key={`${q.id}${a.createdAt}`} q={q} onDirty={onDirty} twins={q.answer ? a.questions.filter((x) => x !== q && x.status === "open" && !x.answer && x.question === q.question) : []} act={act} />)}</tbody>
