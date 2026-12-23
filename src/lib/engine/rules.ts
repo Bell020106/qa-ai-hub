@@ -2,6 +2,7 @@ import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, 
 import { answerGap, bareAnswer, withoutYes } from "../answers";
 import { parseSpec, plain } from "./parse";
 import { MASKED, josa, situationsOf, withoutLabel } from "./situations";
+import { plainTone } from "./tone";
 import type { ResolvedDomain } from "../domains";
 import type { Analysis, Budget, MatrixRow, Platform, Question, Requirement, TestCase } from "../types";
 
@@ -53,7 +54,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
 
   reqs.forEach((r, i) => {
     const ref = `REQ-${String(i + 1).padStart(3, "0")}`;
-    const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : noChoice(r).includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
+    const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : noChoice(plainTone(r)).includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
     if (ETC.test(r)) vague.push("등");
     if (vague.some((w) => ["추후", "나중에 정한", "나중에 정할", "나중에 결정", "TBD", "미정", "협의", "검토 예정"].includes(w))) {
       push({ priority: "P0", category: "정의 누락", reqRef: ref, question: `"${titleOf(r)}"의 미정 부분을 정의해 주세요.`, reason: `'${vague.join("', '")}' 표현이 있어 기대 결과를 확정할 수 없습니다.` });
@@ -490,7 +491,7 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       id: `REQ-${String(i + 1).padStart(3, "0")}`,
       title: titleOf(text),
       description: text,
-      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|나중에 (?:정한|정할|결정)|미정|TBD)/.test(noChoice(text)) ? "보류" : "진행",
+      scope: OUT_OF_SCOPE.test(text) ? "제외" : /(추후|나중에 (?:정한|정할|결정)|미정|TBD)/.test(noChoice(plainTone(text))) ? "보류" : "진행",
       conditions: bounds.length ? [...new Set(bounds.map((b) => b.text))] : [situationsOf(text)?.note ?? "기본 조건"],
       expected: quoted && !isResponse(text) ? `"${quoted[1]}" 문구가 노출된다${also ? `. 그리고 ${also}` : ""}` : text.replace(/\.$/, ""),
       risk: riskOf(text, dom),
