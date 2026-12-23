@@ -345,6 +345,8 @@ export function extractBounds(text: string): Bound[] {
     const at = minutes(m.slice(1, 5));
     // "밤 12시까지"의 1분 전은 23:59다
     add({ value: max && at === 0 ? 1440 : at, unit: TIME, kind: max ? "max" : "min", inclusive: word !== "전", step: 1, text: m[0].trim() }, m.index, m.index + m[0].length);
+    // "8시 30분까지"의 30분은 길이가 아니다
+    if (m[4]) hide(m);
   }
   for (const m of text.matchAll(RANGE)) {
     const nums = [m[1], m[2]].map(toNumber);
