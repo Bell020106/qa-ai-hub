@@ -2164,6 +2164,9 @@ async function boardGameCafe() {
   const clashQ = (await c.act("analyze")).project.analysis.questions.find((q) => q.category === "정책 충돌");
   const chosen = (await c.act("answerQuestion", { qid: clashQ.id, answer: "기획서대로요" })).project.analysis.questions.find((q) => q.id === clashQ.id);
   check("[보드게임 카페] 어느 쪽이 맞느냐는 물음에는 '기획서대로요'가 답이다", chosen.status === "answered", chosen.status);
+  const heard = [];
+  for (const x of ["네 막아 주세요", "ㅇㅇ 막기", "네 명씩 나눠 앉혀요", "ㅇㅇ"]) heard.push(await reply(x));
+  check("[보드게임 카페] 답 앞의 '네'와 'ㅇㅇ'는 떼고, '네 명'은 그대로 둔다", heard[0].endsWith("→ 막아 주세요") && heard[1].endsWith("→ 막기") && heard[2].includes("네 명씩") && heard[3].startsWith("open"), heard.join(" / "));
   // (보드게임 카페 답변 끝)
   // (보드게임 카페 점검 끝)
 }
