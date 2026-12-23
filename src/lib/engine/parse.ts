@@ -40,8 +40,11 @@ const DOTTED = /^\d{1,2}(?:\.\d{1,2}){1,3}[.)]?\s+(?=[가-힣"])(.+)$/;
 const SENTENCE = /(다|요|함|됨|음|불가|가능|금지|필수|제공|노출|표시|이동|처리|제한|적용|확인)\.?$/;
 const LOOKS_LIKE_RULE = /(다\.?$|다\. |제공|노출|가능|불가|해야)/;
 
+/** "환불은 없다.", "주차 불가", "1인 1매"처럼 짧아도 그 자체로 규칙인 글 */
+const isShortRule = (t: string) => (t.length >= 5 && /(?:^|\s).+(?:없다|있다|한다|된다|이다|료다|않는다|[가-힣]+\s[가-힣]+다)\.?$/.test(t)) || /[가-힣] ?(?:없음|있음|불가|금지|필수|무료|유료)\.?$/.test(t) || /^(?:1인|하루|한 번에|최대|최소) ?\d+ ?[가-힣]{1,2}$/.test(t);
+
 /** "욕설", "광고"처럼 혼자서는 요구사항이 아닌 나열 항목 */
-const isItem = (t: string) => t.length <= 14 && !SENTENCE.test(t) && !/"/.test(t) && !extractBounds(t).length;
+const isItem = (t: string) => t.length <= 14 && !isShortRule(t) && !SENTENCE.test(t) && !/"/.test(t) && !extractBounds(t).length;
 /** "신고 사유"처럼 아래 항목을 묶는 이름 */
 const isLabel = (t: string) => t.length <= 20 && !SENTENCE.test(t) && !extractBounds(t).length;
 
@@ -229,7 +232,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     let text = "";
     if (n.kind === "heading") text = n.kids.length > 1 ? `${base}: ${n.kids.join(", ")}` : "";
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
-    else if (!n.prefixed && n.text.length >= 8 && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
+    else if (!n.prefixed && (n.text.length >= 8 || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) return [];
     areas.push(n.path.find((x) => x !== name)?.title ?? "");
     return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
