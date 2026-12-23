@@ -2169,6 +2169,22 @@ async function drivingSchool() {
   await p.act("setTcStatus", { tcId: t1, patch: { status: "deleted" } });
   const todo = (await p.act("clearManual", { runId: run, tcId: t1 })).project.runs[0].tcIds.join();
   check("[운전학원] 지운 TC의 기록을 지우면 할 일로 되돌아오지 않는다", todo === [t2, t3, t4].join(), todo);
+  await p.act("recordManual", { runId: run, tcId: t2, status: "BLOCKED", message: "권한이 없음" });
+  await p.act("holdRest", { runId: run, message: "서버가 내려감" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (x) => x.accept());
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(4).click();
+    await page.getByRole("row", { name: `${t3} 열기` }).click();
+    await page.getByRole("button", { name: "같은 이유 2건 모두 되돌리기" }).click();
+    await page.getByText("2건을 다시 할 일로 돌렸습니다").waitFor();
+    const left = (await p.get()).project.runs[0].results.map((r) => `${r.tcId} ${r.message}`).join();
+    check("[운전학원] 서버가 살아나면 같은 이유로 둔 BLOCKED를 한 번에 되돌린다", left === `${t2} 권한이 없음`, left);
+  } finally {
+    await browser.close();
+  }
   // (운전학원 흐름 끝)
   // (운전학원 점검 끝)
 }

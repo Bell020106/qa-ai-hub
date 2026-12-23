@@ -452,6 +452,17 @@ export async function POST(req: Request, { params }: Ctx) {
           const rest = run.tcIds.filter((t) => (!b.tcIds || b.tcIds.includes(t)) && !run.results.some((r) => r.tcId === t));
           run.results.push(...rest.map((tcId): RunResult => ({ tcId, status: "BLOCKED", message, logs: [], durationMs: 0, mode: "manual" })));
         }));
+      // 서버가 살아나면, 같은 이유로 한꺼번에 둔 BLOCKED를 다시 할 일로 돌린다
+      case "unholdRest":
+        return view(updateProject(id, (p) => {
+          const run = p.runs.find((r) => r.id === b.runId && r.kind === "manual");
+          if (!run) throw new HttpError(404, "수동 실행을 찾을 수 없습니다.");
+          if (run.status !== "running") throw new HttpError(409, "다른 창에서 이미 마무리한 실행이라 되돌리지 못했습니다.", "conflict");
+          const held = run.results.filter((r) => r.status === "BLOCKED" && r.message === b.message);
+          held.forEach((r) => dropShot(r.screenshot));
+          run.results = run.results.filter((r) => !held.includes(r));
+          syncManualRun(p);
+        }));
       case "commentRun":
         return view(updateProject(id, (p) => {
           const run = p.runs.find((r) => r.id === b.runId);
