@@ -2175,6 +2175,8 @@ async function weekendFarm() {
   check("[주말농장] 몇 건만 골라 실행한 리포트는 전체 가운데 몇 건인지 알린다", few.includes(`전체 TC ${tcs.length}건 가운데 1건만 골라 실행한 결과입니다.`) && few.includes("고른 TC</span>"), `${tcs.length}건 가운데 1건`);
   const lone = await finish([tcs[0].id, tcs[1].id], (id) => (id === tcs[0].id ? { status: "FAIL", message: "앱이 꺼짐" } : { status: "PASS" }));
   check("[주말농장] 실패가 한 건이면 '이 가운데 1건'이라고 하지 않는다", lone.startsWith("실패 1건을 고쳐야 합니다. 가장 급한(Critical) 결함입니다."), lone);
+  const [lunch] = await values(["상담은 12시부터 1시까지 쉬어 받을 수 없다."]);
+  check("[주말농장] '12시부터 1시까지'는 낮 12시부터 13시까지다", ["12:00", "13:00"].every((v) => lunch.includes(v)) && !lunch.includes("01:0"), lunch);
   // (주말농장 읽기 끝)
   check("[주말농장] 3월부터 11월까지를 2월 28일, 3월 1일, 11월 30일, 12월 1일로 확인한다", want("3월부터", "2월 28일").includes("3월 1일부터") && want("3월부터", "3월 1일").includes("쓸 수 있다") && want("3월부터", "11월 30일").includes("쓸 수 있다") && want("3월부터", "12월 1일").includes("끝났다고"), `${data("3월부터")} | ${asked("3월부터")}`);
   check("[주말농장] 두 주 동안 오지 않은 알림을 13일, 14일, 28일, 다녀간 때로 확인한다", want("두 주 동안", "뒤 13일").includes("가지 않는다") && want("두 주 동안", "뒤 14일").includes("한 번 간다") && want("두 주 동안", "뒤 28일").includes("PM에게") && want("두 주 동안", "13일째에").includes("다시 센다"), `${data("두 주 동안")} | ${asked("두 주 동안")}`);

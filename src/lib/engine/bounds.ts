@@ -177,7 +177,7 @@ function clockRange(m: RegExpMatchArray): [number, number] {
   const [from, to] = [minutes(m.slice(1, 5)), minutes(m.slice(5, 9))];
   const [, ap, h1, colon1] = m;
   const [ap2, h2, colon2] = m.slice(5, 8);
-  const plain = !ap2 && Number(h2) <= 12 && !/익일|다음 ?날|이튿날/.test(m[0]) && (ap ? !colon2 || Number(h2) < 10 : Number(h1) < 12 && !colon1 && !colon2);
+  const plain = !ap2 && Number(h2) <= 12 && !/익일|다음 ?날|이튿날/.test(m[0]) && (ap ? !colon2 || Number(h2) < 10 : Number(h1) <= 12 && !colon1 && !colon2);
   return plain && to <= from && to + 720 > from ? [from, (to + 720) % 1440] : [from, to];
 }
 
