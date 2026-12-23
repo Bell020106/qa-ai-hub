@@ -311,6 +311,9 @@ export function plainNumbers(text: string): string {
   // "일주일 안에", "보름 안에", "오 분 안에"
   text = text.replace(/(?<![가-힣])(일주일|한 주|두 주|보름)(?=\s*(?:이내|안에|넘게))/g, (w) => `${{ 일주일: 7, "한 주": 7, "두 주": 14, 보름: 15 }[w]}일`);
   text = text.replace(/(?<![가-힣\d])([삼사오육칠팔구])\s?(분|초|일|개월|년)(?=\s*(?:이내|안에|까지|넘게))/g, (_, n: string, u: string) => `${DIGIT.indexOf(n) + 1}${u}`);
+  // "2026년 12월까지", "12/24까지"
+  text = text.replace(/(?<!월\s*(?:부터|[~∼～-])\s*(?:\d{4}년\s*)?)((?:\d{4}년\s*)?)(?<!\d)(\d{1,2})월(?=\s*까지)/g, (all, y: string, mo: string) => (Number(mo) >= 1 && Number(mo) <= 12 ? `${y}${mo}월 ${new Date(Date.UTC(Number(y.slice(0, 4)) || 2025, Number(mo), 0)).getUTCDate()}일` : all));
+  text = text.replace(/(?<![\d/.])(\d{1,2})\/(\d{1,2})(?![\d/])(?=\s*(?:까지|부터|이후|이전))/g, (all, mo: string, d: string) => (Number(mo) <= 12 && Number(d) > 4 && Number(d) <= 31 ? `${mo}월 ${d}일` : all));
   // (읽기 쉬운 수 끝)
   return text;
 }
