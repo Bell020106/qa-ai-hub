@@ -2157,6 +2157,7 @@ async function photoStudio() {
   const ref = (title) => ruleOf(after.analysis.questions.find((q) => q.question.startsWith(title))?.reqRef);
   check("[사진관] 직접 넣은 문의도 바뀐 규칙을 따라가고 없어진 규칙은 비운다", ref("그대로").includes("두 벌까지") && ref("바뀜").includes("일곱 장을") && ref("없어짐") === "없음", ["그대로", "바뀜", "없어짐"].map((t) => `${t} → ${ref(t)}`).join(" / "));
   // (사진관 문의 끝)
+  check("[사진관] 일주일 전 예약을 하루 늦은 때, 날짜를 바꾼 때로 확인한다", want("일주일 전에", "전 23:59").includes("수 있다") && want("일주일 전에", "하루 지난").includes("언제부터") && want("일주일 전에", "바꾸려 함").includes("없고") && asked("일주일 전에").includes("비어 있으면"), `${data("일주일 전에")} | ${asked("일주일 전에")}`);
   // (사진관 점검 끝)
 }
 
