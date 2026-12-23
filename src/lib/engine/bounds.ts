@@ -297,6 +297,8 @@ export function plainNumbers(text: string): string {
   text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
   // "1시간 30분까지"는 90분이지 30분이 아니다
   text = text.replace(new RegExp(`(?<![가-힣\\d])(\\d+|한|두|세|네|다섯|여섯)\\s*시간\\s*(?:(\\d+)\\s*분|반)${LIMIT}`, "g"), (_, h: string, m?: string) => `${(Number(h) || COUNT.indexOf(h)) * 60 + Number(m ?? 30)}분`);
+  // "₩10,000 이상", "$50까지"
+  text = text.replace(new RegExp(`([₩￦$])\\s*(\\d[\\d,]*(?:\\.\\d+)?)${LIMIT}`, "g"), (_, sign: string, n: string) => `${n}${sign === "$" ? "달러" : "원"}`).replace(new RegExp(`(\\d)\\s*[₩￦]${LIMIT}`, "g"), "$1원");
   // (읽기 쉬운 수 끝)
   return text;
 }

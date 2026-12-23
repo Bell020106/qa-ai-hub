@@ -2154,6 +2154,8 @@ async function foodTruck() {
   check("[푸드트럭] '1시간 30분까지'는 30분이 아니라 90분이다", spans.every((x) => ["89분", "90분", "91분"].every((v) => x.includes(v)) && !/(^| )30분/.test(x)), spans.join(" | "));
   const [due] = await values(["외상값은 다음 달 10일까지 낼 수 있다."]);
   check("[푸드트럭] '다음 달 10일까지'는 10일 동안이 아니라 날짜로 확인한다", due.includes("다음 달 10일 23:59") && due.includes("다음 달 11일 00:00") && !/(^| )9일/.test(due), due);
+  const signs = await values(["₩10,000 이상 주문할 수 있다.", "$50까지 낼 수 있다."]);
+  check("[푸드트럭] ₩와 $ 기호로 적은 금액에도 단위를 붙여 읽는다", has(signs, [["9,999원", "10,000원"], ["50달러", "51달러"]]), signs.join(" | "));
   // (푸드트럭 읽기 끝)
   // (푸드트럭 점검 끝)
 }
