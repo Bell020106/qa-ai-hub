@@ -236,6 +236,9 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
   // 실제 결과를 비운 채 FAIL·BLOCKED를 누른 TC
   const [need, setNeed] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  // 다른 창에서 이 TC를 지웠으면 다음 TC로 간다
+  const dropped = !!cur && !run.tcIds.includes(cur);
+  useEffect(() => { if (dropped) setCur(nextOf(run.results.map((r) => r.tcId))); });
   const tc = tcOf(cur);
   const prev = run.results.find((r) => r.tcId === cur);
   // 기대 결과가 맞는지 헷갈릴 때 기획서를 따로 열지 않게 한다

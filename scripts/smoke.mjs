@@ -2157,6 +2157,25 @@ async function bowling() {
   const gone = (await mark([d], "deleted")).runs;
   check("[볼링장] 하던 TC를 모두 지우면 빈 실행을 남기지 않는다", !gone.some((r) => r.id === only), `실행 ${gone.length}건`);
   await mark([d], "draft");
+  const shared = await begin([a, b, c]);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (x) => x.accept());
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(4).click();
+    const heading = page.locator("#record h3").first();
+    await heading.filter({ hasText: a }).waitFor();
+    await mark([a], "deleted");
+    const moved = await heading.filter({ hasText: b }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+    check("[볼링장] 다른 창에서 지운 TC를 보고 있었으면 다음 TC로 넘어간다", moved, await heading.innerText());
+    // (볼링장 화면 끝)
+  } finally {
+    await browser.close();
+  }
+  await record(shared, { [b]: "FAIL", [c]: "PASS" });
+  await p.act("finishManualRun", { runId: shared });
+  await mark([a], "draft");
   // (볼링장 점검 끝)
 }
 
