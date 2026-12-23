@@ -2173,6 +2173,8 @@ async function weekendFarm() {
     return (await fetch(`${HUB}/api/projects/${shared.id}/export?type=report-html&runId=${id}`)).text();
   })();
   check("[주말농장] 몇 건만 골라 실행한 리포트는 전체 가운데 몇 건인지 알린다", few.includes(`전체 TC ${tcs.length}건 가운데 1건만 골라 실행한 결과입니다.`) && few.includes("고른 TC</span>"), `${tcs.length}건 가운데 1건`);
+  const lone = await finish([tcs[0].id, tcs[1].id], (id) => (id === tcs[0].id ? { status: "FAIL", message: "앱이 꺼짐" } : { status: "PASS" }));
+  check("[주말농장] 실패가 한 건이면 '이 가운데 1건'이라고 하지 않는다", lone.startsWith("실패 1건을 고쳐야 합니다. 가장 급한(Critical) 결함입니다."), lone);
   // (주말농장 읽기 끝)
   // (주말농장 점검 끝)
 }

@@ -59,7 +59,7 @@ export function reportHtml(p: Project, run: Run) {
   const rest = [left && `실행하지 않은 TC ${left}건`, count("BLOCKED") && `확인하지 못한 TC ${count("BLOCKED")}건`].filter(Boolean).join("과 ");
   const platforms = [...new Set(run.tcIds.map((id) => tcOf(id)?.platform).filter((x) => !!x))];
   const devices = [...new Set(run.results.flatMap((r) => (r.device ? [r.device] : [])))];
-  const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${worst ? ` 이 가운데 ${worst}건은 가장 급한(Critical) 결함입니다.` : ""}${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
+  const verdict = toFix ? `실패 ${toFix}건을 고쳐야 합니다.${worst ? (worst === toFix ? `${toFix > 1 ? " 모두" : ""} 가장 급한(Critical) 결함입니다.` : ` 이 가운데 ${worst}건은 가장 급한(Critical) 결함입니다.`) : ""}${rest ? ` ${rest}도 남아 있습니다.` : ""}` : rest ? `${waived.length ? "고칠 실패는" : "실패는"} 없지만 ${rest}이 남아 있습니다.` : waived.length ? "고칠 실패가 없습니다." : "실행한 TC가 모두 통과했습니다.";
   // TC가 모두 통과해도 써 보다가 직접 찾은 결함이 있으면 끝난 것이 아니다
   const direct = defects.filter((d) => d.tcId === DIRECT);
   const directBad = direct.filter((d) => d.severity === "Critical").length;
