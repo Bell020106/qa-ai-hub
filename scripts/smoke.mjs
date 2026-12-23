@@ -2166,7 +2166,7 @@ async function weekendFarm() {
   };
   await shared.act("addDefect", { patch: { title: "사진 화면", actual: "앱이 꺼짐" } });
   const all = await finish(tcs.map((t) => t.id), () => ({ status: "PASS" }));
-  check("[주말농장] TC가 모두 통과해도 직접 찾은 결함이 있으면 리포트 첫 줄에서 알린다", all === "실행한 TC가 모두 통과했습니다. 직접 찾은 결함 1건도 남아 있습니다(Critical 1건).", all);
+  check("[주말농장] TC가 모두 통과해도 직접 찾은 결함이 있으면 리포트 첫 줄에서 알린다", all === "실행한 TC가 모두 통과했습니다. 직접 찾은 결함 1건이 남아 있습니다(Critical 1건).", all);
   const few = await (async () => {
     await finish([tcs[0].id], () => ({ status: "PASS" }));
     const id = (await shared.get()).project.runs[0].id;

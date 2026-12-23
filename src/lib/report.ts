@@ -63,7 +63,7 @@ export function reportHtml(p: Project, run: Run) {
   // TC가 모두 통과해도 써 보다가 직접 찾은 결함이 있으면 끝난 것이 아니다
   const direct = defects.filter((d) => d.tcId === DIRECT);
   const directBad = direct.filter((d) => d.severity === "Critical").length;
-  const also = direct.length ? ` 직접 찾은 결함 ${direct.length}건도 남아 있습니다${directBad ? `(Critical ${directBad}건)` : ""}.` : "";
+  const also = direct.length ? ` 직접 찾은 결함 ${direct.length}건${toFix || rest ? "도" : "이"} 남아 있습니다${directBad ? `(Critical ${directBad}건)` : ""}.` : "";
   // 실패한 것만 골라 다시 했으면, 모두 확인한 것으로 읽히지 않게 한다
   const unpicked = same ? p.tcs.filter((t) => t.status !== "deleted" && !run.tcIds.includes(t.id)).length : 0;
   // 같은 이유로 못 한 TC를 묶어, 무엇이 풀리면 되는지 알린다
