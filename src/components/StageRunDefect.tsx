@@ -592,7 +592,7 @@ function DefectCard({ d, basis, others, merged, into, waived, lost, startOpen, o
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
           {lost && isOpenDefect(d) && <div className="callout small">이 결함이 나온 {d.tcId}을(를) 지워 다시 확인할 수 없습니다. ③ TC에서 되살리거나, 다른 결함으로 묶거나, 더 볼 필요가 없으면 기각하세요.</div>}
-          {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.{d.nowRule !== undefined && <div><b>{d.nowRule ? `지금 기획서: ${d.nowRule}` : "지금 기획서에는 이 규칙이 없습니다."}</b></div>}</div>}
+          {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 {d.tcId === DIRECT ? "규칙" : "TC"}{d.tcId === DIRECT ? "이" : "가"} 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.{d.nowRule !== undefined && <div><b>{d.nowRule ? `지금 기획서: ${d.nowRule}` : "지금 기획서에는 이 규칙이 없습니다."}</b></div>}</div>}
           {d.waivedId && isOpenDefect(d) && (() => {
             const old = waived.find((x) => x.id === d.waivedId);
             return old && <div className="callout small">같은 TC의 결함을 전에 기각했습니다. {old.actual === d.actual ? "실제 결과도 그때와 같습니다. 여전히 결함이 아니라면 다시 기각하고, 되풀이되지 않게 TC의 기대 결과를 고치세요." : `실제 결과는 그때와 다릅니다. 그때: ${old.actual.split("\n")[0].slice(0, 120)}`}{old.note && <div><b>그때 남긴 메모</b>: {old.note}</div>}</div>;

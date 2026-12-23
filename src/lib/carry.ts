@@ -10,7 +10,7 @@ import type { Project, Question, Requirement, TestCase } from "./types";
 // ─────────────────────────────────────────────────────────────
 
 /** 띄어쓰기, 문장 끝 마침표, 말투("한다", "합니다")만 다른 글은 같은 글로 본다 */
-const plain = (s: string) => sameTone(s).replace(/이다(?![가-힣])/g, "다").replace(/\s+/g, "").replace(/[.。]+$/, "");
+export const plain = (s: string) => sameTone(s).replace(/이다(?![가-힣])/g, "다").replace(/\s+/g, "").replace(/[.。]+$/, "");
 
 /** 요구사항 앞에 붙은 목록 제목을 글에서 모두 뺀다 */
 const unlabeled = (s: string, req: string) => {

@@ -5,10 +5,11 @@ import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
-import { carryAnswers, carryChoices, carryTcs, stashTcs } from "./carry";
+import { carryAnswers, carryChoices, carryTcs, plain, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
+import { DIRECT, isOpenDefect } from "./types";
 import type { Action, Defect, Design, EngineKind, Project, Question, Run, RunResult, TestCase } from "./types";
 
 // ─────────────────────────────────────────────────────────────
@@ -258,7 +259,18 @@ function closeRuns(p: Project) {
 function moveDefects(p: Project, moved: Record<string, string>, was: { id: string; description: string }[] = []) {
   const now = (p.design?.requirements ?? []).map((r) => r.description);
   const { edited } = specChange(was.map((r) => r.description), now);
+  const idOf = (text?: string) => p.design?.requirements.find((r) => text !== undefined && plain(r.description) === plain(text))?.id;
   for (const d of p.defects) {
+    // 직접 찾은 결함은 TC가 없으므로 요구사항 문장으로 찾는다
+    if (d.tcId === DIRECT) {
+      const rule = was.find((r) => r.id === d.reqId)?.description;
+      if (rule === undefined) continue;
+      const same = idOf(rule);
+      const to = same ? undefined : edited.find((e) => e.from === rule)?.to;
+      d.reqId = same ?? idOf(to) ?? "-";
+      if (!same && isOpenDefect(d)) Object.assign(d, { outdated: true, nowRule: to ?? "" });
+      continue;
+    }
     if (d.tcVersion !== p.tcVersion) continue;
     const tc = p.tcs.find((t) => t.id === moved[d.tcId]);
     if (!tc) {

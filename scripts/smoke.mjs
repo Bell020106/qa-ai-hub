@@ -2129,6 +2129,35 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function photoStudio() {
+  // ── 사진관: 직접 찾은 결함과 직접 넣은 문의가 기획서를 고친 뒤에도 맞는 규칙을 가리키는지 ──
+  const spec = "# 사진관 앱\n## 예약\n- 증명사진은 예약 없이 찍을 수 있다.\n- 가족사진은 일주일 전에 예약해야 한다.\n- 한 팀에 한 시간씩 잡는다.\n- 예약금을 내야 예약이 확정된다.\n- 촬영 전날 문자를 보낸다.\n## 촬영\n- 옷은 두 벌까지 갈아입을 수 있다.\n- 아기가 울면 30분 쉬었다 찍는다.\n- 정장을 무료로 빌려준다.\n## 사진\n- 찍은 사진 중에서 다섯 장을 고른다.\n- 고르지 않은 사진은 한 달 뒤에 지운다.\n- 보정은 두 번까지 다시 해 준다.\n- 사진은 3일 안에 받을 수 있다.\n- 원본 파일은 돈을 더 내면 준다.\n- 액자 크기에 따라 값이 다르다.\n- 사진관이 내 사진을 홍보에 쓰려면 허락을 받아야 한다.";
+  const start = (text) => create({ name: "사진관 시험", domain: "custom", domainName: "사진관", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const w = await start(spec);
+  await pipeline(w);
+  for (const [title, rule] of [["그대로", "두 벌까지"], ["바뀜", "다섯 장을"], ["없어짐", "아기가 울면"]]) {
+    await w.act("addDefect", { patch: { reqId: reqOf(rule), title, actual: "이상함" } });
+    await w.act("addQuestion", { patch: { question: `${title} 문의입니다 어떻게 하나요?`, reqRef: reqOf(rule), priority: "P1" } });
+  }
+  const lines = spec.split("\n").filter((l) => !l.includes("아기가 울면")).map((l) => l.replace("다섯 장을", "일곱 장을"));
+  lines.splice(2, 0, "- 예약은 앱에서만 받는다.");
+  await w.act("reviseSpec", { spec: lines.join("\n"), policy: "" });
+  const { project: after } = await pipeline(w);
+  const ruleOf = (id) => after.design.requirements.find((r) => r.id === id)?.description ?? "없음";
+  const bug = (title) => after.defects.find((d) => d.title === title);
+  check("[사진관] 기획서를 고쳐 번호가 밀려도 직접 찾은 결함은 제 규칙을 가리킨다", ruleOf(bug("그대로").reqId).includes("두 벌까지") && !bug("그대로").outdated && ruleOf(bug("바뀜").reqId).includes("일곱 장을") && bug("바뀜").outdated && bug("바뀜").nowRule.includes("일곱 장을") && bug("없어짐").reqId === "-" && bug("없어짐").outdated && bug("없어짐").nowRule === "", ["그대로", "바뀜", "없어짐"].map((t) => `${t} → ${ruleOf(bug(t).reqId)}`).join(" / "));
+  // (사진관 문의 끝)
+  // (사진관 점검 끝)
+}
+
 async function fishingBoat() {
   // ── 낚싯배: 화면이 되풀이한 비밀번호가 결과에 남지 않는지 ──
   const spec = "# 낚싯배 예약 앱\n## 예약\n- 배 한 척에 12명까지 탄다.\n- 여섯 명이 모이지 않으면 배가 뜨지 않는다.\n- 바람이 세면 출항을 취소하고 모두 돌려준다.\n- 혼자 온 사람은 다른 사람과 함께 탄다.\n- 자리는 먼저 온 사람이 고른다.\n## 타는 날\n- 배는 새벽 5시에 떠난다.\n- 타기 전에 신분증을 보여 준다.\n- 구명조끼를 입지 않으면 태우지 않는다.\n- 술을 마신 사람은 탈 수 없다.\n- 늦게 온 사람을 기다리지 않는다.\n## 낚시\n- 15cm보다 작은 물고기는 놓아준다.\n- 낚싯대는 하루에 만 원에 빌려준다.\n- 가장 큰 물고기를 잡은 사람에게 상품을 준다.\n- 잡은 물고기는 손질해 준다.\n- 배멀미가 심하면 일찍 돌아올 수 있다.";
@@ -4862,7 +4891,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
