@@ -46,7 +46,8 @@ export function reportHtml(p: Project, run: Run) {
   const skipped = same ? (p.design?.requirements ?? []).filter((r) => r.scope === "보류" || r.scope === "제외") : [];
   const statusOf = (reqId: string) => {
     const s = run.results.filter((r) => tcOf(r.tcId)?.reqId === reqId).map(final);
-    const all = p.tcs.filter((t) => t.reqId === reqId && t.status !== "deleted").length;
+    // 지운 TC라도 이 실행에서 해 본 것은 센다
+    const all = p.tcs.filter((t) => t.reqId === reqId && (t.status !== "deleted" || run.results.some((r) => r.tcId === t.id))).length;
     const [key, label] = !s.length ? ["", "미실행"] : s.includes("FAIL") ? ["FAIL", "실패"] : s.includes("BLOCKED") ? ["BLOCKED", "확인 불가"] : s.length < all ? ["PART", "일부만 통과"] : ["PASS", "통과"];
     return { key, label: s.length ? `${label} (${s.filter((x) => x === "PASS").length}/${all})` : label };
   };

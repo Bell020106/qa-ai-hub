@@ -2187,6 +2187,14 @@ async function bowling() {
   } finally {
     await second.close();
   }
+  const old = await begin([a, c]);
+  await record(old, { [a]: "PASS", [c]: "PASS" });
+  await p.act("finishManualRun", { runId: old });
+  await mark([a, c], "deleted");
+  await mark([b], "draft");
+  const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${old}`)).text();
+  const row = html.replace(/<[^>]+>/g, " ").match(/REQ-001\s+레인[^(]*\((\d+)\/(\d+)\)/);
+  check("[볼링장] TC를 지운 뒤에도 리포트의 요구사항별 결과가 맞는다", row?.[1] === "2" && row?.[2] === "3" && row[0].includes("일부만 통과"), row?.[0].replace(/\s+/g, " "));
   // (볼링장 점검 끝)
 }
 
