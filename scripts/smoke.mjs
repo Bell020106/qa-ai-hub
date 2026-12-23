@@ -2176,6 +2176,7 @@ async function weekendFarm() {
   const lone = await finish([tcs[0].id, tcs[1].id], (id) => (id === tcs[0].id ? { status: "FAIL", message: "앱이 꺼짐" } : { status: "PASS" }));
   check("[주말농장] 실패가 한 건이면 '이 가운데 1건'이라고 하지 않는다", lone.startsWith("실패 1건을 고쳐야 합니다. 가장 급한(Critical) 결함입니다."), lone);
   // (주말농장 읽기 끝)
+  check("[주말농장] 3월부터 11월까지를 2월 28일, 3월 1일, 11월 30일, 12월 1일로 확인한다", want("3월부터", "2월 28일").includes("3월 1일부터") && want("3월부터", "3월 1일").includes("쓸 수 있다") && want("3월부터", "11월 30일").includes("쓸 수 있다") && want("3월부터", "12월 1일").includes("끝났다고"), `${data("3월부터")} | ${asked("3월부터")}`);
   // (주말농장 점검 끝)
 }
 
