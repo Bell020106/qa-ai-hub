@@ -497,10 +497,12 @@ function revalued(text: string, answer: string) {
     if (limits.filter((x) => x.unit === b.unit).length > 1) continue; // 하한과 상한 가운데 어느 쪽인지 알 수 없다
     const unit = b.unit.replace(/\s*전$/, "");
     const was = b.text.match(new RegExp(`\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit}`))?.[0];
-    const m = answer.match(new RegExp(`(?:아니(?:라|고)\\s*)(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:입니다|이에요|예요|이요|으로|로)?|(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:으로|로)\\s*(?:늘|줄|변경|바꾸|바꿔|바꿀|바뀌|바뀝|수정|올려|올리|낮추|낮춰|고쳐|정정|확대|축소)[가-힣]*(?: ?(?:주세요|합니다|했습니다|됩니다|해요|할게요))?`));
-    const now = m?.[1] ?? m?.[2];
+    const m = answer.match(new RegExp(`(?:아니(?:라|고)\\s*)(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지|이하|이내)?(?:입니다|이에요|예요|이요|으로|로)?|(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지|이하|이내)?(?:으로|로)\\s*(?:늘|줄|변경|바꾸|바꿔|바꿀|바뀌|바뀝|수정|올려|올리|낮추|낮춰|고쳐|정정|확대|축소)[가-힣]*(?: ?(?:주세요|합니다|했습니다|됩니다|해요|할게요))?`));
+    // "8명까지 가능하고 넘으면 막아요": 묻지 않은 한도를 새로 말했다
+    const allow = m || !/까지|이하|이내|최대/.test(text) ? null : answer.match(new RegExp(`^(?:최대\\s*)?(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})까지(?:는|만)?\\s*(?:가능|허용|됩니다|돼요|되고|됨|할 수 있|받)(?:합니다|해요|하고|하며|함|습니다|어요|고)?`));
+    const now = m?.[1] ?? m?.[2] ?? allow?.[1];
     if (!was || !now || was.replace(/\s/g, "") === now.replace(/\s/g, "") || !text.includes(was)) continue;
-    const rest = answer.slice(m!.index! + m![0].length).replace(/^[\s,.]+/, "");
+    const rest = answer.slice((m ?? allow)!.index! + (m ?? allow)![0].length).replace(/^[\s,.]+/, "");
     return { text: text.replace(was, now), rest: rest.length >= 4 ? rest : undefined };
   }
   return undefined;

@@ -2129,6 +2129,36 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function boardGameCafe() {
+  // ── 보드게임 카페: PM이 여러 말투로 단 답 ──
+  const spec = "# 보드게임 카페 앱\n## 자리\n- 한 테이블에는 6명까지 앉을 수 있다.\n- 예약은 하루 전까지 취소할 수 있다.\n- 예약 시간에서 15분이 지나면 자리를 다른 손님에게 준다.\n- 두 시간을 넘기면 10분마다 500원을 더 받는다.\n## 게임\n- 게임은 한 번에 두 개까지 가져갈 수 있다.\n- 사람 수를 넣으면 할 수 있는 게임을 보여 준다.\n- 게임 설명 영상을 볼 수 있다.\n- 조각을 잃어버리면 직원에게 알린다.\n- 조각을 잃어버린 게임은 고칠 때까지 빌려주지 않는다.\n- 인기 있는 게임은 줄을 설 수 있다.\n## 음료\n- 음료를 하나 시키면 한 시간이 무료다.\n- 직접 만든 음식은 가져올 수 없다.\n- 단골은 열 번 오면 한 번 공짜다.";
+  const start = (text) => create({ name: "보드게임 카페 시험", domain: "custom", domainName: "보드게임 카페", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const a = await start("# 카페\n- 한 테이블에는 6명까지 앉을 수 있다.\n- 예약에 실패하면 안내한다.");
+  await a.act("analyze");
+  // 답을 달고 다시 설계해, 한도와 한도를 넘은 때의 기대 결과를 본다
+  const reply = async (answer) => {
+    const q = (await a.get()).project.analysis.questions.find((x) => x.category === "경계값");
+    const status = (await a.act("answerQuestion", { qid: q.id, answer })).project.analysis.questions.find((x) => x.id === q.id).status;
+    await a.act("design");
+    const v = (await a.act("generateTcs")).project;
+    const over = v.tcs.filter((t) => t.reqId === "REQ-001" && /\d+명/.test(t.testData)).at(-1);
+    return `${status} ${v.design.requirements[0].description.match(/\d+명/)[0]} ${over.testData} → ${over.expected.replace(/^.*동작한다: /, "")}`;
+  };
+  const moved = [];
+  for (const x of ["6명이 아니라 8명까지예요", "8명까지로 바꿔 주세요", "8명까지 가능하고 넘으면 막아요", "8명까지 돼요", "7명부터는 테이블 두 개로 나눠요"]) moved.push(await reply(x));
+  check("[보드게임 카페] 한도를 바꾸는 답은 말투가 달라도 새 값으로 바꾼다", moved.slice(0, 4).every((x) => x.startsWith("answered 8명 9명") && !/까지예요|바꿔 주세요/.test(x)) && moved[2].includes("넘으면 막아요") && moved[4].startsWith("answered 6명 7명"), moved.join(" / "));
+  // (보드게임 카페 답변 끝)
+  // (보드게임 카페 점검 끝)
+}
+
 async function bookstore() {
   // ── 동네 서점: 여러 모양으로 쓴 정책 읽고 견주기 ──
   const spec = "# 동네 서점 앱\n## 책 주문\n- 없는 책은 주문하면 3일 안에 들어온다.\n- 책이 들어오면 문자로 알려 준다.\n- 들어온 책은 일주일 동안 맡아 준다.\n- 책은 10% 할인하고 5% 적립한다.\n- 포장한 만화책은 바꿀 수 없다.\n- 선물 포장은 한 권에 1,000원이다.\n## 모임\n- 독서 모임은 한 달에 한 번 열린다.\n- 모임 자리는 신청한 순서대로 준다.\n- 모임에 두 번 빠지면 다음 모임은 신청할 수 없다.\n- 작가를 만나는 날은 책을 산 사람만 신청할 수 있다.\n## 중고책\n- 다 읽은 책을 가져오면 값을 매겨 준다.\n- 밑줄이 있는 책은 사지 않는다.";
@@ -5161,7 +5191,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
