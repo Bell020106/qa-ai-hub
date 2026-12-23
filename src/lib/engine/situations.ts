@@ -38,7 +38,9 @@ export const withoutLabel = (text: string) => text.replace(/^[^:："]{1,20}[:：
 /** 규칙은 "한다"로 쓴 문장에 맞춰 두었으니 말투를 맞춰 찾고, 없으면 붙은 제목을 떼고 다시 찾는다 */
 export function situationsOf(text: string, platform?: string): Situations | undefined {
   const said = plainTone(text);
-  for (const t of new Set([said, withoutLabel(said), text])) {
+  // "깎아준다"처럼 붙여 써도 "깎아 준다"로 읽는다
+  const spaced = said.replace(/(?<=[가-힣])(?=(?:준다|둔다)(?![가-힣]))/g, " ").replace(/ {2,}/g, " ");
+  for (const t of new Set([said, spaced, withoutLabel(said), withoutLabel(spaced), text])) {
     const found = casesOf(t, platform);
     if (found) return found;
   }

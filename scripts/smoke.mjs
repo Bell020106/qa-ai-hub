@@ -2186,6 +2186,8 @@ async function zoo() {
   const seen = ["축하 글은 신랑과 신부가 승인해야 보인다", "축하 글은 신랑과 신부가 승인해야 보입니다."];
   const seenCounts = await Promise.all(seen.map(async (x) => (await pipeline(await start(`- ${x}\n- 하객이 QR 코드를 찍으면 좌석을 알려 준다`))).project.tcs.length));
   check("[동물원] '보인다'와 '보입니다'를 같은 규칙으로 읽는다", seenCounts[0] === 10 && seenCounts[0] === seenCounts[1], seenCounts.join(" / "));
+  const glued = (await pipeline(await start(spec.replaceAll(" 준다.", "준다.")))).project;
+  check("[동물원] '깎아준다'처럼 붙여 써도 똑같이 나눠 확인한다", glued.tcs.map((x) => x.depth3).join() === project.tcs.map((x) => x.depth3).join(), `${project.tcs.length}건, ${glued.tcs.length}건`);
   // (동물원 점검 끝)
 }
 
