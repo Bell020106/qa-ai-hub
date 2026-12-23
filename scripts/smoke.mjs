@@ -2160,6 +2160,8 @@ async function potteryStudio() {
   };
   const [a, b] = [await reopen("design", "generateTcs"), await reopen("analyze", "design", "generateTcs")];
   check("[도자기 공방] 예전 과제를 다시 설계해도 직접 찾은 결함이 제 규칙에 남는다", [a, b].every((x) => x.rule(x.v.defects[0].reqId).startsWith("예약이 차면")), [a, b].map((x) => x.rule(x.v.defects[0].reqId)).join(" / "));
+  const said = ({ v, rule }) => { const q = v.analysis.questions.find((x) => x.answer?.startsWith("세 개째")); return `${q ? rule(q.reqRef) : "보관함"} → ${v.tcs.find((t) => t.testData.includes("3개"))?.expected}`; };
+  check("[도자기 공방] 이어 쓴 글이 문장으로 나뉘어도 PM 답변이 물어본 문장에 붙는다", [a, b].every((x) => said(x).startsWith("한 사람이 두 개까지") && said(x).includes("값을 더 받는다")), [a, b].map(said).join(" / "));
   // (도자기 공방 예전 과제 끝)
   // (도자기 공방 점검 끝)
 }

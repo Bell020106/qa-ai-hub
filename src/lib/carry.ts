@@ -1,4 +1,5 @@
 import { answerStatus } from "./answers";
+import { extractBounds } from "./engine/bounds";
 import { withoutLabel } from "./engine/situations";
 import { sameTone } from "./engine/tone";
 import { specChange } from "./specChange";
@@ -18,6 +19,9 @@ const unlabeled = (s: string, req: string) => {
   return label ? s.split(label).join("") : s;
 };
 
+/** 이어 쓴 글에서 떼어 낸 한 문장인가 */
+const isPart = (part: string, whole: string) => part.length >= 8 && plain(part) !== plain(whole) && plain(whole).includes(plain(part));
+
 /** 이전 문의에 달린 답변을 새 문의로 옮긴다. 근거 요구사항까지 같을 때만 옮기고, 나머지는 다시 확인할 답변으로 남긴다. */
 export function carryAnswers(prev: Question[], next: Question[], parked: Question[] = []) {
   const key = (q: Question) => `${plain(q.question)}\n${plain(q.basis ?? "")}`;
@@ -26,7 +30,8 @@ export function carryAnswers(prev: Question[], next: Question[], parked: Questio
   const used = new Set<Question>();
   for (const q of next) {
     const alike = answered.filter((o) => !used.has(o) && soft(o) === soft(q));
-    const old = answered.find((o) => !used.has(o) && key(o) === key(q)) ?? (alike.length === 1 && next.filter((x) => soft(x) === soft(q)).length === 1 ? alike[0] : undefined);
+    const old = answered.find((o) => !used.has(o) && key(o) === key(q)) ?? (alike.length === 1 && next.filter((x) => soft(x) === soft(q)).length === 1 ? alike[0] : undefined)
+      ?? answered.find((o) => !used.has(o) && plain(o.question) === plain(q.question) && isPart(q.basis ?? "", o.basis ?? ""));
     if (!old) continue;
     used.add(old);
     Object.assign(q, { answer: old.answer, answeredAt: old.answeredAt, status: answerStatus(q.question, old.answer) });
@@ -61,7 +66,10 @@ export function alignRefs(questions: Question[], texts: string[]): Question[] {
     if (!q.basis || !q.reqRef) return q;
     const same = (t?: string) => t !== undefined && plain(t) === plain(q.basis!);
     if (same(texts[Number(q.reqRef.replace(/\D/g, "")) - 1])) return q;
-    const at = texts.findIndex(same);
+    // 한 규칙으로 읽던 글을 문장마다 나눴으면, 물어본 값이 들어 있는 문장을 찾는다
+    const parts = texts.filter((t) => isPart(t, q.basis!));
+    const part = parts.find((t) => extractBounds(t).some((b) => q.question.includes(b.text))) ?? parts[0];
+    const at = texts.some(same) ? texts.findIndex(same) : part ? texts.indexOf(part) : -1;
     return at < 0 ? q : { ...q, reqRef: `REQ-${String(at + 1).padStart(3, "0")}` };
   });
 }
