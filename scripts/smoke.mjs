@@ -2165,6 +2165,9 @@ async function billiardHall() {
   const found = [];
   for (const [title, actual] of [["기록 화면", "앱이 꺼짐"], ["안내 글", "오타: 당구데"], ["점수판", "점수가 하나 더 올라감"]]) found.push((await p.act("addDefect", { patch: { title, actual } })).project.defects[0]);
   check("[당구장] 직접 찾은 결함도 적은 내용으로 심각도를 정한다", found.map((d) => d.severity + d.priority).join() === "CriticalHighest,MinorLow,MajorMedium", found.map((d) => d.severity).join(" / "));
+  const inline = [];
+  for (const x of ["기대: 2,000원 / 실제: 2,500원", "v2.1.0에서만 발생. 요금이 0원", "아이폰은 됨\n갤럭시만 안 됨", "아이폰에서만 발생"]) inline.push((await fail("10분에", x)).head);
+  check("[당구장] 한 줄에 쓴 '기대/실제'에서 실제만, 어디서 나는지보다 무엇을 봤는지를 제목으로 쓴다", inline.join("|") === "2,500원|요금이 0원|갤럭시만 안 됨|아이폰에서만 발생", inline.join(" / "));
   // (당구장 결함 끝)
   check("[당구장] 처음 30분 기본 요금을 1분, 30분, 31분으로 확인한다", want("처음 30분은", "1분만").includes("6,000원이다") && want("처음 30분은", "31분").includes("PM에게") && asked("처음 30분은").includes("넘긴 뒤에는"), `${data("처음 30분은")} | ${asked("처음 30분은")}`);
   check("[당구장] 당구대를 옮겨도 이어 세는지를 한 번, 두 번, 요금이 다른 때로 확인한다", want("옮기면", "옮겨 10분").includes("30분으로") && want("옮기면", "처음 당구대").includes("비어") && want("옮기면", "요금이 다른").includes("PM에게"), `${data("옮기면")} | ${asked("옮기면")}`);
