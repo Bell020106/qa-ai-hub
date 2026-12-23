@@ -2169,6 +2169,7 @@ async function boardGameCafe() {
   check("[보드게임 카페] 답 앞의 '네'와 'ㅇㅇ'는 떼고, '네 명'은 그대로 둔다", heard[0].endsWith("→ 막아 주세요") && heard[1].endsWith("→ 막기") && heard[2].includes("네 명씩") && heard[3].startsWith("open"), heard.join(" / "));
   // (보드게임 카페 답변 끝)
   check("[보드게임 카페] 두 시간을 넘긴 요금을 2시간 0분, 1분, 10분, 30분으로 확인한다", want("두 시간을", "2시간 0분").includes("받지 않는다") && want("두 시간을", "2시간 1분").includes("PM에게") && want("두 시간을", "2시간 10분").includes("500원을 더") && want("두 시간을", "150분").includes("1,500원") && asked("두 시간을").includes("채우지 못했을"), `${data("두 시간을")} | ${asked("두 시간을")}`);
+  check("[보드게임 카페] 음료 하나에 한 시간 무료를 하나, 둘, 취소한 때로 확인한다", want("음료를 하나", "음료 하나").includes("0원") && want("음료를 하나", "음료 둘").includes("PM에게") && want("음료를 하나", "취소").includes("사라지고") && asked("음료를 하나").includes("여러 개"), `${data("음료를 하나")} | ${asked("음료를 하나")}`);
   // (보드게임 카페 점검 끝)
 }
 
