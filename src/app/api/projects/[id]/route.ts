@@ -1,6 +1,7 @@
 import { draftActions, screensOf } from "@/lib/draftActions";
 import type { Filled } from "@/lib/runImport";
 import { answerStatus } from "@/lib/answers";
+import { FATAL, looksOnly } from "@/lib/failnote";
 import { handle } from "@/lib/http";
 import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
@@ -502,9 +503,11 @@ export async function POST(req: Request, { params }: Ctx) {
           const [title, actual] = [String(f.title ?? "").trim(), String(f.actual ?? "").trim()];
           if (!title || !actual) throw new HttpError(400, "제목과 실제 결과를 적어 주세요.");
           const req = p.design?.requirements.find((r) => r.id === f.reqId);
+          const seen = `${title}\n${actual}`;
+          const [fatal, looks] = [FATAL.test(seen), looksOnly(seen, String(f.expected ?? "") || (req?.description ?? ""))];
           p.defects.unshift({
             id: uid("DEF"), runId: "-", tcId: DIRECT, reqId: req?.id ?? "-", rule: req?.description, title, actual,
-            severity: "Major", priority: "Medium", environment: `${p.platforms.join(", ")} / QA가 직접 발견`, precondition: "",
+            severity: fatal ? "Critical" : looks ? "Minor" : "Major", priority: fatal ? "Highest" : looks ? "Low" : "Medium", environment: `${p.platforms.join(", ")} / QA가 직접 발견`, precondition: "",
             steps: Array.isArray(f.steps) ? f.steps.map(String).filter((s) => s.trim()) : [], expected: String(f.expected ?? "").trim() || (req ? req.description : ""),
             status: "draft", createdAt: now(),
           });
