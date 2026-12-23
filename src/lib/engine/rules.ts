@@ -550,15 +550,21 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
       if (!target || !policyValue) continue;
       // 정책이 "60일"처럼 값만 말하면, 기획서의 "30일 동안"에서 값만 바꿔 "동안"·"이내"를 지킨다
       const VALUE = /\d[\d,.]*\s*[천만억]?\s*(?:영업일|개월|시간|[가-힣%])/;
-      const inPolicy = policyValue.replace(VALUE, "").trim() === "" && VALUE.test(inSpec) ? inSpec.replace(VALUE, policyValue) : policyValue;
+      const fit = (v: string) => v.replace(VALUE, "").trim() === "" && VALUE.test(inSpec) ? inSpec.replace(VALUE, v) : v;
       // "기획서가 오타입니다, 5건이 맞아요"에서 틀렸다고 한 쪽은 빼고 읽는다
       const heard = answer.replace(/[^,.]*?(아니|오타|잘못|틀[렸린]|말고)[가-힣]*/g, "");
       const num = (s: string) => s.match(/\d[\d,.]*/)?.[0] ?? s;
       const has = (word: string, v: string) => heard.includes(word) || (num(v) !== v && new RegExp(`(?<![\\d,.])${num(v).replace(/[.]/g, "\\.")}(?![\\d])`).test(heard));
       const [toPolicy, toSpec] = [has("정책", policyValue), has("기획서", inSpec)];
       const wrongSpec = heard !== answer && /기획서[^,.]*(아니|오타|잘못|틀[렸린])/.test(answer);
-      if ((toPolicy || wrongSpec) && !toSpec) {
-        target.description = target.description.replace(/"/g, "").replace(/\.$/, "") === inSpec ? inPolicy : target.description.includes(inSpec) ? target.description.replace(inSpec, inPolicy) : renumber(target.description, inSpec, policyValue);
+      // "둘 다 아니고 7권이에요": 두 값이 모두 아니라 새로 정한 값이면 그 값으로 바꾼다
+      const unit = inSpec.match(/\d[\d,.]*\s*([천만억]?\s*(?:영업일|개월|시간|[가-힣%]))/)?.[1].trim();
+      const said = unit ? heard.match(new RegExp(`\\d[\\d,.]*\\s*${unit}(?![가-힣]*\\s*(?:전|뒤))`, "g")) ?? [] : [];
+      const newValue = !toPolicy && !toSpec && said.length === 1 ? said[0] : undefined;
+      if ((toPolicy || wrongSpec || newValue) && !toSpec) {
+        const value = newValue ?? policyValue;
+        const next = fit(value);
+        target.description = target.description.replace(/"/g, "").replace(/\.$/, "") === inSpec ? next : target.description.includes(inSpec) ? target.description.replace(inSpec, next) : renumber(target.description, inSpec, value);
         const bounds = extractBounds(target.description);
         target.title = titleOf(target.description);
         target.expected = target.description.replace(/\.$/, "");

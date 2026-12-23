@@ -2164,6 +2164,15 @@ async function bookstore() {
   } finally {
     await browser.close();
   }
+  const settle = async (answer) => {
+    const x = await start("# 서점\n- 예약은 5권까지 할 수 있다.", "- 예약은 3권까지 할 수 있다.");
+    const { analysis } = (await x.act("analyze")).project;
+    await x.act("answerQuestion", { qid: analysis.questions.find((q) => q.category === "정책 충돌").id, answer });
+    return (await x.act("design")).project.design.requirements[0].description.match(/\d+권/)[0];
+  };
+  const settled = [];
+  for (const a of ["7권이 맞습니다", "둘 다 아니고 7권이에요", "정책이 맞아요", "기획서가 맞아요", "5권이요"]) settled.push(await settle(a));
+  check("[동네 서점] 기획서도 정책도 아닌 값으로 답하면 그 값으로 바꾼다", settled.join() === "7권,7권,3권,5권,5권", settled.join());
   // (동네 서점 정책 끝)
   check("[동네 서점] 일주일 맡아 주기를 전날, 그날, 지난 날로 확인한다", want("일주일 동안", "2026-03-16").includes("찾아갈 수 있다") && want("일주일 동안", "2026-03-17").includes("PM에게") && want("일주일 동안", "들어오고 2026-03-18").includes("맡아 두지") && asked("일주일 동안").includes("언제부터"), `${data("일주일 동안")} | ${asked("일주일 동안")}`);
   check("[동네 서점] 10% 할인과 5% 적립을 2만원, 1원 미만, 환불로 확인한다", want("5% 적립", "20,000원짜리 하나").includes("18,000원") && want("5% 적립", "적립 내역").includes("900원인지 1,000원") && want("5% 적립", "환불").includes("되돌린다") && asked("5% 적립").includes("원래 값"), `${data("5% 적립")} | ${asked("5% 적립")}`);
