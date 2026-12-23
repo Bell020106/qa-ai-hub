@@ -2165,6 +2165,10 @@ async function sauna() {
   const third = await play({ [b]: "FAIL" });
   const wrongly = (await judge(third.runId, b, "false-fail")).find((d) => d.id === root);
   check("[찜질방] 여러 번 나온 결함은 한 번을 잘못된 실패로 판정해도 기각하지 않는다", wrongly.status === "draft" && wrongly.seen === 2, `${wrongly.status}, ${wrongly.seen}번`);
+  const { plainTone } = await import("../src/lib/engine/tone.ts");
+  const said = { "더 받아요.": "더 받는다.", "문이 열려요": "문이 열린다", "골라서 써요": "골라서 쓴다", "문을 닫아요": "문을 닫는다", "맡아 둬요": "맡아 둔다", "드려요": "드린다", "물이 뜨거워요": "물이 뜨겁다", "하나를 골라요": "하나를 고른다", "문을 열어요": "문을 연다", "돈을 내요": "돈을 낸다", "까지예요": "까지이다", "보여 줘요": "보여 준다", "했어요": "했다", "열리지 않아요": "열리지 않는다", "서비스 개요": "서비스 개요", "꼭 필요": "꼭 필요", "취소되나요?": "취소되나요?" };
+  const wrong = Object.entries(said).filter(([x, y]) => plainTone(x) !== y).map(([x]) => `${x} → ${plainTone(x)}`);
+  check("[찜질방] '~해요'로 끝난 문장을 '~한다'와 같은 규칙으로 읽는다", !wrong.length, wrong.join(" / ") || `${Object.keys(said).length}가지`);
   // (찜질방 점검 끝)
 }
 
