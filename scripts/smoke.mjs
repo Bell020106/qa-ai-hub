@@ -2140,6 +2140,7 @@ async function artSchool() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[미술 학원] 한 달 여덟 번을 다섯 주인 달, 달 가운데, 쉬는 날로 확인한다", want("여덟 번", "네 주인").includes("8번이다") && want("여덟 번", "다섯 번 있는").includes("PM에게") && asked("여덟 번").includes("다섯 주"), `${data("여덟 번")} | ${asked("여덟 번")}`);
+  check("[미술 학원] 보강을 다음 달 마지막 날과 그다음 달 1일로 확인한다", want("빠진 수업은", "4월 30일").includes("할 수 있다") && want("빠진 수업은", "5월 1일").includes("기한이") && asked("빠진 수업은").includes("그만두면"), `${data("빠진 수업은")} | ${asked("빠진 수업은")}`);
   // (미술 학원 점검 끝)
 }
 
