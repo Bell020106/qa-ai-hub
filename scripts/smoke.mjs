@@ -2181,6 +2181,7 @@ async function bathhouse() {
     await browser.close();
   }
   check("[목욕탕] 순서대로 부르기를 세 명, 동시 신청, 취소, 두 번 신청으로 확인한다", want("순서대로", "차례로").includes("몇 명") && want("순서대로", "같은 때").includes("겹치지") && want("순서대로", "취소").includes("당겨") && want("순서대로", "또 신청").includes("더 주지"), `${data("순서대로")} | ${asked("순서대로")}`);
+  check("[목욕탕] 불러도 오지 않는 사람을 바로 온 때, 끝내 오지 않은 때, 늦게 온 때로 확인한다", want("불러도 오지", "1분 안에").includes("그대로") && want("불러도 오지", "정한 시간이").includes("두 사람") && want("불러도 오지", "부른 뒤에 옴").includes("PM에게") && asked("불러도 오지").includes("몇 분"), `${data("불러도 오지")} | ${asked("불러도 오지")}`);
   // (목욕탕 점검 끝)
 }
 
