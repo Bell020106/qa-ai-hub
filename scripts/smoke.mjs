@@ -2155,6 +2155,18 @@ async function weekendFarm() {
   check("[주말농장] '8시 30분까지'를 30분 한도로 한 번 더 읽지 않는다", ["20:29", "20:30", "20:31"].every((v) => until.includes(v)) && !/\d분/.test(until), until);
   const pieces = await values(["텃밭은 한 사람이 두 칸까지 빌릴 수 있다.", "씨앗은 세 봉지까지 받을 수 있다.", "농막에는 열두 명까지 앉을 수 있다.", "채소는 세 가지까지 고를 수 있다.", "모임에는 스무 명까지 들어갈 수 있다."]);
   check("[주말농장] 두 칸, 세 봉지, 열두 명도 직전·경계·직후로 확인한다", [["1칸", "2칸", "3칸"], ["2봉지", "3봉지", "4봉지"], ["11명", "12명", "13명"], ["2가지", "3가지", "4가지"], ["19명", "20명", "21명"]].every((x, i) => x.every((v) => pieces[i].includes(v))), pieces.join(" | "));
+  const shared = await start("# 농장\n- 텃밭 사진을 올릴 수 있다.\n- 이웃에게 글을 남길 수 있다.\n- 물 준 날을 적을 수 있다.", ["iOS", "Android"]);
+  const tcs = (await pipeline(shared)).project.tcs;
+  const finish = async (ids, status) => {
+    const run = (await shared.act("startManualRun", { tcIds: ids })).project.runs[0];
+    for (const tcId of run.tcIds) await shared.act("recordManual", { runId: run.id, tcId, ...status(tcId) });
+    await shared.act("finishManualRun", { runId: run.id });
+    const html = await (await fetch(`${HUB}/api/projects/${shared.id}/export?type=report-html&runId=${run.id}`)).text();
+    return html.match(/<div class="v">(.*?)<\/div>/)[1];
+  };
+  await shared.act("addDefect", { patch: { title: "사진 화면", actual: "앱이 꺼짐" } });
+  const all = await finish(tcs.map((t) => t.id), () => ({ status: "PASS" }));
+  check("[주말농장] TC가 모두 통과해도 직접 찾은 결함이 있으면 리포트 첫 줄에서 알린다", all === "실행한 TC가 모두 통과했습니다. 직접 찾은 결함 1건도 남아 있습니다(Critical 1건).", all);
   // (주말농장 읽기 끝)
   // (주말농장 점검 끝)
 }
