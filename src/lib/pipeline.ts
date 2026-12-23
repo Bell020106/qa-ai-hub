@@ -2,7 +2,7 @@ import { finalStatus } from "./trace";
 import { draftActions, screensOf } from "./draftActions";
 import { specChange } from "./specChange";
 import { answerGap } from "./answers";
-import { headline } from "./failnote";
+import { FATAL, headline } from "./failnote";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
@@ -222,8 +222,7 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
   const req = p.design?.requirements.find((x) => x.id === tc.reqId);
   const highRisk = tc.risk === "R1";
   // 직접 실행한 결함은 QA가 적은 내용이 가장 좋은 제목이다
-  // 앱이 꺼지거나 자료가 사라지는 결함은 요구사항의 리스크가 낮아도 가장 급하다
-  const fatal = /(?:앱|프로그램|브라우저|서버|화면)[이가은는]?\s*(?:갑자기 |저절로 |바로 )?(?:강제 ?종료|종료됨|종료된다|죽|튕)|(?:앱|프로그램)[이가은는]?\s*(?:갑자기 |저절로 |바로 )?꺼(?:짐|진|졌|져)|크래시|crash|먹통|하얀 화면만|(?:데이터|자료|기록|저장한 [가-힣]+)[이가]?\s*(?:모두 |전부 |다 )?(?:사라(?:짐|진|졌|져)|유실|날아(?:감|갔))|(?:두 번|이중으로|이중|중복) 결제(?:됨|된|됐|되었|돼)|다른 (?:사람|사용자|회원)의? [^.]*(?:보임|보인다|노출)/i.test(r.message);
+  const fatal = FATAL.test(r.message);
   const seen = r.mode === "manual" ? headline(r.message) : "";
   return {
     id: uid("DEF"),

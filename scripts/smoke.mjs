@@ -2152,6 +2152,11 @@ async function billiardHall() {
   const heads = [];
   for (const x of ["기대 결과: 2,000원\n실제 결과: 2,500원", "1. 앱을 켠다\n2. 당구대를 누른다\n요금이 보이지 않음", "[현상]\n요금이 0원임", "요금이 2,500원으로 나온다. 다시 들어가면 정상.", "안 됨", "https://example.com/video.mp4", "ㅇㅇ"]) heads.push((await fail("10분에", x)).title);
   check("[당구장] 결함 제목에는 기대한 값이나 절차가 아니라 실제로 본 것을 적는다", ["2,500원", "요금이 보이지 않음", "요금이 0원임", "요금이 2,500원으로 나온다", "안 됨"].every((x, i) => heads[i].endsWith(": " + x)) && heads.slice(5).every((x) => x.endsWith("기대 결과와 다름")), heads.map((x) => x.split("이다")[1] ?? x).join(" / "));
+  const worst = [];
+  for (const x of ["결제가 두 번 됨", "돈이 두 번 빠져나감", "흰 화면만 나옴"]) worst.push((await fail("10분에", x)).severity);
+  const calm = [];
+  for (const x of ["결제 버튼을 두 번 눌러야 함", "결제가 두 번 되지 않음", "화면이 늦게 열림"]) calm.push((await fail("10분에", x)).severity);
+  check("[당구장] 결제가 두 번 되거나 흰 화면만 나오면 가장 급한 결함으로 적는다", worst.every((x) => x === "Critical") && calm.every((x) => x === "Major"), [...worst, "|", ...calm].join(" "));
   // (당구장 결함 끝)
   // (당구장 점검 끝)
 }
