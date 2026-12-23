@@ -269,8 +269,8 @@ export function syncDefects(p: Project, run: Run) {
   for (const r of run.results) {
     // 해결로 닫은 결함이 다시 실패하면 그 결함을 다시 연다
     const open = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.status !== "dismissed");
-    if (r.status === "PASS" && open) open.passedRunId = run.id;
-    if (r.status !== "FAIL") continue;
+    if (finalStatus(r) === "PASS" && open) open.passedRunId = run.id;
+    if (finalStatus(r) !== "FAIL") continue;
     if (open && open.runId === run.id) continue;
     // 다른 결함으로 묶어 둔 TC면 새로 만들지 않고 그 결함이 되풀이된 것으로 센다
     const merged = !open && p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.duplicateOf);
@@ -299,7 +299,7 @@ export function syncDefects(p: Project, run: Run) {
   }
   for (const d of again) {
     d.passedRunId = undefined;
-    if (!run.results.some((r) => r.tcId === d.tcId && r.status === "FAIL")) d.seen = (d.seen ?? 1) + 1;
+    if (!run.results.some((r) => r.tcId === d.tcId && finalStatus(r) === "FAIL")) d.seen = (d.seen ?? 1) + 1;
     if (d.status === "resolved") {
       d.status = d.jiraKey ? "registered" : "draft";
       d.reopenedRunId = run.id;
@@ -311,6 +311,7 @@ export function syncDefects(p: Project, run: Run) {
 
 /** QA가 결과를 다시 판정하면 결함도 따라간다. was는 판정을 바꾸기 전의 결과 */
 export function judgeDefect(p: Project, run: Run, r: RunResult, was: RunResult["status"]) {
+  if (run.status === "queued" || run.status === "running") return; // 실행이 끝날 때 판정까지 모아 한 번에 반영한다
   const status = finalStatus(r);
   const own = p.defects.filter((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion);
   const open = own.find((d) => d.status !== "dismissed");

@@ -2182,6 +2182,11 @@ async function carWash() {
   const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${runId}`)).text();
   const cards = judged.defects.filter((d) => html.includes(d.title)).map((d) => d.tcId);
   check("[세차장] 결과 리포트에 결함이 아니라고 판정한 것을 싣지 않는다", cards.join() === b, cards.join() || "없음");
+  const early = (await p.act("startManualRun", { tcIds: [c] })).project.runs[0].id;
+  await p.act("recordMany", { runId: early, adds: [{ tcId: c, status: "FAIL", message: "소리가 나지 않음" }] });
+  await p.act("judge", { runId: early, tcId: c, verdict: "false-fail" });
+  const closed = (await p.act("finishManualRun", { runId: early })).project;
+  check("[세차장] 실행이 끝나기 전에 오판으로 판정한 것은 끝난 뒤에도 결함이 되지 않는다", !closed.defects.some((d) => d.tcId === c), closed.defects.map((d) => d.tcId).join());
   // (세차장 점검 끝)
 }
 
