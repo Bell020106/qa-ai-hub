@@ -1,6 +1,5 @@
-import { isOpenDefect, type Project, type RunResult } from "./types";
+import { isOpenDefect, type Project, type RunResult } from "./types.ts";
 
-/** QA가 다시 판정했으면 그 판정을 결과로 본다 */
 /** QA 판정까지 반영한 결과 */
 export const finalStatus = (r: RunResult) => (r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
 
