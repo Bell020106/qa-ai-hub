@@ -213,7 +213,8 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     const parent = parents.at(-1);
     const node = put({ text, indent, kind: "bullet" });
     parents.push(node);
-    if (!parent) return;
+    // "QR 입장"처럼 짧아도 묶어 줄 윗줄이 없으면 그 자체로 읽는다
+    if (!parent) return void (node.keep = text.length >= 4 && /\s/.test(text));
     // 제목 바로 아래에서는 아주 짧은 것만 묶는다 ("- 회원 가입 기능"은 그 자체로 요구사항)
     if (isItem(text) && (parent.kind !== "heading" || text.length < 8)) {
       parent.kids.push(text);
@@ -238,7 +239,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     if (n.hidden && !n.kids.length) return [];
     const base = n.text.replace(/[:：]$/, "");
     let text = "";
-    if (n.kind === "heading") text = n.kids.length > 1 ? `${base}: ${n.kids.join(", ")}` : "";
+    if (n.kind === "heading") text = n.kids.length ? `${base}: ${n.kids.join(", ")}` : "";
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
     else if (!n.prefixed && (n.text.length >= 8 || n.keep || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) return [];
