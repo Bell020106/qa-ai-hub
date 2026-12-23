@@ -2155,6 +2155,15 @@ async function boardGameCafe() {
   const moved = [];
   for (const x of ["6명이 아니라 8명까지예요", "8명까지로 바꿔 주세요", "8명까지 가능하고 넘으면 막아요", "8명까지 돼요", "7명부터는 테이블 두 개로 나눠요"]) moved.push(await reply(x));
   check("[보드게임 카페] 한도를 바꾸는 답은 말투가 달라도 새 값으로 바꾼다", moved.slice(0, 4).every((x) => x.startsWith("answered 8명 9명") && !/까지예요|바꿔 주세요/.test(x)) && moved[2].includes("넘으면 막아요") && moved[4].startsWith("answered 6명 7명"), moved.join(" / "));
+  const vague = [];
+  for (const x of ["개발팀이랑 얘기해 볼게요", "다음 버전에서 할게요", "기획서대로요", "그대로 진행", "상관없어요", "https://docs.example.com/a 참고"]) vague.push(await reply(x));
+  const clear = [];
+  for (const x of ["무시합니다", "입력을 무시하고 6명만 받아요", "직원과 상의하라고 안내해요", "그대로 두고 경고만 보여 줘요"]) clear.push(await reply(x));
+  check("[보드게임 카페] 말은 있지만 정해지지 않은 답은 미해결로 두고 기대 결과에 넣지 않는다", vague.every((x) => x.startsWith("open") && x.includes("안내 문구가 노출된다")) && clear.every((x) => x.startsWith("answered")), [...vague, ...clear].map((x) => x.slice(0, 60)).join(" / "));
+  const c = await create({ name: "보드게임 카페 정책", platforms: ["iOS"], targetUrl: "", spec: "# 카페\n- 예약은 5명까지 할 수 있다.", policy: "- 예약은 3명까지 할 수 있다." });
+  const clashQ = (await c.act("analyze")).project.analysis.questions.find((q) => q.category === "정책 충돌");
+  const chosen = (await c.act("answerQuestion", { qid: clashQ.id, answer: "기획서대로요" })).project.analysis.questions.find((q) => q.id === clashQ.id);
+  check("[보드게임 카페] 어느 쪽이 맞느냐는 물음에는 '기획서대로요'가 답이다", chosen.status === "answered", chosen.status);
   // (보드게임 카페 답변 끝)
   // (보드게임 카페 점검 끝)
 }

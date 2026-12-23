@@ -13,6 +13,14 @@ const LATER = /(?:오늘|내일|모레|이번 ?주|다음 ?주|[월화수목금]
 /** "기존과 동일": 무엇이 맞는 결과인지 알 수 없다 */
 const SAME_AS = /^(?:기존|이전|예전|위|앞)(?:과|와|이랑|랑|처럼|대로)?\s*(?:동일|같|(?:그대로|하)|유지)?[가-힣 ]{0,8}[\s.!~]*$/;
 
+/** "개발팀이랑 얘기해 볼게요", "다음 버전에서 할게요": 지금 무엇이 맞는지는 아직 모른다 */
+const TALK = /(?:얘기|이야기|상의|논의|의논|확인|문의|검토|고민)(?:를|을|는)?\s?(?:해 ?볼게|해 ?보겠|해 ?봐야|해 ?보고|좀 해|하고 (?:알려|답|말))/;
+const NEXT_TIME = /(?:다음|차기|이후) ?(?:버전|배포|릴리스|릴리즈|분기|스프린트|차수)(?:에서|에|으로|때)?\s*(?:할게|하겠|진행|반영|처리|추가|고려|볼게|넘기|넘길)/;
+/** "기획서대로요", "그대로 진행": 기획서에 없어서 물었는데 기획서대로라고 하면 알 수 없다 */
+const AS_WRITTEN = /^(?:(?:기획서|문서|적힌|써 ?있는|있는|원래|지금|현재)(?:에 (?:적힌|있는|쓴))?\s?)?(?:그?대로)(?:\s?(?:요|입니다|이에요|예요|해 ?주세요|진행[가-힣 ]{0,6}|가시?죠|갈게요|가요|하면 ?(?:돼요|됩니다)|두세요|유지[가-힣 ]{0,6}))?[\s.!~]*$/;
+const ANYTHING = /^(?:상관 ?없|아무거나|아무렇게나|편한 ?대로|알아서|무시해도)[가-힣 ]{0,12}[\s.!~]*$/;
+const LINK_ONLY = /^(?:[가-힣 ]{0,8}[:：]?\s*)?https?:\/\/\S+\s*[가-힣 ]{0,12}[\s.!~]*$/;
+
 /** 네/아니요로는 답이 되지 않는 물음 */
 const OPEN_QUESTION = /(어떤|어떻게|어느|무엇|무슨|몇|언제|누가|누구|얼마|어디|정의해|정해 주세요|알려 주세요)/;
 
@@ -25,6 +33,11 @@ export function answerGap(question: string, answer?: string): string | undefined
   // 문구나 수치까지 적었으면 "추후 변경될 수 있음" 같은 말이 있어도 답으로 본다
   if (UNDECIDED.test(a) && a.length <= 40 && !/["“”\d]/.test(a)) return "아직 정해지지 않았다는 답변";
   if (LATER.test(a) && a.length <= 40 && !/["“”]/.test(a)) return "나중에 알려 주겠다는 답변";
+  if ((TALK.test(a) || NEXT_TIME.test(a)) && a.length <= 40 && !/["“”]/.test(a)) return "아직 정해지지 않았다는 답변";
+  if (LINK_ONLY.test(a)) return "링크만 있어 내용을 알 수 없는 답변";
+  // "어느 쪽이 맞나요?"에는 "기획서대로요"가 답이다
+  if (AS_WRITTEN.test(a) && OPEN_QUESTION.test(question) && !question.startsWith("기획서는 ")) return "기획서에 없어 물은 것이라 알 수 없는 답변";
+  if (ANYTHING.test(a) && OPEN_QUESTION.test(question)) return "무엇이 맞는 결과인지 알 수 없는 답변";
   if (SAME_AS.test(a)) return "무엇과 같은지 알 수 없는 답변";
   if ((YES_ONLY.test(a) || NO_ONLY.test(a)) && OPEN_QUESTION.test(question)) return "네/아니요로는 알 수 없는 문의";
   return undefined;
