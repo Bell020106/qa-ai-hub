@@ -2129,6 +2129,28 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function climbingGym() {
+  // ── 클라이밍장: 여러 모양으로 쓴 기획서 읽기 ──
+  const spec = "# 클라이밍장 앱\n## 이용\n- 처음 온 사람은 안전 교육을 받아야 벽에 오를 수 있다.\n- 안전 교육은 6개월마다 다시 받아야 한다.\n- 키가 120cm보다 작으면 보호자가 함께 있어야 한다.\n- 한 벽에는 한 번에 세 명까지 오를 수 있다.\n- 신발은 빌릴 수 있고 한 켤레에 3,000원이다.\n- 10회권은 다른 사람과 같이 쓸 수 있다.\n- 10회권은 산 날부터 3개월 안에 써야 한다.\n## 문제\n- 문제는 색깔로 난이도를 나눈다.\n- 문제를 풀면 완등 표시를 할 수 있다.\n- 문제는 2주마다 바뀐다.\n- 바뀐 문제의 완등 기록은 남는다.\n- 영상을 올리면 다른 회원이 볼 수 있다.\n- 완등을 많이 한 순서로 순위를 보여 준다.\n## 강습\n- 강습은 네 명이 모이면 열린다.\n- 다치면 직원에게 바로 알릴 수 있다.";
+  const start = (text) => create({ name: "클라이밍장 시험", domain: "custom", domainName: "클라이밍장", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  const reads = async (name, text, expected) => {
+    const x = await start(text);
+    await x.act("analyze");
+    const got = (await x.act("design")).project.design.requirements.map((r) => r.description);
+    check(`[클라이밍장] ${name}`, got.join("\n") === expected.join("\n"), got.join(" / "));
+  };
+  await reads("제목에 일정·이력·담당이 있어도 기능이면 규칙을 읽는다", "# 클라이밍장\n## 추진 배경\n- 회원이 늘어 앱을 만든다.\n## 일정 관리\n- 강습 일정을 등록한다.\n## 대여 이력\n- 지난 대여를 모두 보여 준다.\n## 담당 강사\n- 담당 강사를 바꿀 수 있다.\n## 배경 음악\n- 배경 음악을 끌 수 있다.\n## 개발 일정\n- 3월에 개발을 시작한다.\n## 변경 이력\n- 1.0 처음 작성했다.\n## 담당자\n- 기획은 김하나가 맡는다.", ["강습 일정을 등록한다.","지난 대여를 모두 보여 준다.","담당 강사를 바꿀 수 있다.","배경 음악을 끌 수 있다."]);
+  // (클라이밍장 읽기 끝)
+  // (클라이밍장 점검 끝)
+}
+
 async function drivingSchool() {
   // ── 운전학원: 짧은 규칙, 정한 리스크, 수동 실행 되돌리기 ──
   const spec = "# 운전학원 앱\n## 수강\n- 필기시험에 붙어야 기능 수업을 들을 수 있다.\n- 기능 수업은 4시간을 채워야 시험을 볼 수 있다.\n- 하루에 운전은 4시간까지만 배울 수 있다.\n- 강사는 여자와 남자 중에서 고를 수 있다.\n- 수업 시간에 10분 늦으면 수업을 받을 수 없다.\n## 시험\n- 시험에 떨어지면 3일 뒤에 다시 볼 수 있다.\n- 시험은 100점에서 시작해 실수할 때마다 점수를 뺀다.\n- 80점이 넘으면 합격이다.\n- 안전벨트를 매지 않으면 바로 떨어진다.\n- 연습 면허는 1년 동안 쓸 수 있다.\n## 셔틀\n- 셔틀은 전날 저녁까지 신청한다.\n- 셔틀 기사의 전화번호를 볼 수 있다.\n- 비가 와도 수업은 한다.\n- 차가 고장 나면 다른 차로 바꿔 준다.\n- 수강료는 세 번에 나눠 낼 수 있다.";
@@ -4966,7 +4988,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
