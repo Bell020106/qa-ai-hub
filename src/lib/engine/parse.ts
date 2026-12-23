@@ -46,7 +46,7 @@ const BULLET = /^(?:\(?\d+[.)]\s|\d{1,2}-\d{1,2}[.)]\s|[ⅰ-ⅹ][.)]\s|[-–—�
 /** "1.1 주차는 …" */
 const DOTTED = /^\d{1,2}(?:[.-]\d{1,2}){1,3}[.)]?\s+(?=[가-힣"])(.+)$/;
 const SENTENCE = /(다|요|함|됨|음|불가|가능|금지|필수|제공|노출|표시|이동|처리|제한|적용|확인)\.?$/;
-const LOOKS_LIKE_RULE = /(다\.?$|다\. |제공|노출|가능|불가|해야)/;
+const LOOKS_LIKE_RULE = /(다\.?$|(?<!나|가|이에|예|세)요\.?$|다\. |제공|노출|가능|불가|해야)/;
 
 /** "환불은 없다.", "주차 불가", "1인 1매"처럼 짧아도 그 자체로 규칙인 글 */
 const isShortRule = (t: string) => (t.length >= 5 && /(?:^|\s).+(?:없다|있다|한다|된다|이다|료다|않는다|[가-힣]+\s[가-힣]+다)\.?$/.test(t)) || /[가-힣] ?(?:없음|있음|불가|금지|필수|무료|유료)\.?$/.test(t) || /^(?:1인|하루|한 번에|최대|최소) ?\d+ ?[가-힣]{1,2}$/.test(t);
@@ -79,6 +79,22 @@ function limitCells(row: string[], header: string[]) {
     [heads[i], cells[i], cells[i + 1]] = [name, `${cells[i]}부터 ${cells[i + 1]}까지`, ""];
   });
   return [cells, heads] as const;
+}
+
+/** 인사말. "감사합니다" 문구를 보여 준다는 규칙은 해당하지 않는다 */
+const GREETING = /^(?:안녕하세요|안녕하십니까|감사합니다|고맙습니다|수고하세요|수고하십니다)[.!~\s]*$|^.{0,20}(?:공유|전달|송부) ?드립니다[.!]?$|^.{0,20}(?:확인|검토|참고) ?(?:부탁 ?드립니다|부탁드려요|바랍니다)[.!]?$/;
+/** 앞 문장에 이어지는 말. 떼어 놓으면 무엇에 대한 규칙인지 알 수 없다 */
+const FOLLOWS = /^(?:단|다만|이때|이 때|그때|이 경우|그 경우|그러면|그래서|그리고|또|또한|하지만|그러나|이후|그 ?후|이는|이를|이것|그것|여기서|왜냐하면|예를 들어)(?=[\s,])/;
+
+/** 목록으로 나누지 않고 이어 쓴 글을 문장마다 나눈다. 따옴표나 괄호 안에서는 나누지 않는다 */
+function sentences(l: string): string[] {
+  const t = l.trim();
+  if (!t || /^[#|>]|^\d{1,2}[.)-]|\t/.test(t) || BULLET.test(t)) return [l];
+  const cut = t.split(/(?<=[다요][.!])\s+(?=[가-힣A-Za-z0-9"“])/);
+  const closed = (s: string) => (s.match(/"/g)?.length ?? 0) % 2 === 0 && s.split("(").length === s.split(")").length && s.split("“").length === s.split("”").length;
+  const parts = cut.reduce<string[]>((out, s) => (out.length && (FOLLOWS.test(s) || !closed(out.at(-1)!)) ? [...out.slice(0, -1), `${out.at(-1)} ${s}`] : [...out, s]), []);
+  const kept = parts.filter((s) => !GREETING.test(s));
+  return kept.length === 1 && kept[0] === t ? [l] : kept;
 }
 
 /** 표 한 줄 → "새싹: 하루 댓글 수 10개 / 가입 7일 이내" */
@@ -127,7 +143,7 @@ export function parseSpec(spec: string): ParsedSpec {
 function read(spec: string, skipProse: boolean): ParsedSpec {
   const nodes: Node[] = [];
   const open: string[] = [];
-  const lines = tabsToTable(spec.split(/\r?\n/));
+  const lines = tabsToTable(spec.split(/\r?\n/)).flatMap(sentences);
   // "1.5 배속으로 …"를 번호로 읽지 않도록, 같은 꼴이 두 줄 이상일 때만 번호로 본다
   const dotted = lines.filter((l) => DOTTED.test(l.trim())).length > 1;
   let section: "rule" | "excluded" | "prose" | "open" = "rule";
