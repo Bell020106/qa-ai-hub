@@ -2175,6 +2175,7 @@ async function sideDishShop() {
   const ref = v.analysis.questions.filter((q) => q.reqRef).every((q) => v.design.requirements.find((r) => r.id === q.reqRef)?.description === q.basis);
   const over = (s) => v.tcs.find((t) => t.testData.includes(s))?.expected ?? "없음";
   check("[반찬 가게] 예전에 분석한 과제를 다시 설계해도 PM 답변이 제 규칙에 들어간다", ref && over("6개").includes("반찬은") && over("101자").includes("후기는"), `${over("6개")} / ${over("101자")}`);
+  check("[반찬 가게] 세 가지부터 주문을 2가지, 3가지, 같은 것만 3개로 확인한다", want("가지부터", "반찬 2가지").includes("1가지를 더") && want("가지부터", "반찬 3가지") .startsWith("주문할 수 있다") && want("가지부터", "같은 반찬만").includes("PM에게") && asked("가지부터").includes("여러 개"), `${data("가지부터")} | ${asked("가지부터")}`);
   // (반찬 가게 점검 끝)
 }
 
