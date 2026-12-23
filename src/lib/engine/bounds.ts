@@ -53,6 +53,7 @@ export interface Bound {
   grain?: string;
   /** "평일 09:00부터 18:00까지": 주말 같은 시각도 확인한다 */
   weekday?: string;
+  days?: string;
   /** 경계 말고 더 확인할 것: 여러 번 했을 때 남는 점수, 할인 전 금액 기준 */
   more?: Extra[];
   /** "2km까지 3,000원, 이후 500m마다 500원": 경계 대신 구간마다 계산한 요금을 확인한다 */
@@ -390,8 +391,9 @@ export function extractBounds(text: string): Bound[] {
     const base = { unit: TIME, inclusive: true, step: every ? Number(every[1]) * (every[2] === "시간" ? 60 : 1) : 1 };
     // "평일 09:00부터 18:00까지이고 이후 신청은 다음 날 접수된다"
     const beyond = text.slice(end).match(/^\s*(?:까지)?[^.]{0,12}?(?:고|며|[,，])\s*((?:이후|그 ?이후|그 외|이외|마감 후)[^.]+)/)?.[1];
-    const weekday = /평일[은에는]*\s*$/.test(text.slice(0, m.index));
-    add({ ...base, value: from, kind: "min", text: `${clock(from)} 이후`, ...(weekday && { weekday: `토요일 ${clock(from + 60)}` }), ...(every && { grain: `${every[1]}${every[2]} 단위` }) }, m.index, end);
+    const before = text.slice(0, m.index);
+    const days = /(?:평일(?:은|에|에는|에만)?|월요일(?:부터|에서|[~∼～-])\s*금요일(?:까지)?(?:만|는)?)\s*$/.test(before) ? "평일" : /주말에만\s*$/.test(before) ? "주말" : undefined;
+    add({ ...base, value: from, kind: "min", text: `${clock(from)} 이후`, ...(days && { weekday: `${days === "평일" ? "토요일" : "월요일"} ${clock(from + 60)}`, days }), ...(every && { grain: `${every[1]}${every[2]} 단위` }) }, m.index, end);
     add({ ...base, value: to, kind: "max", text: `${clock(to)} 이전`, ...(beyond && { beyond }) }, m.index + 1, end);
   }
   const ranged = out.some((b) => b.unit === TIME && !b.event);
@@ -694,7 +696,7 @@ export function boundPoints(bounds: Bound[]): BoundPoint[] {
       const odd = formatValue(b.value + (b.kind === "min" ? 1 : -1) * (b.step > 1 ? Math.floor(b.step / 2) : b.step / 2), b);
       out.push({ label: `${b.grain}에 맞지 않는 값 (${odd})`, value: odd, inside: false, conditional: false, expected: `고를 수 없거나 저장되지 않는다(${b.grain}만 가능)` });
     }
-    if (b.weekday && !b.conditional) out.push({ label: `평일이 아닌 날 (${b.weekday})`, value: b.weekday, inside: false, conditional: false, expected: "평일이 아니므로 시간 안이어도 접수·허용되지 않거나 다음 영업일로 넘어간다" });
+    if (b.weekday && !b.conditional) out.push({ label: `${b.days}이 아닌 날 (${b.weekday})`, value: b.weekday, inside: false, conditional: false, expected: b.days === "평일" ? "평일이 아니므로 시간 안이어도 접수·허용되지 않거나 다음 영업일로 넘어간다" : "주말이 아니므로 시간 안이어도 접수·허용되지 않는다" });
     const other = bounds.find((o) => isFork(o, b));
     // 같은 단위의 하한·상한이 짝을 이루면(하한 ≤ 상한) 한 범위로 보고 함께 판정한다
     const pair = bounds.find((o) => o !== b && o.unit === b.unit && o.kind !== b.kind && o.conditional === b.conditional && (b.kind === "min" ? b.value <= o.value : o.value <= b.value));
