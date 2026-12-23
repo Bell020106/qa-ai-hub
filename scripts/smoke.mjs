@@ -2186,6 +2186,7 @@ async function drivingSchool() {
     await browser.close();
   }
   // (운전학원 흐름 끝)
+  check("[운전학원] 필기시험을 보지 않은 때, 떨어진 때, 붙은 때로 확인한다", want("필기시험에", "보지 않음").includes("무엇을 먼저") && want("필기시험에", "떨어짐").includes("없다") && want("필기시험에", "에 붙음").includes("수 있다") && asked("필기시험에").includes("다른 곳"), `${data("필기시험에")} | ${asked("필기시험에")}`);
   // (운전학원 점검 끝)
 }
 
