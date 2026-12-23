@@ -10,10 +10,25 @@ export function copyProject(p: Project, name: string): Project {
 
 const FORMAT = "qa-ai-hub-project";
 
+/**
+ * 준비 동작에서 비밀번호를 넣는 칸. 칸 이름으로 알 수 없으면(css=input[name=p]) 로그인 차례로 짐작한다:
+ * 두 칸 이상 채우고 누르기 바로 앞의 칸. 잘못 짐작해도 받은 사람이 값을 다시 넣으면 된다
+ */
+function passwordFills(setup: Action[]) {
+  return setup.filter((a, i) => {
+    if (a.type !== "fill" || !a.value || /^\{\{.*\}\}$/.test(a.value)) return false;
+    if (/비밀번호|암호|passw|pwd/i.test(a.target ?? "")) return true;
+    return setup[i - 1]?.type === "fill" && ["click", "press"].includes(setup[i + 1]?.type ?? "");
+  });
+}
+
 /** 다른 PC의 허브로 넘길 파일. 스크린샷은 빼고, 준비 동작에 그대로 적은 비밀번호는 가린다 */
 export function toFile(p: Project) {
   const x = structuredClone(p);
-  for (const a of x.setup ?? []) if (a.type === "fill" && /비밀번호|암호|passw|pwd/i.test(a.target ?? "") && a.value && !/^\{\{.*\}\}$/.test(a.value)) a.value = "{{TEST_PASSWORD}}";
+  const passwords = passwordFills(x.setup ?? []);
+  const plain = new Set(passwords.map((a) => a.value));
+  // 같은 비밀번호를 TC의 실행 동작에도 적었으면 함께 가린다
+  for (const a of [...passwords, ...x.tcs.flatMap((t) => t.actions).filter((a) => a.type === "fill" && plain.has(a.value) && a.value!.length >= 4)]) a.value = "{{TEST_PASSWORD}}";
   for (const d of x.defects) delete d.screenshot;
   for (const r of x.runs.flatMap((r) => r.results)) delete r.screenshot;
   delete x.scan;

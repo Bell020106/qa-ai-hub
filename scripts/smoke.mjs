@@ -2159,6 +2159,10 @@ async function fishingBoat() {
     const v = await wait(w, (x) => ["done", "error"].includes(x.runs[0].status));
     const kept = JSON.stringify([v.runs, v.defects]);
     check("[낚싯배] 화면이 비밀번호를 되풀이해도 결과와 결함에는 가려서 남긴다", v.runs[0].results[0]?.status === "FAIL" && v.defects.length === 1 && kept.includes("비밀번호 ••••") && !kept.includes(secret), v.runs[0].results[0]?.message ?? v.runs[0].error);
+    await w.act("updateTc", { tcId: tc, patch: { actions: [{ type: "goto", target: "/" }, { type: "fill", target: "css=input[name=p]", value: secret }] } });
+    const file = await (await fetch(`${HUB}/api/projects/${w.id}/export?type=project-json`)).text();
+    const sent = JSON.parse(file).project;
+    check("[낚싯배] 칸 이름으로 알 수 없는 비밀번호도 과제 파일에서 가리고 아이디는 둔다", !file.includes(secret) && sent.setup[1].value === "captain" && sent.setup[2].value === "{{TEST_PASSWORD}}" && sent.tcs[0].actions[1].value === "{{TEST_PASSWORD}}", sent.setup.map((x) => x.value ?? x.type).join(" → "));
     // (낚싯배 비밀번호 끝)
   } finally {
     site.closeAllConnections();
