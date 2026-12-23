@@ -2172,6 +2172,7 @@ async function marathon() {
   check("[마라톤] 티셔츠 크기를 고르지 않은 때, 다 떨어진 때, 여러 명으로 확인한다", want("티셔츠", "고르지 않고").includes("알려 준다") && want("티셔츠", "떨어진").includes("없다고") && want("티셔츠", "세 명").includes("따로") && asked("티셔츠").includes("나중에"), `${data("티셔츠")} | ${asked("티셔츠")}`);
   check("[마라톤] 번호표 보내기를 주소를 바꾼 때와 취소한 사람으로 확인한다", want("일주일 전에", "하루 전에 주소").includes("새 주소") && want("일주일 전에", "취소함").includes("보내지 않는다") && asked("일주일 전에").includes("어디서"), `${data("일주일 전에")} | ${asked("일주일 전에")}`);
   check("[마라톤] 잃어버린 번호표를 찾은 때, 남이 받으려 할 때로 확인한다", want("잃어버리면", "찾음").includes("하나만") && want("잃어버리면", "이름을 대고").includes("본인") && asked("잃어버리면").includes("돈을"), `${data("잃어버리면")} | ${asked("잃어버리면")}`);
+  check("[마라톤] 5km 기록을 빠진 곳과 두 번 찍힌 때로 확인한다", want("5km마다", "찍히지 않고").includes("빈 것으로") && want("5km마다", "두 번 찍힘").includes("한 번만") && asked("5km마다").includes("완주로"), `${data("5km마다")} | ${asked("5km마다")}`);
   // (마라톤 점검 끝)
 }
 
