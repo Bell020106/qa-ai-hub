@@ -4,9 +4,9 @@ import { getProject } from "@/lib/db";
 import { defectMarkdown, jiraPayload } from "@/lib/jira";
 import { byUrgency } from "@/lib/types";
 import { reportHtml } from "@/lib/report";
-import { traceOf, traceText } from "@/lib/trace";
+import { finalStatus, traceOf, traceText } from "@/lib/trace";
 import { toFile } from "@/lib/transfer";
-import { TC_BATCH, TC_COLUMNS, type Project } from "@/lib/types";
+import { TC_BATCH, TC_COLUMNS, type Project, type RunResult } from "@/lib/types";
 import { RUN_COLUMNS } from "@/lib/runImport";
 import { writeXlsx, type Sheet } from "@/lib/xlsx";
 
@@ -20,11 +20,13 @@ const cell = (v: unknown) => {
 };
 
 
+const resultText = (r?: RunResult) => (r ? finalStatus(r) : "미실행");
+
 function tcRows(p: Project, ids?: string[]): unknown[][] {
   const rows = p.tcs.filter((t) => t.status !== "deleted" && (!ids || ids.includes(t.id)));
   // 지금 TC로 실행한 가장 최근 결과
   const last = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id);
-  return [[...TC_COLUMNS.map(([, label]) => label), "최근 결과", "실행 메모", TC_BATCH], ...rows.map((t) => [...TC_COLUMNS.map(([k]) => (k === "status" ? STATUS[t.status] : k === "automatable" ? (t.automatable ? "Y" : "N") : t[k])), last(t.id)?.status ?? "미실행", last(t.id)?.message, p.tcVersion ?? 0])];
+  return [[...TC_COLUMNS.map(([, label]) => label), "최근 결과", "실행 메모", TC_BATCH], ...rows.map((t) => [...TC_COLUMNS.map(([k]) => (k === "status" ? STATUS[t.status] : k === "automatable" ? (t.automatable ? "Y" : "N") : t[k])), resultText(last(t.id)), last(t.id)?.message, p.tcVersion ?? 0])];
 }
 
 const tcSheet = (p: Project, ids?: string[]): Sheet => ({

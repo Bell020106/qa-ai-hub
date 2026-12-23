@@ -2176,6 +2176,9 @@ async function carWash() {
   const listed = JSON.stringify(await (await fetch(`${HUB}/api/projects`)).json());
   const mine = listed.slice(listed.indexOf(p.id));
   check("[세차장] 첫 화면의 마지막 실행 결과도 다시 내린 판정을 따른다", /"pass":2,"fail":1,"blocked":0/.test(mine.slice(0, 3000)), mine.match(/"pass":\d+,"fail":\d+,"blocked":\d+/)?.[0]);
+  const csv = (await (await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`)).text()).split("\r\n");
+  const cells = [a, b, c].map((id) => csv.find((l) => l.includes(id))?.match(/"?(PASS|FAIL|BLOCKED)"?/)?.[1]);
+  check("[세차장] TC 엑셀의 최근 결과도 다시 내린 판정을 따른다", cells.join() === "PASS,FAIL,PASS", cells.join());
   // (세차장 점검 끝)
 }
 
