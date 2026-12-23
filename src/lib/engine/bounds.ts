@@ -314,6 +314,9 @@ export function plainNumbers(text: string): string {
   // "2026년 12월까지", "12/24까지"
   text = text.replace(/(?<!월\s*(?:부터|[~∼～-])\s*(?:\d{4}년\s*)?)((?:\d{4}년\s*)?)(?<!\d)(\d{1,2})월(?=\s*까지)/g, (all, y: string, mo: string) => (Number(mo) >= 1 && Number(mo) <= 12 ? `${y}${mo}월 ${new Date(Date.UTC(Number(y.slice(0, 4)) || 2025, Number(mo), 0)).getUTCDate()}일` : all));
   text = text.replace(/(?<![\d/.])(\d{1,2})\/(\d{1,2})(?![\d/])(?=\s*(?:까지|부터|이후|이전))/g, (all, mo: string, d: string) => (Number(mo) <= 12 && Number(d) > 4 && Number(d) <= 31 ? `${mo}월 ${d}일` : all));
+  // "1만 원에서 5만 원까지", "1만~5만원"
+  const won = `((?:\\d[\\d,]*(?:\\.\\d+)?|[${DIGIT}](?=[십백천만억])|[십백천만억]|\\s(?=[\\d${DIGIT}십백천만억]))+)`;
+  text = text.replace(new RegExp(`(?<![가-힣\\d.,])${won}\\s*원?\\s*(부터|에서|[~∼～])\\s*${won}\\s*원`, "g"), (all, a: string, mid: string, b: string) => (/[십백천만억]/.test(a + b) ? `${koreanNumber(a).toLocaleString("ko-KR")}원${mid} ${koreanNumber(b).toLocaleString("ko-KR")}원` : all));
   // (읽기 쉬운 수 끝)
   return text;
 }
