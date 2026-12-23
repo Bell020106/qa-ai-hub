@@ -2166,6 +2166,7 @@ async function marathon() {
   } finally {
     for (const id of made) await send(`/${id}`, undefined, "DELETE");
   }
+  check("[마라톤] 대회 한 달 전 마감을 전날, 다음 날, 적는 사이로 확인한다", want("한 달 전에", "하루 전").includes("수 있다") && want("한 달 전에", "하루 뒤").includes("마감되었다고") && asked("한 달 전에").includes("몇 시까지"), `${data("한 달 전에")} | ${asked("한 달 전에")}`);
   // (마라톤 점검 끝)
 }
 
