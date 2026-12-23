@@ -240,4 +240,20 @@ app.on("will-quit", () => {
     try { c.kill(); } catch {}
   }
 });
+// 고치던 글이 있으면 창을 닫거나 새로고침하기 전에 묻는다. Electron은 묻는 창을 띄워 주지 않고 그냥 멈춘다
+app.on("browser-window-created", (_, win) => {
+  win.webContents.on("will-prevent-unload", (e) => {
+    const picked = dialog.showMessageBoxSync(win, {
+      type: "question",
+      title: "QA AI Hub",
+      message: "저장하지 않은 내용이 있습니다.",
+      detail: "나가면 고치던 글이 사라집니다.",
+      buttons: ["나가기", "계속 쓰기"],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (picked === 0) e.preventDefault(); // 여기서 preventDefault는 '막지 말고 나가라'는 뜻
+  });
+});
 app.on("window-all-closed", () => app.quit());

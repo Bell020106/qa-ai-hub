@@ -115,14 +115,12 @@ export default function ProjectView({ id }: { id: string }) {
     }
   }, [id, load, show]);
 
-  // 새로고침하거나 탭을 닫을 때도 고치던 글을 지킨다. 설치한 앱은 묻는 창 없이 닫히지 않게 되므로 브라우저에서만 묻는다
-  const desktop = view?.env.desktop;
+  // 새로고침하거나 탭을 닫을 때도 고치던 글을 지킨다. 설치한 앱에서는 electron/main.cjs가 묻는 창을 띄운다
   useEffect(() => {
-    if (desktop !== false) return;
     const ask = (e: BeforeUnloadEvent) => { if (unsaved.current) e.preventDefault(); };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
-  }, [desktop]);
+  }, []);
 
   // 뒤로 가기·앞으로 가기로 단계를 옮긴다
   useEffect(() => {
