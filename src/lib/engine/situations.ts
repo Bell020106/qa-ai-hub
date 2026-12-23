@@ -7231,7 +7231,7 @@ function banAfterAbsences(text: string): Situations | undefined {
 
 /** "작가를 만나는 날은 책을 산 사람만 신청할 수 있다" */
 function buyersOnly(text: string): Situations | undefined {
-  const m = text.match(/^([가-힣 ]+?)[은는] ([가-힣 ]+?)[을를] (산|구매한|예매한) (?:사람|회원|고객)만 (신청|예약|참여|응모)할 수 있다/);
+  const m = text.match(/^([가-힣 ]+)[은는] ([가-힣]+)[을를] (산|구매한|예매한) (?:사람|회원|고객)만 (신청|예약|참여|응모)할 수 있다/);
   if (!m) return undefined;
   const [, , what, how, act] = m;
   return { axis: "정상", note: `${josa(what, "을", "를")} ${how} 사람만 ${act}`, ask: `언제부터 산 것을 세는지, 다른 곳에서 산 것도 되는지에 따라`, points: [
