@@ -2174,6 +2174,7 @@ async function marathon() {
   check("[마라톤] 잃어버린 번호표를 찾은 때, 남이 받으려 할 때로 확인한다", want("잃어버리면", "찾음").includes("하나만") && want("잃어버리면", "이름을 대고").includes("본인") && asked("잃어버리면").includes("돈을"), `${data("잃어버리면")} | ${asked("잃어버리면")}`);
   check("[마라톤] 5km 기록을 빠진 곳과 두 번 찍힌 때로 확인한다", want("5km마다", "찍히지 않고").includes("빈 것으로") && want("5km마다", "두 번 찍힘").includes("한 번만") && asked("5km마다").includes("완주로"), `${data("5km마다")} | ${asked("5km마다")}`);
   check("[마라톤] 5시간 제한을 1초 전, 1초 뒤, 늦게 출발한 때, 차를 탄 때로 확인한다", want("5시간 안에", "4시간 59분").includes("기록된다") && want("5시간 안에", "5시간 1초").includes("않는다") && want("5시간 안에", "차를 타고").includes("않는다") && asked("5시간 안에").includes("출발선"), `${data("5시간 안에")} | ${asked("5시간 안에")}`);
+  check("[마라톤] 기록증을 완주하지 못한 사람, 긴 이름, 고친 기록으로 확인한다", want("기록증을", "못한 사람").includes("받을 수 없고") && want("기록증을", "30자").includes("잘리거나") && want("기록증을", "고쳐짐").includes("고친 기록") && asked("기록증을").includes("언제까지"), `${data("기록증을")} | ${asked("기록증을")}`);
   // (마라톤 점검 끝)
 }
 
