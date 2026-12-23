@@ -2188,6 +2188,9 @@ async function zoo() {
   check("[동물원] '보인다'와 '보입니다'를 같은 규칙으로 읽는다", seenCounts[0] === 10 && seenCounts[0] === seenCounts[1], seenCounts.join(" / "));
   const glued = (await pipeline(await start(spec.replaceAll(" 준다.", "준다.")))).project;
   check("[동물원] '깎아준다'처럼 붙여 써도 똑같이 나눠 확인한다", glued.tcs.map((x) => x.depth3).join() === project.tcs.map((x) => x.depth3).join(), `${project.tcs.length}건, ${glued.tcs.length}건`);
+  const warned = (text) => start(`- ${text}\n- 하객이 QR 코드를 찍으면 좌석을 알려 준다`).then(pipeline).then((x) => x.project.analysis.questions.filter((q) => q.question.includes("벗어나면")).length);
+  const warnCounts = await Promise.all(["바람이 초속 15m를 넘으면 리프트를 멈춘다", "바람이 초속 15m를 넘으면 리프트를 멈춥니다.", "반주가 시작되고 30초 안에 끄면 곡 수가 줄지 않는다", "반주가 시작되고 30초 안에 끄면 곡 수가 줄지 않습니다."].map(warned));
+  check("[동물원] '합니다'로 썼다고 필요 없는 문의를 더 만들지 않는다", warnCounts[0] === 0 && warnCounts[0] === warnCounts[1] && warnCounts[2] === warnCounts[3], warnCounts.join(" / "));
   // (동물원 점검 끝)
 }
 

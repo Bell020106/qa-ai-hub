@@ -4,6 +4,8 @@
 // 그 값이 조건 안인지 밖인지까지 계산해 기대 결과를 다르게 쓴다.
 // ─────────────────────────────────────────────────────────────
 
+import { plainTone } from "./tone.ts";
+
 // "-40℃", "영하 10도"의 부호까지. "10-20자"의 하이픈은 부호가 아니다.
 const NUM = "(?:(?<![\\w가-힣)\\]%℃.])[-−]|영하\\s*)?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
 export const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
@@ -363,7 +365,7 @@ export function extractBounds(text: string): Bound[] {
       // "30분 단위로 예약하며 최대 8시간까지"
       const part = !grain && unit === "시간" ? text.match(/(\d+)\s*분\s*단위로\s*(?:예약|신청|선택|고르|고른|입력|설정|조절|대여|빌)/) : null;
       const step = part ? Number(part[1]) / 60 : grain ? Number(grain[1].replace(/,/g, "")) * (grain[2] ? SCALE[grain[2]] : 1) : 10 ** -decimals(num);
-      const after = text.slice(m.index + whole.length);
+      const after = plainTone(text.slice(m.index + whole.length));
       const conditional = /(면|넘는|지나서|지난|경과한|후에?|뒤에?)$/.test(whole) || isCondition(after);
       // "최근 90일까지 보관한다"도 기간이다
       const duration = /(동안|(?<!시)간)$/.test(whole) || (kind === "max" && /^[\d,.]+\s*(개월|일|주|년)$/.test(whole)) || (kind === "max" && /^(일|주|개월|년)$/.test(unit) && /^[을를]?\s*(보관|보존|유지|저장)/.test(after));
