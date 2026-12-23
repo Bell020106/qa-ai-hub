@@ -4,7 +4,7 @@ import { answerStatus } from "@/lib/answers";
 import { handle } from "@/lib/http";
 import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
-import { splitRequirements } from "@/lib/engine/rules";
+import { reqTexts } from "@/lib/reqs";
 import { checkDesign } from "@/lib/gates";
 import { finalStatus, VERDICT } from "@/lib/trace";
 import { analyze, applyDecisions, design, generateTcs, judgeDefect, regate, reviseSpec, syncDefects, syncManualRun, tcEdited, tcMetrics } from "@/lib/pipeline";
@@ -189,7 +189,7 @@ export async function POST(req: Request, { params }: Ctx) {
           if (question.length < 5) throw new HttpError(400, "물어볼 내용을 적어 주세요.");
           const list = p.analysis.questions;
           const n = Math.max(0, ...list.map((q) => Number(q.id.replace(/\D/g, "")) || 0)) + 1;
-          const basis = splitRequirements(p.spec)[Number(String(b.patch?.reqRef ?? "").replace(/\D/g, "")) - 1];
+          const basis = reqTexts(p)[Number(String(b.patch?.reqRef ?? "").replace(/\D/g, "")) - 1];
           list.push({ id: `Q-${String(n).padStart(2, "0")}`, priority, category: "정의 누락", reqRef: basis ? String(b.patch!.reqRef) : undefined, basis: basis ?? "", question, reason: "QA가 직접 추가", manual: true, status: "open" });
         }, "① QA가 문의 추가"));
 

@@ -2150,6 +2150,8 @@ async function sideDishShop() {
   const file = JSON.parse(JSON.stringify(await (await fetch(`${HUB}/api/projects/${old.id}/export?type=project-json`)).json()).replaceAll(JSON.stringify(before), JSON.stringify(now)));
   delete file.project.analysis.reqs;
   const x = await create({ file });
+  const added = (await x.act("addQuestion", { patch: { question: "후기는 지울 수 있나요?", priority: "P1", reqRef: "REQ-002" } })).project;
+  check("[반찬 가게] 예전 과제에 문의를 더해도 설계에 보이는 요구사항에 붙는다", added.analysis.questions.at(-1).basis === added.design.requirements[1].description, added.analysis.questions.at(-1).basis);
   // (반찬 가게 예전 과제 끝)
   await x.act("design");
   const v = (await x.act("generateTcs")).project;

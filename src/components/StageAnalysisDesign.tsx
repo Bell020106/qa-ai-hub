@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { splitRequirements } from "@/lib/engine/rules";
+import { reqTexts } from "@/lib/reqs";
 import { specChange } from "@/lib/specChange";
 import { readTable } from "@/lib/readFile";
 import FileLoad from "./FileLoad";
@@ -212,7 +213,7 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
           <button className="btn sm" aria-expanded={pasting} onClick={() => setPasting(!pasting)}>답변 붙여넣기</button>
         </div>
         {pasting && <AnswerPaste questions={a.questions} act={act} busy={busy} onDone={() => setPasting(false)} />}
-        <NewQuestion spec={p.spec} act={act} busy={busy} />
+        <NewQuestion p={p} act={act} busy={busy} />
         {openP0 > 0 && <div className="callout warn small mb">P0 문의 {openP0}건이 미해결입니다. 답변 없이 TC를 생성하면 해당 REQ는 '보류'로 설계되고 경고와 함께 넘어갑니다.</div>}
         {a.questions.length > 10 && <div className="row mb">
           <input style={{ maxWidth: 260 }} aria-label="문의 찾기" placeholder="번호·REQ·문장으로 찾기" value={find} onChange={(e) => setFind(e.target.value)} />
@@ -246,10 +247,10 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
 }
 
 /** 기획서를 읽다 QA가 떠올린 질문을 문의표에 더한다 */
-function NewQuestion({ spec, act, busy }: { spec: string; act: StageProps["act"]; busy: string | null }) {
+function NewQuestion({ p, act, busy }: { p: StageProps["view"]["project"]; act: StageProps["act"]; busy: string | null }) {
   const blank = { question: "", priority: "P1", reqRef: "" };
   const [f, setF] = useState<typeof blank | null>(null);
-  const reqs = useMemo(() => splitRequirements(spec), [spec]);
+  const reqs = useMemo(() => reqTexts(p), [p]);
   if (!f) return <div className="row mb"><button className="btn sm" onClick={() => setF(blank)}>+ 문의 추가</button><span className="small muted">기획서를 읽다 떠오른 질문을 더하세요. 다시 분석해도 남습니다.</span></div>;
   return (
     <form className="row mb" onSubmit={async (e) => { e.preventDefault(); if (await act({ type: "addQuestion", patch: f }, "문의를 추가했습니다")) setF(null); }}>
