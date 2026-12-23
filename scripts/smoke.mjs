@@ -2129,6 +2129,44 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function toolRental() {
+  // ── 공구 대여소: 다른 프로그램으로 저장한 엑셀, 기한까지 하지 않았을 때 ──
+  const p = await create({ name: "공구 시험", domain: "custom", domainName: "공구 대여소", platforms: ["Android"], targetUrl: "", spec: "# 공구 대여소 앱\n## 빌리기\n- 공구는 한 사람이 세 개까지 빌릴 수 있다.\n- 예약한 공구를 저녁 7시까지 찾아가지 않으면 예약이 취소된다.\n- 토요일까지 돌려주지 않으면 하루에 500원씩 연체료가 붙는다.\n- 3일 안에 결제하지 않으면 예약이 사라진다.\n- 전동 공구는 안전 영상을 끝까지 봐야 빌릴 수 있다.\n## 돌려주기\n- 돌려줄 때 사진을 찍어 올려야 한다.\n- 고장 난 채로 돌려주면 수리비를 청구한다.\n- 부품이 빠졌으면 빠진 부품만 따로 낼 수 있다.\n- 무인 반납함에 넣으면 문이 닫힐 때 반납이 끝난다.\n- 같은 공구를 이어서 빌리려면 다음 예약이 없어야 한다.\n- 빌린 공구를 다른 사람에게 넘길 수 없다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  // (공구 점검 끝)
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const said = [];
+    page.on("dialog", (d) => { said.push(d.message()); d.accept(); });
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(3).click();
+    // 같은 표를 다른 프로그램이 저장하는 모양으로 만든다. x는 태그 앞에 붙는 이름
+    const book = (x, state, note) => zip({
+      "xl/workbook.xml": `<${x}workbook xmlns${x ? ":x" : ""}="m" xmlns:r="r"><${x}sheets><${x}sheet name="안 보임" sheetId="2" state="hidden" r:id="rId2"/><${x}sheet name="TC" sheetId="1"${state} r:id="rId1"/></${x}sheets></${x}workbook>`,
+      "xl/_rels/workbook.xml.rels": '<Relationships xmlns="p"><Relationship Id="rId1" Type="w" Target="/xl/worksheets/sheet1.xml"/><Relationship Id="rId2" Type="w" Target="worksheets/sheet2.xml"/></Relationships>',
+      ...Object.fromEntries([["sheet1", note], ["sheet2", "숨긴 시트의 값"]].map(([name, text]) => [`xl/worksheets/${name}.xml`, `<${x}worksheet xmlns${x ? ":x" : ""}="m"><${x}sheetData>${[["TC-ID", "비고"], ["TC-001", text]].map((r, i) => `<${x}row r="${i + 1}">${r.map((v, k) => `<${x}c r="${"AB"[k]}${i + 1}" t="inlineStr"><${x}is><${x}t>${v}</${x}t></${x}is></${x}c>`).join("")}</${x}row>`).join("")}</${x}sheetData></${x}worksheet>`])),
+    });
+    const put = async (buffer) => {
+      const n = said.length;
+      await page.getByLabel("엑셀에서 고친 파일").setInputFiles({ name: "검토.xlsx", mimeType: "", buffer });
+      for (let i = 0; i < 40 && said.length === n; i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 800));
+      return `${(await p.get()).project.tcs[0].note} | ${said.at(-1)?.split("\n")[0]}`;
+    };
+    const seen = await put(book("", ' state="visible"', "파이썬으로 저장"));
+    check("[공구] 보이는 시트라고 적어 저장한 엑셀도 읽고, 숨긴 시트는 읽지 않는다", seen.startsWith("파이썬으로 저장"), seen);
+    // (공구 화면 끝)
+  } finally {
+    await browser.close();
+  }
+}
+
 async function optician() {
   // ── 안경점: 기한과 요일을 말로 적은 기획서 ──
   const p = await create({ name: "안경점 시험", domain: "custom", domainName: "안경점", platforms: ["Android"], targetUrl: "", spec: "# 동네 안경점 앱\n## 안경 맞추기\n- 맞춘 안경은 한 달 안에 찾아가야 한다.\n- 안경테는 산 날부터 일주일 안에 바꿀 수 있다.\n- 렌즈는 반년 안에 한 번 무료로 바꿔 준다.\n- 이번 주 할인은 토요일까지 받을 수 있다.\n- 시력 검사는 평일에만 예약할 수 있다.\n- 안경테는 서너 개까지 집으로 빌려 갈 수 있다.\n## 알림\n- 안경이 다 되면 문자로 알려 준다.\n- 시력을 잰 지 1년이 지나면 다시 재라고 알려 준다.\n- 지난번 도수와 많이 다르면 직원이 한 번 더 확인한다.\n- 콘택트렌즈는 도수가 없어도 처음에는 상담을 받아야 살 수 있다.\n- 부러진 안경은 사진을 올리면 고칠 수 있는지 알려 준다.\n- 가족의 도수도 함께 저장할 수 있다." });
@@ -5465,7 +5503,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [optician, bathhouse, foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [toolRental, optician, bathhouse, foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

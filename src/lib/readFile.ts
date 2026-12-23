@@ -399,7 +399,7 @@ async function readXlsx(buf: ArrayBuffer): Promise<{ name: string; rows: string[
 
   return [...book.getElementsByTagName("sheet")].flatMap((s) => {
     const sheet = xml(files[`xl/${rels[s.getAttribute("r:id") ?? ""]}`]);
-    if (!sheet || s.getAttribute("state")) return []; // 숨긴 시트
+    if (!sheet || /hidden/i.test(s.getAttribute("state") ?? "")) return []; // 숨긴 시트. 보이는 시트에 "visible"이라고 적는 프로그램도 있다
     const grid: string[][] = [];
     for (const c of sheet.getElementsByTagName("c")) {
       const ref = c.getAttribute("r") ?? "";
