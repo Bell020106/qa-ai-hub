@@ -2,7 +2,7 @@ import { finalStatus } from "./trace";
 import { draftActions, screensOf } from "./draftActions";
 import { specChange } from "./specChange";
 import { answerGap } from "./answers";
-import { FATAL, headline } from "./failnote";
+import { FATAL, headline, looksOnly } from "./failnote";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
@@ -223,6 +223,7 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
   const highRisk = tc.risk === "R1";
   // 직접 실행한 결함은 QA가 적은 내용이 가장 좋은 제목이다
   const fatal = FATAL.test(r.message);
+  const looks = r.mode === "manual" && looksOnly(r.message, tc.expected);
   const seen = r.mode === "manual" ? headline(r.message) : "";
   return {
     id: uid("DEF"),
@@ -230,8 +231,8 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
     tcId: tc.id,
     reqId: tc.reqId,
     title: seen ? `[${tc.depth1}] ${tc.depth2}: ${seen.length > 60 ? `${seen.slice(0, 60)}…` : seen}` : `[${tc.depth1}] ${tc.depth2} - ${tc.depth3}: 기대 결과와 다름`,
-    severity: fatal ? "Critical" : highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
-    priority: fatal ? "Highest" : highRisk ? "High" : "Medium",
+    severity: fatal ? "Critical" : looks ? "Minor" : highRisk ? "Major" : tc.risk === "R4" ? "Minor" : "Major",
+    priority: fatal ? "Highest" : looks ? "Low" : highRisk ? "High" : "Medium",
     environment: r.mode === "manual" ? `${tc.platform}${r.device ? ` / ${r.device}` : ""} / QA 수동 실행` : `${tc.platform} / ${p.runs.find((x) => x.id === runId)?.baseUrl ?? p.targetUrl} / ${p.runs.find((x) => x.id === runId)?.browser ?? "Chromium"} (Playwright)`,
     precondition: tc.precondition,
     // 절차에 값이 이미 적혀 있으면 되풀이하지 않고, 없으면 따라 하기 쉽게 맨 앞에 둔다

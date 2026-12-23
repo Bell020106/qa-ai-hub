@@ -2157,6 +2157,11 @@ async function billiardHall() {
   const calm = [];
   for (const x of ["결제 버튼을 두 번 눌러야 함", "결제가 두 번 되지 않음", "화면이 늦게 열림"]) calm.push((await fail("10분에", x)).severity);
   check("[당구장] 결제가 두 번 되거나 흰 화면만 나오면 가장 급한 결함으로 적는다", worst.every((x) => x === "Critical") && calm.every((x) => x === "Major"), [...worst, "|", ...calm].join(" "));
+  const light = [];
+  for (const x of ["오타: 당구데", "아이콘 색이 시안이랑 달라요", "글꼴이 조금 다름"]) light.push(await fail("나눠 낼", x));
+  const heavy = [];
+  for (const x of ["오타를 넣으면 검색 결과가 비어 있음", "색이 다르고 버튼이 안 눌림", "요금에 오타가 있어 0이 하나 더 붙음"]) heavy.push((await fail("나눠 낼", x)).severity);
+  check("[당구장] 오타나 색만 다른 결함은 가볍게 적고, 기능이 안 되는 것은 그대로 둔다", light.every((d) => d.severity === "Minor" && d.priority === "Low") && heavy.every((x) => x === "Major"), [...light.map((d) => d.severity), "|", ...heavy].join(" "));
   // (당구장 결함 끝)
   // (당구장 점검 끝)
 }
