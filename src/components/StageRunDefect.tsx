@@ -535,7 +535,7 @@ export function DefectStage({ view, act, busy, go }: StageProps) {
       {list.length > 0 && !hits && <Empty>찾는 결함이 없습니다.{!showDismissed && p.defects.some((d) => !isOpenDefect(d) && hit(d)) && " 닫은 결함에는 있으니 [닫은 결함도 보기]를 켜 보세요."}</Empty>}
       {!list.length && <Empty>열린 결함이 없습니다. 닫은 {p.defects.length}건은 [닫은 결함도 보기]를 켜면 볼 수 있습니다.</Empty>}
       {/* 거르는 동안에도 고치던 카드의 내용이 사라지지 않게 숨기기만 한다 */}
-      {list.map((d, i) => <div key={d.id} hidden={!hit(d)}><DefectCard others={opened.filter((x) => x.id !== d.id)} merged={p.defects.filter((x) => x.duplicateOf === d.id)} into={p.defects.find((x) => x.id === d.duplicateOf)} basis={d.tcId !== DIRECT && d.outdated ? undefined : p.design?.requirements.find((r) => r.id === d.reqId)?.description} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} /></div>)}
+      {list.map((d, i) => <div key={d.id} hidden={!hit(d)}><DefectCard others={opened.filter((x) => x.id !== d.id)} merged={p.defects.filter((x) => x.duplicateOf === d.id)} into={p.defects.find((x) => x.id === d.duplicateOf)} basis={d.tcId !== DIRECT && d.outdated ? undefined : p.design?.requirements.find((r) => r.id === d.reqId)?.description} d={d} waived={p.defects.filter((x) => x.id === d.waivedId)} lost={p.tcs.find((t) => t.id === d.tcId)?.status === "deleted" && !d.outdated} startOpen={list.length <= 3 || i === 0} onDirty={onDirty} act={act} busy={busy} jira={view.env.jira} projectId={p.id} /></div>)}
     </div>
   );
 }
@@ -561,7 +561,7 @@ function NewDefect({ reqs, act, busy }: { reqs: { id: string; title: string }[];
   );
 }
 
-function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; basis?: string; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
+function DefectCard({ d, basis, others, merged, into, waived, lost, startOpen, onDirty, act, busy, jira, projectId }: { d: Defect; basis?: string; others: Defect[]; merged: Defect[]; into?: Defect; waived: Defect[]; lost: boolean; startOpen: boolean; onDirty: (id: string, dirty: boolean) => void; act: StageProps["act"]; busy: string | null; jira: boolean; projectId: string }) {
   const [f, setF, commit] = useDraft(d);
   const [open, setOpen] = useState(startOpen);
   const [said, setSaid] = useState("");
@@ -591,6 +591,7 @@ function DefectCard({ d, basis, others, merged, into, waived, startOpen, onDirty
       {open && <>
       <div className="grid2" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
         <div className="col">
+          {lost && isOpenDefect(d) && <div className="callout small">이 결함이 나온 {d.tcId}을(를) 지워 다시 확인할 수 없습니다. ③ TC에서 되살리거나, 다른 결함으로 묶거나, 더 볼 필요가 없으면 기각하세요.</div>}
           {d.outdated && isOpenDefect(d) && <div className="callout small">기획서가 바뀌어 이 결함의 근거가 된 TC가 없어졌거나 내용이 달라졌습니다. 바뀐 기획서로도 결함인지 확인한 뒤, 아니면 기각하세요.{d.nowRule !== undefined && <div><b>{d.nowRule ? `지금 기획서: ${d.nowRule}` : "지금 기획서에는 이 규칙이 없습니다."}</b></div>}</div>}
           {d.waivedId && isOpenDefect(d) && (() => {
             const old = waived.find((x) => x.id === d.waivedId);

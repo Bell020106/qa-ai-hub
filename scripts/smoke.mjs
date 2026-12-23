@@ -2176,6 +2176,17 @@ async function bowling() {
   await record(shared, { [b]: "FAIL", [c]: "PASS" });
   await p.act("finishManualRun", { runId: shared });
   await mark([a], "draft");
+  await mark([b], "deleted");
+  const second = await chromium.launch();
+  try {
+    const page = await second.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(5).click();
+    await page.getByRole("button", { name: /직접 찾은 결함/ }).waitFor();
+    check("[볼링장] TC를 지운 결함에 다시 확인할 수 없다고 알린다", (await page.getByText(`${b}을(를) 지워 다시 확인할 수 없습니다`).count()) === 1);
+  } finally {
+    await second.close();
+  }
   // (볼링장 점검 끝)
 }
 
