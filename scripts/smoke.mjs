@@ -2152,6 +2152,18 @@ async function climbingGym() {
   await reads("짧은 기능 이름만 적은 목록도 읽는다", "- QR 입장\n- SNS 공유\n- 현장 결제만\n- 로그인 필요\n\n## 회원권\n- 10회권", ["QR 입장","SNS 공유","현장 결제만","로그인 필요","회원권: 10회권"]);
   await reads("이어 쓴 글은 문장마다 나누고 인사말은 뺀다", "안녕하세요. 기획서 공유드립니다.\n회원은 앱에서 입장권을 산다. 입장권은 하루 동안 쓸 수 있다. 단, 나가면 다시 들어올 수 없다.\n신발은 따로 빌릴 수 있어요. 늦으면 \"늦었습니다. 다시 예약하세요.\"를 보여 준다.\n감사합니다.", ["회원은 앱에서 입장권을 산다.","입장권은 하루 동안 쓸 수 있다. 단, 나가면 다시 들어올 수 없다.","신발은 따로 빌릴 수 있어요.","늦으면 \"늦었습니다. 다시 예약하세요.\"를 보여 준다."]);
   await reads("Given·When·Then으로 나눈 조건은 한 규칙으로 읽는다", "## 입장\nGiven 예약이 없을 때\nWhen 입장을 누르면\nThen 예약하라고 안내한다\nAnd 입장 기록은 남기지 않는다\n\nGiven 예약이 있을 때\nWhen 입장을 누르면\nThen 문이 열린다\n- 신발을 빌린다.", ["예약이 없을 때 입장을 누르면 예약하라고 안내한다, 입장 기록은 남기지 않는다","예약이 있을 때 입장을 누르면 문이 열린다","신발을 빌린다."]);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${HUB}/projects/new`);
+    await page.locator("textarea").first().fill("# 클라이밍장\n## 배경\n- 회원이 늘었다.\n## 이용\n- 신발을 꼭 신어야 한다.\n강습 안내 말씀");
+    const box = page.getByLabel("읽은 요구사항");
+    await box.getByText("읽지 않은 줄이 2개").click();
+    const seen = await box.innerText();
+    check("[클라이밍장] 읽지 않은 줄을 등록하기 전에 보여 준다", seen.includes("1개로") && seen.includes("회원이 늘었다.") && seen.includes("강습 안내 말씀"), seen.replace(/\n/g, " / "));
+  } finally {
+    await browser.close();
+  }
   // (클라이밍장 읽기 끝)
   // (클라이밍장 점검 끝)
 }

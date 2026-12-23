@@ -11,6 +11,8 @@ export type ParsedSpec = {
   areas: string[];
   /** 결론 없이 남아 있는 질문·논의 → PM 문의로 올린다 */
   open: string[];
+  /** 배경·일정 같은 설명이거나 규칙으로 보기 어려워 읽지 않은 줄 → 등록 화면에서 알려 준다 */
+  skipped: string[];
 };
 
 const EMOJI = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
@@ -167,6 +169,7 @@ export function parseSpec(spec: string): ParsedSpec {
 function read(spec: string, skipProse: boolean): ParsedSpec {
   const nodes: Node[] = [];
   const open: string[] = [];
+  const skipped: string[] = [];
   const lines = tabsToTable(scenarios(spec.split(/\r?\n/))).flatMap(sentences);
   // "1.5 배속으로 …"를 번호로 읽지 않도록, 같은 꼴이 두 줄 이상일 때만 번호로 본다
   const dotted = lines.filter((l) => DOTTED.test(l.trim())).length > 1;
@@ -223,7 +226,12 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     }
     // "2026. 12. 23.(수) / 서비스기획팀": 작성일과 부서
     if (/^\d{4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*(?:\d{1,2}\s*[.일]?)?\s*(?:\([월화수목금토일]\))?\s*(?:[/|,·]?\s*[가-힣A-Za-z ]{1,14}(?:팀|부|실|과|처|국|센터|본부|그룹))?$/.test(l)) return;
-    if (!l || (section === "prose" && skipProse)) return;
+    if (!l) return;
+    if (section === "prose" && skipProse) {
+      const text = plain(l.match(BULLET)?.[1] ?? l);
+      if (text && !isDivider(l)) skipped.push(text);
+      return;
+    }
     if (l.startsWith("|")) {
       if (isDivider(l)) return;
       if (isDivider(lines[i + 1])) return void (header = cellsOf(l));
@@ -282,9 +290,13 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     if (n.kind === "heading") text = n.kids.length ? `${base}: ${n.kids.join(", ")}` : "";
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
     else if (!n.prefixed && (n.text.length >= 8 || n.keep || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
-    if (!text) return [];
+    if (!text) {
+      // 맨 위의 문서 이름과, 아래 항목에 이름을 붙여 준 줄은 빠진 것이 아니다
+      if (n.kind !== "heading" && !n.prefixed && !(n === nodes[0] && n.kind === "line") && !/[:：]$/.test(n.text)) skipped.push(n.text);
+      return [];
+    }
     areas.push(n.path.find((x) => x !== name)?.title ?? "");
     return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
   });
-  return { reqs, areas, open };
+  return { reqs, areas, open, skipped };
 }

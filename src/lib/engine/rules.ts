@@ -47,7 +47,7 @@ function titleOf(text: string) {
 }
 
 export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain): Omit<Analysis, "createdAt"> {
-  const { reqs, open } = parseSpec(spec);
+  const { reqs, open, skipped } = parseSpec(spec);
   const questions: Question[] = [];
   const push = (q: Omit<Question, "id" | "status">) =>
     questions.push({ ...q, id: `Q-${String(questions.length + 1).padStart(2, "0")}`, status: "open" });
@@ -123,7 +123,7 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
 
   return {
     engine: "rules",
-    summary: `기획서에서 요구사항 후보 ${reqs.length}개를 추출했습니다. ${dom.label} 기준으로 ${reqs.filter((r) => dom.risk.test(r)).length}개를 고위험(R1)으로 분류했습니다. (규칙 엔진 결과 — Claude 엔진을 쓰면 문맥을 이해한 분석이 나옵니다)`,
+    summary: `기획서에서 요구사항 후보 ${reqs.length}개를 추출했습니다. ${dom.label} 기준으로 ${reqs.filter((r) => dom.risk.test(r)).length}개를 고위험(R1)으로 분류했습니다.${skipped.length ? ` 설명으로 보고 읽지 않은 줄이 ${skipped.length}개 있습니다.` : ""} (규칙 엔진 결과 — Claude 엔진을 쓰면 문맥을 이해한 분석이 나옵니다)`,
     keyRequirements: reqs.slice(0, 8).map(titleOf),
     policyGaps,
     questions,

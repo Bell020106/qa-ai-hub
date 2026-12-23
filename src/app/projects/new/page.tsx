@@ -111,9 +111,10 @@ export default function NewProject() {
           </label>
           {read && (read.reqs.length ? (
             <details className="callout small" aria-label="읽은 요구사항">
-              <summary>요구사항 <b>{read.reqs.length}개</b>로 읽었습니다{read.open.length > 0 && `. 정해지지 않은 내용 ${read.open.length}개는 PM 문의로 올립니다`}. 눌러서 확인하세요.</summary>
+              <summary>요구사항 <b>{read.reqs.length}개</b>로 읽었습니다{read.open.length > 0 && `. 정해지지 않은 내용 ${read.open.length}개는 PM 문의로 올립니다`}{read.skipped.length > 0 && `. 설명으로 보고 읽지 않은 줄이 ${read.skipped.length}개 있습니다`}. 눌러서 확인하세요.</summary>
               <ol style={{ margin: "8px 0 0", paddingLeft: 22, maxHeight: 260, overflow: "auto" }}>{read.reqs.map((t, i) => <li key={i}>{t}</li>)}</ol>
               {read.open.length > 0 && <><b style={{ display: "block", marginTop: 8 }}>PM 문의로 올릴 내용</b><ul style={{ margin: "4px 0 0", paddingLeft: 22 }}>{read.open.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
+              {read.skipped.length > 0 && <><b style={{ display: "block", marginTop: 8 }}>읽지 않은 줄</b><ul style={{ margin: "4px 0 0", paddingLeft: 22, maxHeight: 160, overflow: "auto" }}>{read.skipped.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
               <div className="muted" style={{ marginTop: 8 }}>합쳐졌거나 빠진 문장이 있으면 줄을 나누고 앞에 번호나 -를 붙여 주세요.</div>
             </details>
           ) : <div className="callout warn small">요구사항으로 읽을 문장을 찾지 못했습니다. 한 줄에 하나씩 &quot;…한다&quot;로 끝나게 적고 앞에 번호나 -를 붙여 주세요.</div>)}
