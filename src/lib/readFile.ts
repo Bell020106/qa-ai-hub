@@ -408,7 +408,7 @@ async function readXlsx(buf: ArrayBuffer): Promise<{ name: string; rows: string[
       const look = looks[Number(c.getAttribute("s") ?? 0)];
       const type = c.getAttribute("t");
       const v = c.getElementsByTagName("v")[0]?.textContent ?? "";
-      let text = type === "s" ? shared[Number(v)] ?? "" : type === "inlineStr" ? richText(c.getElementsByTagName("is")[0]) : v;
+      let text = type === "s" ? shared[Number(v)] ?? "" : type === "inlineStr" ? (c.getElementsByTagName("is")[0] ? richText(c.getElementsByTagName("is")[0]) : "") : v;
       if (!type || type === "n") {
         if (v && look?.percent) text = `${Number((Number(v) * 100).toFixed(4))}%`;
         else if (v && (look?.date || look?.time)) text = dateCell(Number(v), look.date, look.time, look.elapsed);

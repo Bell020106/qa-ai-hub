@@ -2160,7 +2160,7 @@ async function toolRental() {
     const book = (x, state, note) => zip({
       "xl/workbook.xml": `<${x}workbook xmlns${x ? ":x" : ""}="m" xmlns:r="r"><${x}sheets><${x}sheet name="안 보임" sheetId="2" state="hidden" r:id="rId2"/><${x}sheet name="TC" sheetId="1"${state} r:id="rId1"/></${x}sheets></${x}workbook>`,
       "xl/_rels/workbook.xml.rels": '<Relationships xmlns="p"><Relationship Id="rId1" Type="w" Target="/xl/worksheets/sheet1.xml"/><Relationship Id="rId2" Type="w" Target="worksheets/sheet2.xml"/></Relationships>',
-      ...Object.fromEntries([["sheet1", note], ["sheet2", "숨긴 시트의 값"]].map(([name, text]) => [`xl/worksheets/${name}.xml`, `<${x}worksheet xmlns${x ? ":x" : ""}="m"><${x}sheetData>${[["TC-ID", "비고"], ["TC-001", text]].map((r, i) => `<${x}row r="${i + 1}">${r.map((v, k) => `<${x}c r="${"AB"[k]}${i + 1}" t="inlineStr"><${x}is><${x}t>${v}</${x}t></${x}is></${x}c>`).join("")}</${x}row>`).join("")}</${x}sheetData></${x}worksheet>`])),
+      ...Object.fromEntries([["sheet1", note], ["sheet2", "숨긴 시트의 값"]].map(([name, text]) => [`xl/worksheets/${name}.xml`, `<${x}worksheet xmlns${x ? ":x" : ""}="m"><${x}sheetData>${[["TC-ID", "비고"], ["TC-001", text]].map((r, i) => `<${x}row r="${i + 1}">${r.map((v, k) => `<${x}c r="${"AB"[k]}${i + 1}" t="inlineStr"><${x}is><${x}t>${v}</${x}t></${x}is></${x}c>`).join("")}<${x}c r="C${i + 1}" t="inlineStr"/></${x}row>`).join("")}</${x}sheetData></${x}worksheet>`])),
     });
     const put = async (buffer) => {
       const n = said.length;
@@ -2173,6 +2173,8 @@ async function toolRental() {
     check("[공구] 보이는 시트라고 적어 저장한 엑셀도 읽고, 숨긴 시트는 읽지 않는다", seen.startsWith("파이썬으로 저장"), seen);
     const named = await put(book("x:", "", "닷넷으로 저장"));
     check("[공구] 태그 앞에 이름이 붙은 엑셀도 읽는다", named.startsWith("닷넷으로 저장"), named);
+    const empty = await put(book("", "", "빈칸이 섞임"));
+    check("[공구] 글 칸이라고 적었지만 비어 있는 칸이 있어도 읽는다", empty.startsWith("빈칸이 섞임"), empty);
     const file = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=project-json`)).json();
     file.project.design.requirements.find((r) => r.id === reqOf("찾아가지 않으면")).conditions = ["저녁 7시까지"];
     const x = await create({ file });
