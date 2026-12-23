@@ -479,6 +479,8 @@ export async function POST(req: Request, { params }: Ctx) {
           const existing = p.defects.find((d) => d.runId === run.id && d.tcId === r.tcId);
           if (linked && !existing) return; // 같은 결함이 다른 실행에 이미 연결됨
           const isFail = b.verdict === "confirmed" ? r.status === "FAIL" : b.verdict === "reclassified-fail";
+          const merged = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.duplicateOf);
+          if (merged && p.defects.some((d) => d.id === merged.duplicateOf && d.status !== "dismissed")) return; // 묶어 둔 결함이 이미 세었다
           if (isFail && !existing) {
             const d = draftDefect(p, run.id, r);
             if (d) p.defects.unshift(d);
