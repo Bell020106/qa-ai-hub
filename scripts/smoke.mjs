@@ -2163,6 +2163,8 @@ async function carWash() {
     await page.goto(`${HUB}/projects/${p.id}`);
     await page.locator(".step").nth(4).click();
     await page.getByText("지난 결과와 비교").waitFor();
+    const stats = (await page.locator(".grid4").first().innerText()).replace(/\s+/g, " ");
+    check("[세차장] 실행 화면의 통과·실패 수가 다시 내린 판정을 따른다", /PASS 2 .*FAIL 1 .*BLOCKED 0 .*100%/.test(stats), stats);
     // (세차장 화면 끝)
   } finally {
     await browser.close();

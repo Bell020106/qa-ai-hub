@@ -7,6 +7,7 @@ import { useDraft } from "./useDraft";
 import { readTable } from "@/lib/readFile";
 import { planResults } from "@/lib/runImport";
 import { compareRuns } from "@/lib/runs";
+import { finalStatus } from "@/lib/trace";
 import { byUrgency, DIRECT, isOpenDefect } from "@/lib/types";
 import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
 
@@ -430,10 +431,10 @@ function ManualRun({ reqs, questions, run, projectId, tcs, act, notes, setNote, 
 }
 
 function RunSummary({ results, total, status, error, startedAt, finishedAt }: { results: RunResult[]; total: number; status: string; error?: string; startedAt?: string; finishedAt?: string }) {
-  const c = (s: string) => results.filter((r) => r.status === s).length;
+  const c = (s: string) => results.filter((r) => finalStatus(r) === s).length;
   const pct = (n: number) => `${(n / Math.max(1, total)) * 100}%`;
   const secs = startedAt && finishedAt ? ((+new Date(finishedAt) - +new Date(startedAt)) / 1000).toFixed(1) : null;
-  const executed = results.filter((r) => r.status !== "BLOCKED").length;
+  const executed = results.length - c("BLOCKED");
   return (
     <div className="col">
       {status === "canceled" && <div className="callout small">QA가 중단한 실행입니다. {results.length}/{total}건까지 확인했습니다.</div>}
