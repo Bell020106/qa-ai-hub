@@ -6757,7 +6757,7 @@ function bookDaysAhead(text: string): Situations | undefined {
     { label: `${span} 전`, value: `찍을 날의 ${span} 전 23:59`, applies: true, expected: "예약할 수 있다" },
     { label: "하루 늦음", value: `찍을 날의 ${span} 전에서 하루 지난 00:00`, applies: false, expected: "그날은 고를 수 없고 언제부터 되는지 보인다" },
     { label: "날짜를 바꿈", value: `이미 한 예약을 ${josa(span, "이", "가")} 남지 않은 날로 바꾸려 함`, applies: false, expected: "바꿀 수 없고 이유를 알 수 있다" },
-    { label: "다른 것", value: `${what}이 아닌 것을 내일로 예약`, applies: true, expected: "이 규칙 때문에 막히지 않는다" },
+    { label: "다른 것", value: `${josa(what, "이", "가")} 아닌 것을 내일로 예약`, applies: true, expected: "이 규칙 때문에 막히지 않는다" },
   ] };
 }
 
