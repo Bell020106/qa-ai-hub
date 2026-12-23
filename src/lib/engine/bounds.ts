@@ -140,7 +140,7 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
 const RANGE = new RegExp(`(${NUM})\\s*(?:${UNIT})?(?:\\s*전)?\\s*(?:[~∼～]|에서|부터|[과와](?=[^.,]{1,10}\\s사이))\\s*(?:만\\s*)?(${NUM})\\s*(${UNIT})(\\s*전)?`, "g");
 
 // "오후 11시 이후", "09:00 ~ 18:00", "18시 30분까지". "24시간"은 시각이 아니다.
-const CLOCK = "(오전|오후|새벽|낮|밤)?\\s*(\\d{1,2})(?::(\\d{2})|시(?!간)(?:\\s*(\\d{1,2})분)?)";
+const CLOCK = "(오전|오후|새벽|아침|낮|점심|저녁|밤)?\\s*(\\d{1,2})(?::(\\d{2})|시(?!간)(?:\\s*(\\d{1,2})분)?)";
 const CLOCK_RANGE = new RegExp(`${CLOCK}\\s*(?:[~∼～]|부터)\\s*(?:익일|다음 ?날|이튿날|당일)?\\s*${CLOCK}`, "g");
 const CLOCK_ONE = new RegExp(`${CLOCK}\\s*(이후|부터|이전|전|까지)`, "g");
 const TIME = "시각";
@@ -157,7 +157,7 @@ function dateValue(g: (string | undefined)[], year?: number) {
   const [y, mo, d, , h] = g;
   if (Number(mo) < 1 || Number(mo) > 12 || Number(d) < 1 || Number(d) > 31) return undefined;
   const base = Date.UTC(Number(y ?? year ?? 2025), Number(mo) - 1, Number(d)) / 60000;
-  return { v: base + (h ? minutes(g.slice(3, 7)) + (Number(h) === 24 ? 1440 : 0) : 0), timed: !!h, year: y ? Number(y) : year };
+  return { v: base + (h ? minutes(g.slice(3, 7)) + (Number(h) === 24 || (Number(h) === 12 && /밤|저녁/.test(g[3] ?? "")) ? 1440 : 0) : 0), timed: !!h, year: y ? Number(y) : year };
 }
 const dateText = (v: number, timed: boolean) => {
   const d = new Date(v * 60000);
@@ -165,8 +165,11 @@ const dateText = (v: number, timed: boolean) => {
 };
 
 function minutes([ap, h, m1, m2]: (string | undefined)[]) {
-  const pm = ap === "오후" || (ap === "밤" && Number(h) >= 6);
-  return ((Number(h) % 24) + (pm && Number(h) < 12 ? 12 : ap && !pm && Number(h) === 12 && ap !== "낮" ? -12 : 0)) * 60 + Number(m1 ?? m2 ?? 0);
+  const n = Number(h);
+  // "저녁 8시"는 20시, "낮 2시"는 14시, "밤 12시"는 0시다
+  const noon = ap === "낮" || ap === "점심";
+  const pm = ap === "오후" || ap === "저녁" || (ap === "밤" && n >= 6) || (noon && n <= 6);
+  return ((n % 24) + (pm && n < 12 ? 12 : ap && ap !== "오후" && !noon && n === 12 ? -12 : 0)) * 60 + Number(m1 ?? m2 ?? 0);
 }
 
 /** 못 하게 막는 문장인가. 조건을 벗어나면 막지 않을 뿐이라 따로 묻지 않는다. */
@@ -329,7 +332,10 @@ export function extractBounds(text: string): Bound[] {
   const ranged = out.some((b) => b.unit === TIME && !b.event);
   if (!ranged) for (const m of text.matchAll(CLOCK_ONE)) {
     const word = m[5];
-    add({ value: minutes(m.slice(1, 5)), unit: TIME, kind: /이후|부터/.test(word) ? "min" : "max", inclusive: word !== "전", step: 1, text: m[0].trim() }, m.index, m.index + m[0].length);
+    const max = !/이후|부터/.test(word);
+    const at = minutes(m.slice(1, 5));
+    // "밤 12시까지"의 1분 전은 23:59다
+    add({ value: max && at === 0 ? 1440 : at, unit: TIME, kind: max ? "max" : "min", inclusive: word !== "전", step: 1, text: m[0].trim() }, m.index, m.index + m[0].length);
   }
   for (const m of text.matchAll(RANGE)) {
     const nums = [m[1], m[2]].map(toNumber);
