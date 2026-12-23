@@ -5,7 +5,7 @@ import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
-import { carryAnswers, carryChoices, carryTcs, plain, stashTcs } from "./carry";
+import { carryAnswers, carryChoices, carryDecisions, carryTcs, plain, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
@@ -45,6 +45,7 @@ export async function reviseSpec(id: string, spec: string, policy: string) {
     closeRuns(x);
     stampBasis(x.analysis?.questions ?? [], x.spec);
     x.specHistory = [{ spec: x.spec, policy: x.policy, replacedAt: now() }, ...(x.specHistory ?? [])].slice(0, 10);
+    x.decisions = carryDecisions(x.decisions, splitRequirements(x.spec), splitRequirements(spec.trim()));
     x.spec = spec.trim();
     x.policy = policy.trim();
   }, "기획서 수정");

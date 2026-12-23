@@ -2145,6 +2145,14 @@ async function drivingSchool() {
   const brief = await start(`# 앱\n## 기본\n${rules.map((x) => `- ${x}`).join("\n")}\n- 예약하면 문자를 보낸다.\n\n감사합니다.`);
   const read = (await pipeline(brief)).design.requirements.map((r) => r.description);
   check("[운전학원] 짧은 규칙도 빠뜨리지 않고 읽는다", read.length === 7 && rules.every((x) => read.includes(x)), read.join(" / "));
+  const w = await start(spec);
+  await w.act("analyze");
+  await w.act("design");
+  for (const [rule, patch] of [["안전벨트를", { risk: "R1" }], ["기사의", { scope: "보류", risk: "R1" }], ["3일 뒤에", { scope: "제외", risk: "R1" }]]) await w.act("decideReq", { reqId: reqOf(rule), patch });
+  await w.act("reviseSpec", { spec: spec.replace("바로 떨어진다.", "바로 떨어집니다").replace("번호를 볼 수 있다.", "번호를 볼 수 있습니다").replace("3일 뒤에", "7일 뒤에"), policy: "" });
+  const made = (await w.act("design")).project.design.requirements;
+  const now = (s) => { const r = made.find((x) => x.description.includes(s)); return `${r?.risk} ${r?.scope}`; };
+  check("[운전학원] 말투만 고친 규칙은 정한 범위와 리스크를 지키고, 내용이 바뀐 규칙은 다시 시험한다", now("안전벨트를") === "R1 진행" && now("기사의") === "R1 보류" && now("7일 뒤에") === "R1 진행", `${now("안전벨트를")} / ${now("기사의")} / ${now("7일 뒤에")}`);
   // (운전학원 흐름 끝)
   // (운전학원 점검 끝)
 }

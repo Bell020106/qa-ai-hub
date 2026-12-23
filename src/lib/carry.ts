@@ -55,6 +55,21 @@ export function carryChoices(prev: Question[], next: Question[], texts: string[]
   }
 }
 
+/**
+ * QA가 정한 범위와 리스크를 고친 기획서의 문장으로 옮긴다. 말투나 띄어쓰기만 바뀌었으면 그대로 두고,
+ * 내용이 바뀌었으면 리스크만 옮긴다. 바뀐 규칙이 말없이 시험에서 빠지면 안 되므로 범위는 다시 정하게 한다
+ */
+export function carryDecisions(decisions: Project["decisions"], was: string[], now: string[]): Project["decisions"] {
+  const { edited } = specChange(was, now);
+  return decisions && Object.fromEntries(Object.entries(decisions).flatMap(([text, d]) => {
+    const same = now.find((t) => t.trim() === text) ?? now.find((t) => plain(t) === plain(text));
+    if (same) return [[same.trim(), d]];
+    const to = edited.find((e) => e.from.trim() === text)?.to;
+    if (!to) return [[text, d]];
+    return d.risk ? [[to.trim(), { risk: d.risk }]] : [];
+  }));
+}
+
 /** "최대 5개" → "최대 6개"처럼 숫자만 바뀐, 아직 답이 없는 문의 */
 export function sameButNumbers(old: Question, list: Question[]) {
   const bare = (s: string) => s.replace(/\d[\d,.]*/g, "#");
