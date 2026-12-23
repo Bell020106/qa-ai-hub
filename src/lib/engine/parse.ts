@@ -117,7 +117,7 @@ const META = /^(?:문서 ?(?:상태|번호|버전)|작성자|작성일|검토자
 const ABOUT = /^(?:본|이) (?:문서|기획서|페이지)[은는] .*(?:정의한다|설명한다|다룬다|기술한다|정리한다|문서다|문서이다|목적으로 한다)\.?$|^(?:목표|목적|배경|기대 ?효과|성공 ?지표|KPI)\s*[:：](?!.*(?:면\s|수 있)).*(?:늘린다|줄인다|높인다|낮춘다|개선|달성|올린다|만든다|늘리기|줄이기|높이기)/i;
 
 type Head = { level: number; title: string };
-type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; path: Head[]; section: "rule" | "excluded" };
+type Node = { text: string; indent: number; kind: "bullet" | "line" | "heading"; kids: string[]; hidden?: boolean; prefixed?: boolean; /** 짧아도 읽는다: 표의 한 줄이거나, 묶어 줄 윗줄이 없는 항목 */ keep?: boolean; path: Head[]; section: "rule" | "excluded" };
 
 export function parseSpec(spec: string): ParsedSpec {
   const first = read(spec, true);
@@ -188,7 +188,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
       if (isDivider(l)) return;
       if (isDivider(lines[i + 1])) return void (header = cellsOf(l));
       const text = rowText(cellsOf(l), header);
-      if (text) put({ text, indent: 0, kind: "bullet" });
+      if (text) put({ text, indent: 0, kind: "bullet", keep: true });
       return;
     }
     header = [];
@@ -240,7 +240,7 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     let text = "";
     if (n.kind === "heading") text = n.kids.length > 1 ? `${base}: ${n.kids.join(", ")}` : "";
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
-    else if (!n.prefixed && (n.text.length >= 8 || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
+    else if (!n.prefixed && (n.text.length >= 8 || n.keep || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) return [];
     areas.push(n.path.find((x) => x !== name)?.title ?? "");
     return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
