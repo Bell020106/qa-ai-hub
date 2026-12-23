@@ -37,6 +37,11 @@ function stampBasis(questions: Question[], spec: string) {
   for (const q of questions) q.basis ??= q.reqRef ? texts[Number(q.reqRef.replace(/\D/g, "")) - 1] ?? "" : "";
 }
 
+/** 전에 만든 결함에는 근거 문장이 없으므로, 설계를 바꾸기 전에 적어 둔다 */
+function stampRules(x: Project) {
+  for (const d of x.defects) if (d.tcId === DIRECT) d.rule ??= x.design?.requirements.find((r) => r.id === d.reqId)?.description;
+}
+
 /** 기획서·정책을 고치고 다시 분석한다. 고치기 전 내용은 보관한다. */
 export async function reviseSpec(id: string, spec: string, policy: string) {
   updateProject(id, (x) => {
@@ -71,8 +76,7 @@ export async function analyze(id: string) {
     carryChoices(before, a.questions, texts, past && specChange(splitRequirements(past.spec), texts).edited);
     x.analysis = { ...a, reqs: texts, parkedAnswers, createdAt: now() };
     stashTcs(x);
-    // 전에 만든 결함에는 문장이 없으므로, 설계를 비우기 전에 적어 둔다
-    for (const d of x.defects) if (d.tcId === DIRECT) d.rule ??= x.design?.requirements.find((r) => r.id === d.reqId)?.description;
+    stampRules(x);
     // 앞 단계가 바뀌면 뒤 단계 산출물은 무효
     x.design = undefined;
     closeRuns(x);
@@ -124,6 +128,7 @@ export async function design(id: string) {
   return updateProject(id, (x) => {
     stashTcs(x);
     for (const q of x.analysis?.questions ?? []) q.reqRef = refs.find((r) => r.id === q.id)?.reqRef ?? q.reqRef;
+    stampRules(x);
     x.design = { ...d, gate, engine, createdAt: now() };
     moveDirect(x);
     closeRuns(x);

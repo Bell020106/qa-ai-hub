@@ -2129,6 +2129,41 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function potteryStudio() {
+  // ── 도자기 공방: 0.24.0에서 만든 과제를 이어서 쓰기 ──
+  const spec = "# 도자기 공방 앱\n## 수업\n- 하루 수업은 두 시간이고 한 사람이 두 개까지 만든다.\n- 만든 그릇은 굽는 데 4주가 걸린다.\n- 다 구우면 문자로 알려 준다.\n- 찾으러 오지 않으면 두 달 뒤에 버린다.\n- 굽다가 깨지면 한 번 더 만들 수 있다.\n- 초등학생은 부모와 함께 와야 한다.\n- 물레는 다섯 대뿐이다.\n- 앞치마 무료\n## 예약\n- 수업 이틀 전까지 날짜를 바꿀 수 있다.\n- 예약금은 만 원이고 수업료에서 뺀다.\n- 단체는 전화로만 예약한다.\n- 예약이 차면 대기를 걸 수 있다.\n## 담당 선생님\n- 선생님을 고를 수 있다.\n- 선생님이 쉬는 날은 고를 수 없다.";
+  const start = (text) => create({ name: "도자기 공방 시험", domain: "custom", domainName: "도자기 공방", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  // 0.24.0은 이어 쓴 글을 한 규칙으로 읽고, 짧은 규칙을 빠뜨리고, 결함에 근거 문장을 남기지 않았다
+  const now = "# 도자기 공방\n회원은 앱에서 수업을 예약한다. 한 사람이 두 개까지 만든다.\n- 쉬는 날 없음\n- 후기는 100자까지 쓸 수 있다.\n- 예약이 차면 대기를 걸 수 있다.";
+  const before = now.replace("- 쉬는 날 없음\n", "").replace("회원은", "- 회원은");
+  const old = await start(before);
+  const made = (await pipeline(old)).project;
+  const q2 = made.analysis.questions.find((q) => q.question.includes("2개까지"));
+  await old.act("answerQuestion", { qid: q2.id, answer: "세 개째는 값을 더 받는다" });
+  await old.act("addDefect", { patch: { reqId: made.design.requirements.at(-1).id, title: "직접 찾음", actual: "이상함" } });
+  const file = JSON.parse(JSON.stringify(await (await fetch(`${HUB}/api/projects/${old.id}/export?type=project-json`)).json()).replaceAll(JSON.stringify(before), JSON.stringify(now)));
+  delete file.project.analysis.reqs;
+  for (const d of file.project.defects) delete d.rule;
+  const reopen = async (...steps) => {
+    const x = await create({ file });
+    for (const step of steps) await x.act(step);
+    const v = (await x.get()).project;
+    return { v, rule: (id) => v.design.requirements.find((r) => r.id === id)?.description ?? "없음" };
+  };
+  const [a, b] = [await reopen("design", "generateTcs"), await reopen("analyze", "design", "generateTcs")];
+  check("[도자기 공방] 예전 과제를 다시 설계해도 직접 찾은 결함이 제 규칙에 남는다", [a, b].every((x) => x.rule(x.v.defects[0].reqId).startsWith("예약이 차면")), [a, b].map((x) => x.rule(x.v.defects[0].reqId)).join(" / "));
+  // (도자기 공방 예전 과제 끝)
+  // (도자기 공방 점검 끝)
+}
+
 async function sideDishShop() {
   // ── 반찬 가게: 예전 버전에서 만든 과제를 새 버전에서 열기 ──
   const spec = "# 반찬 가게 앱\n## 주문\n- 반찬은 세 가지부터 주문할 수 있다.\n- 오전 11시 전에 주문하면 그날 저녁에 받는다.\n- 매운맛은 세 단계 중에서 고른다.\n- 알레르기 재료가 들어 있으면 주문하기 전에 알려 준다.\n- 다 팔린 반찬은 다시 만들면 알림을 받을 수 있다.\n- 지난주에 산 반찬을 한 번에 다시 담을 수 있다.\n## 배달\n- 문 앞에 두면 사진을 찍어 보낸다.\n- 그릇은 다음 주문 때 돌려준다.\n- 그릇을 돌려주지 않으면 2,000원을 받는다.\n- 아이스팩은 빼 달라고 할 수 있다.\n## 가게\n- 사장님은 오늘의 반찬을 아침마다 고른다.\n- 만든 지 3일이 지난 반찬은 팔지 않는다.\n- 저녁 8시가 넘으면 남은 반찬을 반값에 판다.\n- 후기를 쓰면 다음에 쓸 수 있는 500원을 준다.";
@@ -5067,7 +5102,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
