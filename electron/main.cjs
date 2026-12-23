@@ -233,7 +233,8 @@ async function waitFor(url, timeoutMs) {
   throw new Error("timeout");
 }
 
-app.on("before-quit", () => {
+// 창이 모두 닫힌 뒤에 서버를 끈다. 먼저 끄면 닫기를 취소했을 때 저장할 곳이 없다
+app.on("will-quit", () => {
   app.isQuitting = true;
   for (const c of children) {
     try { c.kill(); } catch {}
