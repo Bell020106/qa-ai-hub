@@ -1,3 +1,4 @@
+import { finalStatus } from "./trace";
 import { draftActions, screensOf } from "./draftActions";
 import { specChange } from "./specChange";
 import { answerGap } from "./answers";
@@ -306,6 +307,40 @@ export function syncDefects(p: Project, run: Run) {
     }
   }
   return { added, reopened };
+}
+
+/** QA가 결과를 다시 판정하면 결함도 따라간다. was는 판정을 바꾸기 전의 결과 */
+export function judgeDefect(p: Project, run: Run, r: RunResult, was: RunResult["status"]) {
+  const status = finalStatus(r);
+  const own = p.defects.filter((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion);
+  const open = own.find((d) => d.status !== "dismissed");
+  const root = open ? undefined : p.defects.find((d) => d.status !== "dismissed" && own.some((x) => x.duplicateOf === d.id));
+  const here = own.find((d) => d.runId === run.id && !d.duplicateOf);
+  if (status === "FAIL" && !open && !root) {
+    if (here) here.status = "draft";
+    else {
+      const d = draftDefect(p, run.id, r);
+      if (d) p.defects.unshift({ ...d, seen: 1 });
+    }
+    return;
+  }
+  const target = open ?? root;
+  if (!target || status === was) return;
+  // 이 실행에서만 나온 초안이면 거둔다
+  if (status === "PASS" && was === "FAIL" && open?.runId === run.id && (open.seen ?? 1) === 1 && open.status === "draft") {
+    open.status = "dismissed";
+    return;
+  }
+  if (status === "FAIL") target.seen = (target.seen ?? 1) + 1;
+  else if (was === "FAIL") target.seen = Math.max(1, (target.seen ?? 1) - 1);
+  // 이보다 나중에 다시 해 본 결과가 있으면 지금 상태는 그 결과를 따른다
+  if (p.runs.slice(0, p.runs.indexOf(run)).some((x) => x.tcVersion === run.tcVersion && x.results.some((y) => y.tcId === r.tcId && y.status !== "BLOCKED"))) return;
+  if (status === "PASS") {
+    if (open) open.passedRunId = run.id;
+    return;
+  }
+  target.passedRunId = undefined;
+  if (target.status === "resolved") Object.assign(target, { status: target.jiraKey ? "registered" : "draft", reopenedRunId: run.id });
 }
 
 function mustGet(id: string) {

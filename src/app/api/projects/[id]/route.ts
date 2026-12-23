@@ -6,7 +6,8 @@ import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
 import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
-import { analyze, applyDecisions, design, draftDefect, generateTcs, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
+import { finalStatus } from "@/lib/trace";
+import { analyze, applyDecisions, design, generateTcs, judgeDefect, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { dropShot, ownShot, saveShot } from "@/lib/shots";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
@@ -474,21 +475,9 @@ export async function POST(req: Request, { params }: Ctx) {
           // 번호가 같아도 지금은 다른 TC일 수 있어, 엉뚱한 결함이 만들어진다
           if (run.tcVersion !== p.tcVersion) throw new HttpError(409, "TC를 다시 만들기 전의 실행이라 판정을 바꿀 수 없습니다. 지금 TC로 다시 실행하거나 ⑤ 결함에서 정리하세요.");
           if (!b.verdict || !["confirmed", "false-fail", "reclassified-pass", "reclassified-fail"].includes(b.verdict)) throw new HttpError(400, "알 수 없는 판정입니다.");
+          const was = finalStatus(r);
           r.verdict = b.verdict;
-          const linked = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.runId !== run.id && d.status !== "dismissed");
-          const existing = p.defects.find((d) => d.runId === run.id && d.tcId === r.tcId);
-          if (linked && !existing) return; // 같은 결함이 다른 실행에 이미 연결됨
-          const isFail = b.verdict === "confirmed" ? r.status === "FAIL" : b.verdict === "reclassified-fail";
-          const merged = p.defects.find((d) => d.tcId === r.tcId && d.tcVersion === run.tcVersion && d.duplicateOf);
-          if (merged && p.defects.some((d) => d.id === merged.duplicateOf && d.status !== "dismissed")) return; // 묶어 둔 결함이 이미 세었다
-          if (isFail && !existing) {
-            const d = draftDefect(p, run.id, r);
-            if (d) p.defects.unshift(d);
-          } else if (existing && !isFail && existing.status === "draft") {
-            existing.status = "dismissed";
-          } else if (existing && isFail && existing.status === "dismissed" && !existing.duplicateOf) {
-            existing.status = "draft";
-          }
+          judgeDefect(p, run, r, was);
         }, `QA 판정: ${b.tcId} → ${b.verdict}`));
 
       // ── ⑤ 결함 ──

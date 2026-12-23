@@ -2156,6 +2156,15 @@ async function sauna() {
   const again = await play({ [a]: "FAIL", [b]: "PASS" });
   const sure = await judge(again.runId, a, "confirmed");
   check("[찜질방] 묶어 둔 TC를 결함으로 확정해도 새 결함이 생기지 않는다", sure.length === 2 && sure.find((d) => d.id === root).seen === 2, sure.map((d) => `${d.tcId} ${d.status} ${d.seen}`).join(" / "));
+  await play({ [b]: "PASS" });
+  const stuck = await play({ [b]: "BLOCKED" });
+  const fails = (await judge(stuck.runId, b, "reclassified-fail")).find((d) => d.id === root);
+  check("[찜질방] 진행 못 한 것을 실패로 다시 판정하면 통과했던 결함도 다시 실패로 본다", !fails.passedRunId && fails.seen === 3, `통과 표시 ${fails.passedRunId ?? "없음"}, ${fails.seen}번`);
+  const passes = (await judge(stuck.runId, b, "reclassified-pass")).find((d) => d.id === root);
+  check("[찜질방] 통과로 다시 판정하면 해결로 닫을 수 있다", passes.passedRunId === stuck.runId && passes.seen === 2 && passes.status === "draft", `${passes.status}, ${passes.seen}번`);
+  const third = await play({ [b]: "FAIL" });
+  const wrongly = (await judge(third.runId, b, "false-fail")).find((d) => d.id === root);
+  check("[찜질방] 여러 번 나온 결함은 한 번을 잘못된 실패로 판정해도 기각하지 않는다", wrongly.status === "draft" && wrongly.seen === 2, `${wrongly.status}, ${wrongly.seen}번`);
   // (찜질방 점검 끝)
 }
 

@@ -1,14 +1,15 @@
 import { isOpenDefect, type Project, type RunResult } from "./types";
 
 /** QA가 다시 판정했으면 그 판정을 결과로 본다 */
-const verdictOf = (r: RunResult) => (r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
+/** QA 판정까지 반영한 결과 */
+export const finalStatus = (r: RunResult) => (r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
 
 export interface Trace { reqId: string; tcs: string[]; reviewed: number; pass: number; fail: number; blocked: number; waiting: number; defects: string[] }
 
 /** 요구사항마다 TC가 몇 건이고, 지금 TC로 돌린 가장 최근 결과가 어떤지 */
 export function traceOf(p: Pick<Project, "design" | "tcs" | "tcVersion" | "runs" | "defects">): Trace[] {
   const last = new Map<string, string>();
-  for (const run of p.runs) if (run.tcVersion === p.tcVersion) for (const r of run.results) if (!last.has(r.tcId)) last.set(r.tcId, verdictOf(r));
+  for (const run of p.runs) if (run.tcVersion === p.tcVersion) for (const r of run.results) if (!last.has(r.tcId)) last.set(r.tcId, finalStatus(r));
   return (p.design?.requirements ?? []).map((q) => {
     const tcs = p.tcs.filter((t) => t.reqId === q.id && t.status !== "deleted");
     const n = (s?: string) => tcs.filter((t) => last.get(t.id) === s).length;
