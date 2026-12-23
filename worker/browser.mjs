@@ -186,20 +186,29 @@ async function collectIn(page, frame, prefix, max) {
 }
 
 /** 준비 동작(로그인)을 한 번 실행하고 로그인 상태를 돌려준다. 모든 TC가 이 상태로 시작한다. */
-export async function prepareState(browser, contextOptions, baseUrl, setup, secrets) {
+export async function prepareState(browser, contextOptions, baseUrl, setup, secrets, hidden = new Set()) {
   if (!setup?.length) return undefined;
   const ctx = await browser.newContext(contextOptions);
   try {
     const page = await ctx.newPage();
-    const r = await runActions(page, baseUrl, { actions: setup }, [], secrets);
+    const r = await runActions(page, baseUrl, { actions: setup }, [], secrets, hidden);
     // 준비 동작에는 검증이 없어도 되지만, 있으면 통과해야 한다
-    if (r.status === "FAIL" || (r.status === "BLOCKED" && r.step)) throw new Error(`준비 동작 실패 — ${r.message}`);
+    if (r.status === "FAIL" || (r.status === "BLOCKED" && r.step)) throw new Error(`준비 동작 실패 — ${mask(r.message, hidden)}`);
     await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
     return await ctx.storageState();
   } finally {
     await ctx.close();
   }
 }
+
+/** 화면이나 오류 문구가 되풀이한 비밀번호를 가린다. 결과는 서버에 남고 리포트로 나간다 */
+export function mask(text, hidden = new Set()) {
+  // 짧은 값은 가리면 다른 숫자나 글자까지 지워진다
+  return [...hidden].filter((x) => x?.length >= 4).sort((a, b) => b.length - a.length).reduce((s, x) => s.replaceAll(x, "••••"), text ?? "");
+}
+
+/** .env의 값 가운데 아이디처럼 보여도 되는 것을 뺀 나머지 */
+export const secretValues = (env) => Object.entries(env).filter(([k, v]) => k.startsWith("TEST_") && v && !/ID|USER|EMAIL|NAME|PHONE|URL/.test(k)).map(([, v]) => v);
 
 /** {{TEST_…}} 자리에 .env 값을 넣는다. TEST_로 시작하는 이름만 허용해 다른 비밀 값이 화면에 입력되지 않게 한다. */
 function fillSecrets(value, secrets = {}) {
@@ -270,7 +279,8 @@ function sampleFiles(spec) {
 }
 
 // ── 결정적 액션 실행 ─────────────────────────────────────────
-export async function runActions(page, baseUrl, tc, logs, secrets) {
+/** hidden을 주면 비밀번호 칸에 넣은 값을 거기에 모은다 */
+export async function runActions(page, baseUrl, tc, logs, secrets, hidden) {
   watchDialogs(page, logs);
   let tab = activePage(page);
   for (const [i, a] of tc.actions.entries()) {
@@ -278,7 +288,7 @@ export async function runActions(page, baseUrl, tc, logs, secrets) {
     logs.push(tag);
     let problem;
     try {
-      problem = await runAction(activePage(page), baseUrl, { ...a, value: fillSecrets(a.value, secrets) });
+      problem = await runAction(activePage(page), baseUrl, { ...a, value: fillSecrets(a.value, secrets) }, hidden);
       if (activePage(page) !== tab) {
         tab = activePage(page);
         logs.push(`  ↗ 새 탭으로 이동: ${tab.url()}`);
@@ -331,7 +341,7 @@ function explain(e) {
 }
 
 /** 문제가 없으면 undefined, 기대와 다르면 설명을 돌려준다. 실행할 수 없으면 예외를 던진다. */
-async function runAction(page, baseUrl, a) {
+async function runAction(page, baseUrl, a, hidden) {
   const T = { timeout: STEP_TIMEOUT };
   const value = a.value ?? "";
   const until = (fn) => waitUntil(fn, page);
@@ -353,6 +363,7 @@ async function runAction(page, baseUrl, a) {
   if (a.type !== "expectHidden" && !(await el.count()) && (await busy(page))) await until(() => el.count());
   switch (a.type) {
     case "fill": {
+      if (hidden && value && (await el.getAttribute("type", T)) === "password") hidden.add(value);
       // 날짜 입력란은 형식이 다르면 말없이 빈칸이 된다 → "2026.12.24"도 받아 주고, 그래도 비면 알린다
       const date = (await el.getAttribute("type", T)) === "date" && /^(\d{4})[.\/\s-]*(\d{1,2})[.\/\s-]*(\d{1,2})\.?$/.exec(value.trim());
       await el.fill(date ? `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}` : value, T);

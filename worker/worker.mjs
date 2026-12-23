@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { AGENT_TOOLS, activePage, agentTool, checkTarget, collectElements, netReason, open, prepareState, runActions } from "./browser.mjs";
+import { AGENT_TOOLS, activePage, agentTool, checkTarget, collectElements, mask, netReason, open, prepareState, runActions, secretValues } from "./browser.mjs";
 
 const fileEnv = {};
 loadEnv();
@@ -105,7 +105,8 @@ async function runJob(job) {
     // try 안에서 열어야 브라우저가 없을 때도 실행이 "진행 중"에 멈추지 않고 오류로 끝난다
     browser = await launchBrowser();
     if (job.tcs.some((t) => t.actions?.length) || hasKey) await checkTarget(browser, options, job.baseUrl);
-    const storageState = await prepareState(browser, options, job.baseUrl, job.setup, fileEnv);
+    const hidden = new Set(secretValues(fileEnv));
+    const storageState = await prepareState(browser, options, job.baseUrl, job.setup, fileEnv, hidden);
     const chunks = Array.from({ length: Math.min(CONCURRENCY, job.tcs.length) }, () => []);
     job.tcs.forEach((tc, i) => chunks[i % chunks.length].push(tc));
 
@@ -141,7 +142,8 @@ async function runJob(job) {
         if (canceled) return;
         const why = r.status === "BLOCKED" && /net::/.test(r.message) && netReason(r.message);
         if (why) r.message = `대상 서버에 접속할 수 없음 (${why})`;
-        const result = { tcId: tc.id, status: r.status, message: r.message, logs, durationMs: Date.now() - t0, mode };
+        r.message = mask(r.message, hidden);
+        const result = { tcId: tc.id, status: r.status, message: r.message, logs: logs.map((x) => mask(x, hidden)), durationMs: Date.now() - t0, mode };
         await report(`/api/worker/runs/${job.runId}/result`, { projectId: job.projectId, result, screenshotBase64 });
         log(`  [에이전트${ci + 1}] ${tc.id} ${r.status === "PASS" ? "✅" : r.status === "FAIL" ? "❌" : "⛔"} ${r.status} ${r.status === "PASS" ? "" : "— " + r.message}`);
       }
@@ -168,7 +170,7 @@ async function runScan(scan) {
   try {
     browser = await launchBrowser();
     const options = { viewport: { width: 1280, height: 860 }, locale: "ko-KR" };
-    const storageState = await prepareState(browser, options, scan.baseUrl, scan.setup, fileEnv);
+    const storageState = await prepareState(browser, options, scan.baseUrl, scan.setup, fileEnv, new Set(secretValues(fileEnv)));
     const page = await (await browser.newContext({ ...options, storageState })).newPage();
     await open(page, scan.url);
     body.items = await collectElements(page);

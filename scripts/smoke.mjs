@@ -2129,6 +2129,44 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function fishingBoat() {
+  // ── 낚싯배: 화면이 되풀이한 비밀번호가 결과에 남지 않는지 ──
+  const spec = "# 낚싯배 예약 앱\n## 예약\n- 배 한 척에 12명까지 탄다.\n- 여섯 명이 모이지 않으면 배가 뜨지 않는다.\n- 바람이 세면 출항을 취소하고 모두 돌려준다.\n- 혼자 온 사람은 다른 사람과 함께 탄다.\n- 자리는 먼저 온 사람이 고른다.\n## 타는 날\n- 배는 새벽 5시에 떠난다.\n- 타기 전에 신분증을 보여 준다.\n- 구명조끼를 입지 않으면 태우지 않는다.\n- 술을 마신 사람은 탈 수 없다.\n- 늦게 온 사람을 기다리지 않는다.\n## 낚시\n- 15cm보다 작은 물고기는 놓아준다.\n- 낚싯대는 하루에 만 원에 빌려준다.\n- 가장 큰 물고기를 잡은 사람에게 상품을 준다.\n- 잡은 물고기는 손질해 준다.\n- 배멀미가 심하면 일찍 돌아올 수 있다.";
+  const p = await create({ name: "낚싯배 시험", domain: "custom", domainName: "낚싯배", platforms: ["iOS"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const secret = "Sea!7788";
+  const site = http.createServer((_, res) => {
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.end(`<title>배</title><form id="f"><input name="i"><input name="p" type="password"><button>로그인</button></form><p id="m"></p><button id="k">예약하기</button><script>
+      f.onsubmit = (e) => { e.preventDefault(); localStorage.pw = f.p.value; m.textContent = "환영합니다"; };
+      k.onclick = () => { m.textContent = "비밀번호 " + localStorage.pw + "은 너무 짧습니다"; };
+    </script>`);
+  });
+  await new Promise((r) => site.listen(0, "127.0.0.1", r));
+  const w = await create({ name: "낚싯배 로그인", platforms: ["Web"], targetUrl: `http://127.0.0.1:${site.address().port}/`, spec: "# 배\n- 예약하기를 누르면 예약된다." });
+  try {
+    const { project: web } = await pipeline(w);
+    const tc = web.tcs[0].id;
+    await w.act("updateSettings", { fields: { setup: [["goto", "/"], ["fill", "css=input[name=i]", "captain"], ["fill", "css=input[name=p]", secret], ["click", "css=#f button"], ["expectText", "css=#m", "환영합니다"]].map(([type, target, value]) => ({ type, target, value })) } });
+    await w.act("updateTc", { tcId: tc, patch: { actions: [["goto", "/"], ["click", "css=#k"], ["expectText", "css=#m", "예약했습니다"]].map(([type, target, value]) => ({ type, target, value })) } });
+    await w.act("startRun", { tcIds: [tc] });
+    const v = await wait(w, (x) => ["done", "error"].includes(x.runs[0].status));
+    const kept = JSON.stringify([v.runs, v.defects]);
+    check("[낚싯배] 화면이 비밀번호를 되풀이해도 결과와 결함에는 가려서 남긴다", v.runs[0].results[0]?.status === "FAIL" && v.defects.length === 1 && kept.includes("비밀번호 ••••") && !kept.includes(secret), v.runs[0].results[0]?.message ?? v.runs[0].error);
+    // (낚싯배 비밀번호 끝)
+  } finally {
+    site.closeAllConnections();
+    site.close();
+  }
+  // (낚싯배 점검 끝)
+}
+
 async function marathon() {
   // ── 마라톤: 하던 수동 실행을 파일로 넘기기, 복제한 이름 ──
   const spec = "# 마라톤 대회 앱\n## 접수\n- 참가 신청은 대회 한 달 전에 마감한다.\n- 종목은 5km, 10km, 하프, 풀 중에서 하나만 고른다.\n- 풀코스는 만 18세 이상만 뛸 수 있다.\n- 대회 2주 전까지 취소하면 참가비를 모두 돌려준다.\n- 신청한 뒤에는 종목을 한 번만 바꿀 수 있다.\n## 물품\n- 티셔츠 크기는 신청할 때 고른다.\n- 번호표는 대회 일주일 전에 집으로 보낸다.\n- 번호표를 잃어버리면 당일 아침에 다시 준다.\n## 대회 날\n- 출발은 기록이 빠른 사람부터 한다.\n- 짐은 번호표를 보여 주고 맡긴다.\n- 5km마다 지나간 시각을 기록한다.\n- 5시간 안에 들어오지 못하면 차를 타고 돌아온다.\n## 기록\n- 완주하면 기록증을 내려받을 수 있다.\n- 나이대별로 1등부터 3등까지 상을 준다.\n- 달리는 사진은 번호로 찾는다.";
@@ -4812,7 +4850,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
