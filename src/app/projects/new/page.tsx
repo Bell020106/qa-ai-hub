@@ -7,7 +7,7 @@ import FileLoad from "@/components/FileLoad";
 import DomainFields from "@/components/DomainFields";
 import { call } from "@/components/api";
 import { CUSTOM_DOMAIN, DOMAINS, suggestDomain } from "@/lib/domains";
-import { parseSpec } from "@/lib/engine/parse";
+import { parseSpec, policyLines } from "@/lib/engine/parse";
 import { PLATFORMS } from "@/lib/types";
 
 const EMPTY = { name: "", spec: "", policy: "", targetUrl: "", screenMap: "", domainName: "", riskWords: "" };
@@ -59,6 +59,9 @@ export default function NewProject() {
   // 등록하기 전에 기획서를 어떻게 나눠 읽는지 보여 준다. 긴 글을 쓰는 동안 입력이 밀리지 않게 한 박자 늦춘다
   const later = useDeferredValue(f.spec);
   const read = useMemo(() => (later.trim() ? parseSpec(later) : null), [later]);
+
+  const laterPolicy = useDeferredValue(f.policy);
+  const rules = useMemo(() => (laterPolicy.trim() ? policyLines(laterPolicy) : []), [laterPolicy]);
 
   // 직접 고르기 전에는 기획서 내용으로 분야를 추천한다
   const suggested = suggestDomain(f.spec);
@@ -127,6 +130,12 @@ export default function NewProject() {
             도메인 정책 <span className="hint">팀의 '살아 있는 정책서'. 기획서와 대조해 빠진 정책을 PM 문의로 올립니다. (선택)</span>
             <textarea rows={6} value={f.policy} onChange={set("policy")} placeholder="- [정책ID] 지켜야 할 규칙을 한 줄에 하나씩" />
           </label>
+          {rules.length > 0 && (
+            <details className="callout small" aria-label="읽은 정책">
+              <summary>정책 <b>{rules.length}개</b>로 읽었습니다. 눌러서 확인하세요.</summary>
+              <ol style={{ margin: "8px 0 0", paddingLeft: 22, maxHeight: 200, overflow: "auto" }}>{rules.map((t, i) => <li key={i}>{t}</li>)}</ol>
+            </details>
+          )}
           {others.some((o) => o.hasPolicy) && (
             <select aria-label="다른 과제의 정책 가져오기" style={{ width: 320 }} value="" onChange={(e) => borrow(e.target.value)}>
               <option value="">다른 과제의 정책 가져오기…</option>
