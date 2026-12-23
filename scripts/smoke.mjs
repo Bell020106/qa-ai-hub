@@ -2173,6 +2173,9 @@ async function carWash() {
   } finally {
     await browser.close();
   }
+  const listed = JSON.stringify(await (await fetch(`${HUB}/api/projects`)).json());
+  const mine = listed.slice(listed.indexOf(p.id));
+  check("[세차장] 첫 화면의 마지막 실행 결과도 다시 내린 판정을 따른다", /"pass":2,"fail":1,"blocked":0/.test(mine.slice(0, 3000)), mine.match(/"pass":\d+,"fail":\d+,"blocked":\d+/)?.[0]);
   // (세차장 점검 끝)
 }
 

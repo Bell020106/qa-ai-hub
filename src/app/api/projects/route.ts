@@ -2,6 +2,7 @@ import { handle } from "@/lib/http";
 import { getProject, insertProject, listProjects, now, uid, HttpError } from "@/lib/db";
 import { pickEngine, tcMetrics } from "@/lib/pipeline";
 import { findSample, getSample } from "@/lib/samples";
+import { finalStatus } from "@/lib/trace";
 import { copyProject, fromFile } from "@/lib/transfer";
 import { resolveDomain, suggestDomain } from "@/lib/domains";
 import { isOpenDefect, PLATFORMS, type Project } from "@/lib/types";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 /** 첫 화면에서 과제를 열지 않고도 마지막 실행이 어떻게 됐는지 보이게 한다 */
 function lastRunOf({ runs: [r] }: Project) {
   if (!r) return undefined;
-  const n = (s: string) => r.results.filter((x) => x.status === s).length;
+  const n = (s: string) => r.results.filter((x) => finalStatus(x) === s).length;
   return { status: r.status, manual: r.kind === "manual", at: r.createdAt, done: r.results.length, all: r.tcIds.length, pass: n("PASS"), fail: n("FAIL"), blocked: n("BLOCKED") };
 }
 
