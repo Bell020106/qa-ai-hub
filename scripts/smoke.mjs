@@ -2147,6 +2147,9 @@ async function bookstore() {
   const lines = policyGaps.map((g) => g.split(": ").slice(1).join(": "));
   const right = ["환불은 7일 안에 한다.", "성인 도서는 만 19세부터 살 수 있다.", "교환 불가", "[AGE-1] 회원은 만 14세부터 가입한다.", "반품 배송비: 3,000원", "주문 취소는 발송 전까지"];
   check("[동네 서점] 정책도 표·이어 쓴 글·짧은 규칙을 읽고, 목적과 변경 이력은 뺀다", lines.length === right.length && right.every((x) => lines.includes(x)), lines.join(" / "));
+  const clash = (a) => a.questions.filter((q) => q.category === "정책 충돌").map((q) => `${q.reqRef} ${q.question.split(" 어느")[0]}`).join(" / ");
+  const [off, same] = [clash(await against("- 책은 15% 할인한다.\n- 선물 포장은 2,000원이다.")), clash(await against("- 책은 10% 할인한다.\n- 선물 포장은 1,000원이다.\n- 선물 포장은 제주에서 3,000원이다."))];
+  check("[동네 서점] 할인율이나 값이 정책과 다르면 어느 쪽이 맞는지 묻는다", off.includes("10% 할인") && off.includes("15% 할인") && off.includes("1,000원") && off.includes("2,000원") && same === "", `${off} | 같을 때: ${same || "없음"}`);
   // (동네 서점 정책 끝)
   // (동네 서점 점검 끝)
 }

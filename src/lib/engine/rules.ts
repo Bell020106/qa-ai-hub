@@ -148,6 +148,19 @@ function priceOf(text: string) {
   return name && value ? { name, value, free: !!free } : undefined;
 }
 
+/** "책은 10% 할인하고 5% 적립한다" → 할인 10%, 적립 5% / "포장은 한 권에 1,000원이다" → 값 1,000원. 범위가 아니라 딱 정한 값이다 */
+function setValues(text: string) {
+  const body = text.replace(/^\[[^\]]*\]\s*/, "");
+  const about = body.match(/^([가-힣A-Za-z ]+?)[은는]\s/)?.[1].replace(/\s/g, "");
+  if (!about || extractBounds(body).length) return undefined;
+  const found = [...body.matchAll(/(\d+(?:\.\d+)?)\s*%[를을]?\s*(할인|적립|환불|돌려|차감|공제|인상)/g)].map((m) => ({ name: m[2], value: `${m[1]}%` }));
+  const won = body.match(/\d[\d,]*\s*[천만]?\s*원/g) ?? [];
+  if (won.length === 1) found.push({ name: "값", value: won[0] });
+  // "제주에서 5,000원"처럼 조건이 붙었으면 그 조건까지 같아야 견준다. "한 권에"는 조건이 아니다
+  const when = [...topics(body.slice(body.search(/[은는]\s/) + 1).replace(/(?:한|1) ?[가-힣]{1,2}(?:에|당)/g, " "))].filter((w) => !/^(할인|적립|환불|돌려|차감|공제|인상|원이|받|낸)/.test(w));
+  return found.length && new Set(found.map((x) => x.name)).size === found.length ? { about, found, when } : undefined;
+}
+
 /** "다른 사람의 자원을 조회하면 404": 어떤 때에 어떤 오류 코드를 주는가. 원인이나 코드가 여럿이면 견주지 않는다 */
 function codeOf(text: string) {
   const found = text.split(/(?<=다)\.\s*/).filter((s) => /(?<!\d)4\d\d(?![\d,.]*\s*(?:원|명|개|건|회|번|%))/.test(s));
@@ -202,6 +215,7 @@ function comparePolicy(reqs: string[], policy: string) {
     // 정책의 주제가 요구사항에 모두 들어 있으면, 요구사항에 다른 내용이 더 있어도 같은 규칙이다
     const within = (x: Set<string>) => words.size > 1 && [...words].every((w) => x.has(w));
     const fee = priceOf(line);
+    const set = setValues(line);
     all.forEach((r, i) => {
       const mineCode = code && codeOf(reqs[i]);
       if (mineCode && mineCode.cause === code.cause) {
@@ -222,6 +236,16 @@ function comparePolicy(reqs: string[], policy: string) {
         conflicts.push({ req: i, spec: price.value, policy: fee.value, line });
         clash = true;
         return;
+      }
+      const mySet = set && setValues(reqs[i]);
+      if (mySet && mySet.about === set.about && set.when.every((w) => r.words.has(w)) && mySet.when.every((w) => words.has(w))) {
+        for (const x of set.found) {
+          const y = mySet.found.find((o) => o.name === x.name);
+          if (!y) continue;
+          clash = true;
+          if (y.value.replace(/[\s,]/g, "") !== x.value.replace(/[\s,]/g, "")) conflicts.push({ req: i, spec: x.name === "값" ? y.value : `${y.value} ${y.name}`, policy: x.name === "값" ? x.value : `${x.value} ${x.name}`, line });
+        }
+        if (clash) return;
       }
       if (same < 0.7 && !within(r.words)) return;
       const [mine, theirs] = [periodOf(reqs[i]), periodOf(line)];
