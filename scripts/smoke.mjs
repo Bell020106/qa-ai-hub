@@ -2201,6 +2201,7 @@ async function carWash() {
   } finally {
     await other.close();
   }
+  check("[세차장] '닦으면 안 된다'를 막힌 동작으로 확인한다", by("거품 솔로").some((x) => x.depth3.includes("금지")), by("거품 솔로").map((x) => x.depth3).join());
   // (세차장 점검 끝)
 }
 
