@@ -2145,7 +2145,7 @@ async function carWash() {
   await p.act("bulkTcs", { tcIds: project.tcs.map((t) => t.id), patch: { status: "reviewed" } });
   const play = async (results) => {
     const runId = (await p.act("startManualRun", { tcIds: Object.keys(results) })).project.runs[0].id;
-    await p.act("recordMany", { runId, adds: Object.entries(results).map(([tcId, status]) => ({ tcId, status, message: status === "PASS" ? "" : "화면이 멈춤" })) });
+    await p.act("recordMany", { runId, adds: Object.entries(results).map(([tcId, status]) => ({ tcId, status, message: status === "PASS" ? "" : `${tcId}에서 화면이 멈춤` })) });
     await p.act("finishManualRun", { runId });
     return runId;
   };
@@ -2202,6 +2202,7 @@ async function carWash() {
     await other.close();
   }
   check("[세차장] '닦으면 안 된다'를 막힌 동작으로 확인한다", by("거품 솔로").some((x) => x.depth3.includes("금지")), by("거품 솔로").map((x) => x.depth3).join());
+  check("[세차장] 30분 단위 예약을 10:30, 10:35, 찬 시간, 지난 시간으로 확인한다", want("30분 단위", "10:30에 예약").includes("수 있다") && want("30분 단위", "10:35").includes("없다") && want("30분 단위", "다른 차가").includes("찬 것") && asked("30분 단위").includes("몇 분까지"), `${data("30분 단위")} | ${asked("30분 단위")}`);
   // (세차장 점검 끝)
 }
 
