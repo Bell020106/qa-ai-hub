@@ -439,6 +439,7 @@ export async function POST(req: Request, { params }: Ctx) {
           if (b.was && old && (old.status !== b.was.status || old.message !== b.was.message)) throw new HttpError(409, `다른 창에서 ${old.status}로 바꿔 지우지 않았습니다${old.status === "PASS" ? "" : `: ${old.message.slice(0, 80)}`}. 그래도 지우려면 한 번 더 누르세요.`, "conflict");
           dropShot(old?.screenshot);
           run.results = run.results.filter((r) => r.tcId !== b.tcId);
+          syncManualRun(p); // 이미 지운 TC면 할 일로 되돌리지 않는다
         }));
       // 서버가 내려가는 등 같은 이유로 더 할 수 없을 때, 아직 기록하지 않은 것만 한 번에 BLOCKED로 둔다
       case "holdRest":
