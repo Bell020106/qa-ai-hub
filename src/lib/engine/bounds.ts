@@ -309,6 +309,8 @@ export function extractBounds(text: string): Bound[] {
   // "정오까지", "자정부터"
   text = text.replace(/(?<!(?:당일|그날|오늘|전날|다음 ?날|매일)\s*)(정오|자정)(?=\s*(?:까지|부터|이후|이전|전|[~∼～]))/g, (w) => (w === "정오" ? "낮 12시" : "밤 12시"));
   text = plainNumbers(text);
+  // "다음 달 10일까지"의 10일은 길이가 아니라 날짜다
+  text = text.replace(/(?:다음 ?달|이번 ?달|이달|매달|매월|익월|당월)\s*\d{1,2}일(?:\s*(?:부터|에서|[~∼～-])\s*(?:다음 ?달\s*)?\d{1,2}일)?(?=\s*(?:까지|부터|이후|이전|사이))/g, (m) => " ".repeat(m.length));
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {
