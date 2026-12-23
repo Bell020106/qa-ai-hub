@@ -2164,6 +2164,7 @@ async function potteryStudio() {
   check("[도자기 공방] 이어 쓴 글이 문장으로 나뉘어도 PM 답변이 물어본 문장에 붙는다", [a, b].every((x) => said(x).startsWith("한 사람이 두 개까지") && said(x).includes("값을 더 받는다")), [a, b].map(said).join(" / "));
   // (도자기 공방 예전 과제 끝)
   check("[도자기 공방] 굽는 4주를 맡긴 날, 전날, 늦어진 때로 확인한다", want("4주가", "2026-03-02에 맡김").includes("2026-03-30") && want("4주가", "2026-03-29").includes("아직") && want("4주가", "2026-03-31에도").includes("PM에게") && asked("4주가").includes("쉬는 날"), `${data("4주가")} | ${asked("4주가")}`);
+  check("[도자기 공방] 찾지 않은 두 달을 하루 전, 그날, 지난 뒤로 확인한다", want("찾으러 오지", "2026-05-09").includes("아직") && want("찾으러 오지", "2026-05-10").includes("PM에게") && want("찾으러 오지", "2026-05-11").includes("버린 것으로") && asked("찾으러 오지").includes("몇 번"), `${data("찾으러 오지")} | ${asked("찾으러 오지")}`);
   // (도자기 공방 점검 끝)
 }
 
