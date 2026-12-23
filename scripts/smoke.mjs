@@ -2139,6 +2139,7 @@ async function optician() {
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[안경점] 반년 안에를 6개월로 읽어 하루 차이로 나눈다", data("반년 안에") === "6개월이 되기 하루 전 / 6개월이 되는 날 / 6개월이 지난 다음 날", `${data("반년 안에")} | ${asked("반년 안에")}`);
+  check("[안경점] 1년이 지나면을 0년, 2년이 아니라 하루 차이로 나눈다", want("1년이 지나면", "하루 전").includes("해당하지 않아") && want("1년이 지나면", "지난 다음 날").includes("해당한다") && !data("1년이 지나면").includes("0년"), `${data("1년이 지나면")} | ${asked("1년이 지나면")}`);
   // (안경점 점검 끝)
 }
 

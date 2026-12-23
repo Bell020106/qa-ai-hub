@@ -704,6 +704,12 @@ export function boundPoints(bounds: Bound[]): BoundPoint[] {
       for (const [name, value, inside] of [["직전", `${t}이 되기 하루 전`, true], ["경계", `${t}이 되는 날`, true], ["직후", `${t}이 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value.replace("주이", "주가")})`, value: value.replace("주이", "주가"), inside, conditional: b.conditional, duration: true });
       continue;
     }
+    // "1년이 지나면"도 0년과 2년이 아니라 하루 차이로 확인한다
+    if (b.kind === "min" && b.conditional && !b.duration && /^(년|개월)$/.test(b.unit) && Number.isInteger(b.value) && b.value > 0 && /(지나|경과)/.test(b.text)) {
+      const t = `${b.value}${b.unit}이`;
+      for (const [name, value, inside] of [["직전", `${t} 되기 하루 전`, false], ["경계", `${t} 되는 날`, true], ["직후", `${t} 지난 다음 날`, true]] as const) out.push({ label: `${b.text} ${name} (${value})`, value: withSubject(value, b), inside, conditional: true, beyond: b.beyond });
+      continue;
+    }
     if (isSpan(b)) {
       const t = `${b.value}${b.unit}이`;
       for (const [name, value, inside] of [["직전", `${t} 되기 하루 전`, true], ["경계", `${t} 되는 날`, true], ["직후", `${t} 지난 다음 날`, false]] as const) out.push({ label: `${b.text} ${name} (${value})`, value: withSubject(value, b), inside, conditional: false, beyond: b.beyond });
