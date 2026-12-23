@@ -7186,10 +7186,10 @@ function comeWithParent(text: string): Situations | undefined {
 
 /** "들어온 책은 일주일 동안 맡아 준다" */
 function keepOneWeek(text: string): Situations | undefined {
-  const m = text.match(/^([가-힣 ]+?)[은는] (일주일|보름|한 달) 동안 (?:맡아|보관해) ?(?:준다|둔다)/);
+  const m = text.match(/^([가-힣 ]+?)[은는] (일주일|보름) 동안 (?:맡아|보관해) ?(?:준다|둔다)/);
   if (!m) return undefined;
   const [, what, span] = m;
-  const end = (d: number) => (span === "한 달" ? new Date(Date.UTC(2026, 3, 10 + d)) : new Date(Date.UTC(2026, 2, 10 + (span === "일주일" ? 7 : 15) + d))).toISOString().slice(0, 10);
+  const end = (d: number) => new Date(Date.UTC(2026, 2, 10 + (span === "일주일" ? 7 : 15) + d)).toISOString().slice(0, 10);
   return { axis: "경계값", note: `${span} 맡아 주기`, ask: `알린 날과 들어온 날 중 언제부터 세고, 지나면 어떻게 하는지에 따라`, points: [
     { label: `${span}이 되기 전날`, value: `2026-03-10에 들어오고 ${end(-1)}`, applies: true, expected: "찾아갈 수 있다" },
     { label: `${span}이 되는 날`, value: `2026-03-10에 들어오고 ${end(0)}`, applies: true, open: true, expected: "찾아갈 수 있는지 기록해 PM에게 확인한다" },
