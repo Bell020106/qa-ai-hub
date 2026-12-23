@@ -6,7 +6,7 @@ import { aheadOf, closeRun, getSwept, workerAlive } from "@/lib/workers";
 import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@/lib/db";
 import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
-import { finalStatus } from "@/lib/trace";
+import { finalStatus, VERDICT } from "@/lib/trace";
 import { analyze, applyDecisions, design, generateTcs, judgeDefect, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { dropShot, ownShot, saveShot } from "@/lib/shots";
@@ -478,7 +478,7 @@ export async function POST(req: Request, { params }: Ctx) {
           const was = finalStatus(r);
           r.verdict = b.verdict;
           judgeDefect(p, run, r, was);
-        }, `QA 판정: ${b.tcId} → ${b.verdict}`));
+        }, `QA 판정: ${b.tcId} → ${VERDICT[b.verdict ?? ""] ?? b.verdict}`));
 
       // ── ⑤ 결함 ──
       // TC에 없는 동작을 써 보다가 찾은 결함

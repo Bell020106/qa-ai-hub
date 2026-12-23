@@ -2187,6 +2187,8 @@ async function carWash() {
   await p.act("judge", { runId: early, tcId: c, verdict: "false-fail" });
   const closed = (await p.act("finishManualRun", { runId: early })).project;
   check("[세차장] 실행이 끝나기 전에 오판으로 판정한 것은 끝난 뒤에도 결함이 되지 않는다", !closed.defects.some((d) => d.tcId === c), closed.defects.map((d) => d.tcId).join());
+  const logs = judged.events.map((e) => e.message).filter((x) => x.startsWith("QA 판정"));
+  check("[세차장] 활동 로그에 판정을 우리말로 적는다", logs.length === 3 && !logs.some((x) => /false-fail|reclassified/.test(x)), logs.join(" / "));
   // (세차장 점검 끝)
 }
 

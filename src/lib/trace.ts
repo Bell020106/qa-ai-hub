@@ -1,5 +1,13 @@
 import { isOpenDefect, type Project, type RunResult } from "./types.ts";
 
+/** QA 판정을 화면과 활동 로그에 적는 말 */
+export const VERDICT: Record<string, string> = {
+  confirmed: "QA 확인",
+  "false-fail": "오판 (결함 아님)",
+  "reclassified-pass": "재분류 → PASS",
+  "reclassified-fail": "재분류 → FAIL",
+};
+
 /** QA 판정까지 반영한 결과 */
 export const finalStatus = (r: RunResult) => (r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
 

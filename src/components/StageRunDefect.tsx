@@ -7,16 +7,9 @@ import { useDraft } from "./useDraft";
 import { readTable } from "@/lib/readFile";
 import { planResults } from "@/lib/runImport";
 import { compareRuns } from "@/lib/runs";
-import { finalStatus } from "@/lib/trace";
+import { finalStatus, VERDICT } from "@/lib/trace";
 import { byUrgency, DIRECT, isOpenDefect } from "@/lib/types";
 import type { Defect, Run, RunResult, RunStatus, TestCase } from "@/lib/types";
-
-const VERDICT: Record<string, string> = {
-  confirmed: "QA 확인",
-  "false-fail": "오판 (결함 아님)",
-  "reclassified-pass": "재분류 → PASS",
-  "reclassified-fail": "재분류 → FAIL",
-};
 
 type Memos = Record<string, Record<string, string>>;
 
