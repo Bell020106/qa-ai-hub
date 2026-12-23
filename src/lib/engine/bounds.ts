@@ -9,7 +9,7 @@ import { plainTone } from "./tone.ts";
 // "-40℃", "영하 10도"의 부호까지. "10-20자"의 하이픈은 부호가 아니다.
 const NUM = "(?:(?<![\\w가-힣)\\]%℃.])[-−]|영하\\s*)?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
 export const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
-const UNIT = "일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
+const UNIT = "봉지|바구니|병(?![가-힣]*(?:원|실|동))|가지(?!고)|팀(?!장)|판(?![매단정])|일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
 const SCALE: Record<string, number> = { 천: 1e3, 만: 1e4, 억: 1e8 };
 const VALUE = `(${NUM})\\s*([천만억])?\\s*(${UNIT})?`;
 
@@ -276,7 +276,7 @@ export function extractBounds(text: string): Bound[] {
   // 버튼을 눌렀을 때 나오는 문구 속 숫자는 조건이 아니다: 자리 비움을 누르면 "20분 안에 돌아와 주세요"가 나온다
   if (/(?:누르|클릭하|탭하)면,?\s*"/.test(text) && !/(입력|적|짧|길|넘|많|적게)/.test(text.split('"')[0])) text = text.replace(/"[^"]*"/g, (m) => " ".repeat(m.length));
   // "두 번까지", "세 명 이상"
-  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s(번|명|사람|개|장|달|시간|글자|곳|대)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
+  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무)\s(번|명|사람|개|장|달|시간|글자|곳|대|칸|권|잔|병|봉지|상자|박스|바구니|가지|마리|벌|켤레|자리|줄|팀|판)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${n === "스무" ? 20 : COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
   // "이틀 연속", "사흘 안에". "이틀 전까지"는 시각까지 나눠 보는 dayWord가 맡는다
   text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
@@ -570,7 +570,7 @@ const withSubject = (value: string, b: Bound) => `${b.subject ? `${b.subject} ` 
 
 const round = (v: number, b: Bound) => Number(v.toFixed(Math.max(decimals(String(b.step)), decimals(String(b.value)))));
 
-const COUNT = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+const COUNT = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한", "열두"];
 
 const SMALL: Record<string, [string, number]> = { km: ["m", 1000], kg: ["g", 1000], 시간: ["분", 60] };
 
