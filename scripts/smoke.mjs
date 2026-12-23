@@ -2129,6 +2129,20 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function artSchool() {
+  // ── 미술 학원: 보강·작품·등하원 규칙 ──
+  const spec = "# 미술 학원 앱\n## 수업\n- 수업은 한 달에 여덟 번이다.\n- 빠진 수업은 다음 달까지 보강할 수 있다.\n- 수업 하루 전까지 말하면 빠진 것으로 세지 않는다.\n- 한 반은 10명을 넘지 않는다.\n- 형제가 함께 다니면 둘째부터 20% 깎아 준다.\n## 재료\n- 재료비는 수업료와 따로 받는다.\n- 물감이 떨어지면 선생님에게 알림이 간다.\n- 앞치마를 가져오지 않으면 학원 것을 빌려준다.\n## 작품\n- 아이가 그린 그림을 부모에게 사진으로 보낸다.\n- 작품은 반년 동안 보관한 뒤 돌려준다.\n- 전시회에 낼 그림은 부모가 골라 준다.\n- 다른 아이의 얼굴이 나온 사진은 올리지 않는다.\n## 등하원\n- 아이가 학원에 오면 부모에게 문자가 간다.\n- 데리러 올 사람이 바뀌면 미리 적어야 한다.\n- 수업이 끝나고 20분이 지나도 데리러 오지 않으면 전화한다.";
+  const p = await create({ name: "미술 학원 시험", domain: "custom", domainName: "미술 학원", platforms: ["iOS"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[미술 학원] 한 달 여덟 번을 다섯 주인 달, 달 가운데, 쉬는 날로 확인한다", want("여덟 번", "네 주인").includes("8번이다") && want("여덟 번", "다섯 번 있는").includes("PM에게") && asked("여덟 번").includes("다섯 주"), `${data("여덟 번")} | ${asked("여덟 번")}`);
+  // (미술 학원 점검 끝)
+}
+
 async function bowling() {
   // ── 볼링장: 실행 기록이 있는 TC를 지우고 되살리기 ──
   const spec = "# 볼링장 앱\n## 예약\n- 레인 하나에 6명까지 칠 수 있다.\n- 한 게임은 한 사람이 10번 던진다.\n- 레인이 다 차면 대기 번호를 준다.\n- 대기 순서가 되면 5분 안에 와야 한다.\n- 신발은 크기를 골라 빌린다.\n## 점수\n- 점수는 던질 때마다 저절로 적힌다.\n- 스트라이크를 치면 화면에 축하 그림이 나온다.\n- 점수가 잘못 적히면 직접 고칠 수 있다.\n- 한 달 동안 가장 높은 점수를 벽에 건다.\n- 지난 경기의 점수를 볼 수 있다.\n## 요금\n- 평일 낮에는 한 게임에 3,000원이다.\n- 저녁 6시가 지나면 한 게임에 5,000원이다.\n- 핀이 넘어지지 않으면 직원이 고친다.\n- 공이 돌아오지 않으면 게임 시간을 멈춘다.\n- 음식을 먹으면서 공을 만지면 안 된다.";
@@ -4739,7 +4753,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
