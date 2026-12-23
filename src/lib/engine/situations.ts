@@ -7407,12 +7407,12 @@ function awayNotify(text: string): Situations | undefined {
   const m = text.match(/(한 주|두 주|세 주|일주일|보름|한 달|\d+일) 동안 (오지|들어오지|접속하지|쓰지|이용하지) 않으면 (문자|메일|이메일|알림|전화|푸시)(?:으로|로|을|를)? (?:알린다|보낸다|알려 ?준다)/);
   if (!m) return undefined;
   const days = ({ "한 주": 7, 일주일: 7, "두 주": 14, 보름: 15, "세 주": 21, "한 달": 30 } as Record<string, number>)[m[1]] ?? parseInt(m[1]);
-  const [by, came] = [m[3], { 오지: "옴", 들어오지: "들어옴", 접속하지: "접속함", 쓰지: "씀", 이용하지: "이용함" }[m[2]]];
+  const [by, came] = [m[3], { 오지: "온", 들어오지: "들어온", 접속하지: "접속한", 쓰지: "쓴", 이용하지: "이용한" }[m[2]]];
   return { axis: "경계값", note: `${m[1]} 동안 ${m[2]} 않으면 ${josa(by, "으로", "로")} 알림`, ask: `한 번만 보내는지 올 때까지 되풀이하는지에 따라`, points: [
     { label: `${days - 1}일째`, value: `마지막으로 ${came} 뒤 ${days - 1}일`, applies: false, expected: `${josa(by, "이", "가")} 가지 않는다` },
     { label: `${days}일째`, value: `마지막으로 ${came} 뒤 ${days}일`, applies: true, expected: `${josa(by, "이", "가")} 한 번 간다` },
     { label: "그 뒤에도", value: `마지막으로 ${came} 뒤 ${days * 2}일`, applies: true, open: true, expected: "또 보내는지 기록해 PM에게 확인한다" },
-    { label: "중간에 다녀감", value: `${days - 1}일째에 ${came}`, applies: true, expected: "처음부터 다시 센다" },
+    { label: "중간에 다녀감", value: `${days - 1}일째에 다녀감`, applies: true, expected: "처음부터 다시 센다" },
   ] };
 }
 
