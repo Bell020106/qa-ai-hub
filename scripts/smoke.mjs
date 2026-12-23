@@ -2148,6 +2148,17 @@ async function zoo() {
   check("[동물원] '받는다, 받습니다, 받음, 받아요'를 같은 규칙으로 읽는다", counts[0] === 9 && new Set(counts).size === 1, counts.join(" / "));
   const undecided = (await pipeline(await start("- 해외 배송은 나중에 정합니다.\n- 하객이 QR 코드를 찍으면 좌석을 알려 준다"))).project;
   check("[동물원] '나중에 정합니다'도 보류로 두고 묻는다", undecided.design.requirements[0].scope === "보류" && undecided.analysis.questions.some((q) => q.question.includes("미정 부분")), undecided.design.requirements[0].scope);
+  const redo = async (text) => {
+    const q = await start(spec);
+    const old = (await pipeline(q)).project;
+    await q.act("bulkTcs", { tcIds: old.tcs.map((t) => t.id), patch: { status: "reviewed" } });
+    await q.act("reviseSpec", { spec: text });
+    await q.act("design");
+    const now = (await q.act("generateTcs", { force: true })).project;
+    return [old.tcs.length, now.tcs.filter((t) => t.status === "reviewed").length, now.tcs.length];
+  };
+  const toned = await redo(polite);
+  check("[동물원] 기획서의 말투만 바꾸면 검수한 TC를 모두 이어받는다", toned[0] === toned[1] && toned[1] === toned[2], toned.join(" / "));
   // (동물원 점검 끝)
 }
 

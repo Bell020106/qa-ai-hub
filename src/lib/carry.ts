@@ -1,4 +1,5 @@
 import { answerStatus } from "./answers";
+import { sameTone } from "./engine/tone";
 import { specChange } from "./specChange";
 import type { Project, Question, Requirement, TestCase } from "./types";
 
@@ -7,8 +8,8 @@ import type { Project, Question, Requirement, TestCase } from "./types";
 // 바뀌지 않은 요구사항의 답변·검수·수정·실행 액션은 그대로 두고, 바뀐 것만 새 초안으로 만든다.
 // ─────────────────────────────────────────────────────────────
 
-/** 띄어쓰기와 문장 끝 마침표만 다른 글은 같은 글로 본다 */
-const plain = (s: string) => s.replace(/\s+/g, "").replace(/[.。]+$/, "");
+/** 띄어쓰기, 문장 끝 마침표, 말투("한다", "합니다")만 다른 글은 같은 글로 본다 */
+const plain = (s: string) => sameTone(s).replace(/이다(?![가-힣])/g, "다").replace(/\s+/g, "").replace(/[.。]+$/, "");
 
 /** 이전 문의에 달린 답변을 새 문의로 옮긴다. 근거 요구사항까지 같을 때만 옮기고, 나머지는 다시 확인할 답변으로 남긴다. */
 export function carryAnswers(prev: Question[], next: Question[], parked: Question[] = []) {
@@ -60,6 +61,11 @@ export function stashTcs(p: Project) {
 export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requirement[], isEdited: (t: TestCase) => boolean) {
   const textOf = (list: CarrySource["reqs"], id: string) => list.find((r) => r.id === id)?.description ?? "";
   const key = (t: TestCase, list: CarrySource["reqs"]) => [textOf(list, t.reqId), t.platform, t.depth3, t.aiSnapshot ?? ""].map(plain).join("\n");
+  // 제목은 글자 수에 맞춰 잘려 말투에 따라 달라지므로, 절차를 빼고 견준다
+  const loose = (t: TestCase, list: CarrySource["reqs"]) => {
+    const { testData, expected, precondition, type } = JSON.parse(t.aiSnapshot || "{}") as Partial<TestCase>;
+    return [textOf(list, t.reqId), t.platform, t.depth3, testData, expected, precondition, type].map((x) => plain(x ?? "")).join("\n");
+  };
   const rest = [...source.tcs];
   /** 이전 TC 번호 → 새 번호. 결함이 같은 TC를 계속 가리키게 한다 */
   const moved: Record<string, string> = {};
@@ -73,7 +79,8 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
   let kept = 0;
 
   const tcs: TestCase[] = next.map((n) => {
-    const i = rest.findIndex((o) => o.origin === "ai" && key(o, source.reqs) === key(n, reqs));
+    let i = rest.findIndex((o) => o.origin === "ai" && key(o, source.reqs) === key(n, reqs));
+    if (i < 0) i = rest.findIndex((o) => o.origin === "ai" && loose(o, source.reqs) === loose(n, reqs));
     if (i < 0) return { ...n, changed: true, before: beforeOf(n.reqId) };
     const [o] = rest.splice(i, 1);
     kept++;
