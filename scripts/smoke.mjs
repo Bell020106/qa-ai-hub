@@ -2129,6 +2129,26 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function zoo() {
+  // ── 동물원: 입장·길 찾기·셔틀 규칙, 그리고 말투나 서식만 다른 기획서 ──
+  const spec = "# 동물원 앱\n## 입장\n- 입장권은 산 날부터 30일 동안 쓸 수 있다.\n- 문 닫기 한 시간 전에는 들어갈 수 없다.\n- 비가 오면 입장료를 반값으로 받는다.\n- 단체는 20명부터 10% 깎아 준다.\n- 유모차는 신분증을 맡기고 빌린다.\n## 동물\n- 동물 앞에서 QR 코드를 찍으면 설명이 나온다.\n- 동물이 아프면 \"쉬는 중\"으로 표시한다.\n- 먹이 주기는 하루 두 번 열린다.\n- 먹이 주기 자리는 한 번에 15명까지다.\n- 새로 태어난 동물의 이름을 투표로 정한다.\n## 길 찾기\n- 지금 있는 곳에서 가까운 화장실을 알려 준다.\n- 걷기 힘든 사람에게는 계단이 없는 길을 알려 준다.\n- 아이를 잃어버리면 방송을 부탁할 수 있다.\n## 셔틀\n- 셔틀버스는 15분마다 온다.\n- 자리가 없으면 다음 버스를 기다린다.\n- 막차는 오후 5시 30분에 떠난다.";
+  const polite = spec.replaceAll("한다.", "합니다.").replaceAll("된다.", "됩니다.").replaceAll("있다.", "있습니다.").replaceAll("없다.", "없습니다.").replaceAll("받는다.", "받습니다.").replaceAll("준다.", "줍니다.").replaceAll("온다.", "옵니다.").replaceAll("린다.", "립니다.").replaceAll("떠난다.", "떠납니다.").replaceAll("까지다.", "까지입니다.");
+  const start = (text) => create({ name: "동물원 시험", domain: "custom", domainName: "동물원", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  const same = (await pipeline(await start(polite))).project;
+  check("[동물원] '합니다'로 쓴 기획서도 '한다'로 쓴 것과 똑같이 나눠 확인한다", same.tcs.map((x) => x.depth3).join() === project.tcs.map((x) => x.depth3).join() && same.analysis.questions.length === project.analysis.questions.length, `한다 ${project.tcs.length}건, 합니다 ${same.tcs.length}건`);
+  const endings = ["초등학생은 식대를 반만 받는다", "초등학생은 식대를 반만 받습니다.", "초등학생은 식대를 반만 받음", "초등학생은 식대를 반만 받아요."];
+  const counts = await Promise.all(endings.map(async (x) => (await pipeline(await start(`- ${x}\n- 하객이 QR 코드를 찍으면 좌석을 알려 준다`))).project.tcs.length));
+  check("[동물원] '받는다, 받습니다, 받음, 받아요'를 같은 규칙으로 읽는다", counts[0] === 9 && new Set(counts).size === 1, counts.join(" / "));
+  // (동물원 점검 끝)
+}
+
 async function swim() {
   // ── 수영장 강습 ──
   const p = await create({ name: "수영 시험", domain: "custom", domainName: "수영장", platforms: ["Web"], targetUrl: "", spec: "# 수영 강습\n1. 보강권은 받은 달의 말일까지 쓸 수 있다.\n2. 절반 이상 결석하면 다음 달 우선 등록을 할 수 없다.\n3. 수질 점검 중에는 예약을 받지 않는다.\n4. 형제가 함께 등록하면 둘째부터 10% 할인한다.\n5. 레벨 테스트에 합격하면 다음 반으로 올라간다.\n6. 대기 1번부터 차례로 자리를 준다.\n7. 강사가 바뀌면 수강생에게 알린다." });
@@ -4456,7 +4476,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

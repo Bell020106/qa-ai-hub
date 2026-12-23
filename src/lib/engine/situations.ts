@@ -1,4 +1,5 @@
 import { bestOf, extractBounds, rateTable, ROUNDING, stagesOf, feeHours, toNumber } from "./bounds";
+import { plainTone } from "./tone";
 
 // ─────────────────────────────────────────────────────────────
 // 숫자 경계가 없는 규칙의 시험 상황
@@ -34,10 +35,14 @@ const TIMELY = /^(늦|이르|빠르|일찍)/;
 /** "주문: 산지가 다르면 …"처럼 목록 제목이 앞에 붙은 문장에서 제목을 뗀다 */
 export const withoutLabel = (text: string) => text.replace(/^[^:："]{1,20}[:：]\s+(?=.{6,}(?:다|요|함|음)\.?$)/, "");
 
-/** 제목이 붙은 채로 맞는 규칙이 없으면 떼고 다시 찾는다 */
+/** 규칙은 "한다"로 쓴 문장에 맞춰 두었으니 말투를 맞춰 찾고, 없으면 붙은 제목을 떼고 다시 찾는다 */
 export function situationsOf(text: string, platform?: string): Situations | undefined {
-  const bare = withoutLabel(text);
-  return casesOf(text, platform) ?? (bare === text ? undefined : casesOf(bare, platform));
+  const said = plainTone(text);
+  for (const t of new Set([said, withoutLabel(said), text])) {
+    const found = casesOf(t, platform);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 function casesOf(text: string, platform?: string): Situations | undefined {
