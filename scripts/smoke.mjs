@@ -2147,6 +2147,7 @@ async function toolRental() {
   check("[공구] 영상을 끝까지 봐야 하는 규칙을 넘김, 중간에 나감, 다른 앱으로 확인한다", want("끝까지 봐야", "끌어다").includes("치지 않고") && want("끝까지 봐야", "절반쯤").includes("이어서") && want("끝까지 봐야", "처음부터").includes("빌릴 수 있다") && asked("끝까지 봐야").includes("한 번 보면"), `${data("끝까지 봐야")} | ${asked("끝까지 봐야")}`);
   check("[공구] 고장 난 채 돌려준 때를 멀쩡함, 뒤늦게 앎, 내지 않음으로 확인한다", want("고장 난", "멀쩡한").includes("수리비가 없다") && want("고장 난", "채로 돌려줌").length > 5 && want("고장 난", "다음 날").includes("PM에게") && want("고장 난", "또 빌리려").includes("먼저 내야") && asked("고장 난").includes("누가"), `${data("고장 난")} | ${asked("고장 난")}`);
   check("[공구] 무인 반납함을 문을 닫지 않음, 빈 채로 닫음, 인터넷 끊김으로 확인한다", want("반납함에", "열어 둔 채").includes("닫으라고") && want("반납함에", "아무것도").includes("PM에게") && want("반납함에", "끊김").includes("닫은 시각") && asked("반납함에").includes("비어 있으면"), `${data("반납함에")} | ${asked("반납함에")}`);
+  check("[공구] 넘길 수 없는 것을 버튼, 캡처, 이름 바꿈, 본인으로 확인한다", want("넘길 수 없다", "상세 화면").includes("버튼이 없다") && want("넘길 수 없다", "캡처").includes("본인이 아니라고") && want("넘길 수 없다", "직접").includes("그대로") && asked("넘길 수 없다").includes("가족"), `${data("넘길 수 없다")} | ${asked("넘길 수 없다")}`);
   // (공구 점검 끝)
   const browser = await chromium.launch();
   try {
