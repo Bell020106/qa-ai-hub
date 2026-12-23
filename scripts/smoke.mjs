@@ -2189,6 +2189,18 @@ async function carWash() {
   check("[세차장] 실행이 끝나기 전에 오판으로 판정한 것은 끝난 뒤에도 결함이 되지 않는다", !closed.defects.some((d) => d.tcId === c), closed.defects.map((d) => d.tcId).join());
   const logs = judged.events.map((e) => e.message).filter((x) => x.startsWith("QA 판정"));
   check("[세차장] 활동 로그에 판정을 우리말로 적는다", logs.length === 3 && !logs.some((x) => /false-fail|reclassified/.test(x)), logs.join(" / "));
+  const [seenA, seenB] = [a, b].map((id) => closed.defects.find((d) => d.tcId === id).id);
+  await p.act("mergeDefect", { defectId: seenB, into: seenA });
+  const other = await chromium.launch();
+  try {
+    const page = await other.newPage();
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(5).click();
+    await page.getByRole("button", { name: /직접 찾은 결함/ }).first().waitFor();
+    check("[세차장] 묶어 둔 것을 실패로 다시 판정했으면 '모두 해결로 닫기'를 권하지 않는다", !(await page.getByText("다시 확인했을 때 통과한 결함").count()));
+  } finally {
+    await other.close();
+  }
   // (세차장 점검 끝)
 }
 

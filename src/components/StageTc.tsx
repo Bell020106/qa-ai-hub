@@ -7,6 +7,7 @@ import { adaptActions } from "@/lib/actions";
 import { draftActions, screensOf } from "@/lib/draftActions";
 import { readTable } from "@/lib/readFile";
 import { planImport } from "@/lib/tcImport";
+import { finalStatus } from "@/lib/trace";
 import { ACTION_TYPES, TARGETLESS, TC_COLUMNS, type Action, type Requirement, type TestCase } from "@/lib/types";
 
 type Tc = View["project"]["tcs"][number];
@@ -392,7 +393,7 @@ function TcDrawer({ project, busy, tc, targets, act, onClose, onDirty, platforms
               )}
               <button className="btn sm" disabled={!f.actions.length || !project.targetUrl || running || !!busy || tc.status === "deleted"} title={project.targetUrl ? undefined : "기획서 탭에서 테스트 대상 URL을 먼저 입력하세요"} onClick={tryRun}>▶ {dirty ? "저장하고 " : ""}이 TC만 실행</button>
               {waiting && <span className="small muted"><span className="spin" /> {mine.status === "queued" ? "워커 대기 중" : "실행 중"}</span>}
-              {last && <span className="small"><Badge k={last.status}>{last.status}</Badge> {last.status === "PASS" ? "최근 실행" : last.message}</span>}
+              {last && <span className="small"><Badge k={finalStatus(last)}>{finalStatus(last)}</Badge> {finalStatus(last) === "PASS" ? "최근 실행" : last.message}</span>}
             </div>
             {copied && <div className="callout small">{copied}</div>}
           </>

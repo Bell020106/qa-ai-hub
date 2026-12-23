@@ -494,7 +494,8 @@ export function DefectStage({ view, act, busy, go }: StageProps) {
   const again = new Set(p.defects.filter((d) => d.tcVersion === p.tcVersion && opened.some((o) => o.id === d.id || o.id === d.duplicateOf)).map((d) => d.tcId));
   // 묶은 결함의 TC가 아직 실패하면 고쳐진 것이 아니다
   const lastOf = (id: string) => { for (const r of p.runs) { const x = r.tcVersion === p.tcVersion && r.status === "done" && r.results.find((y) => y.tcId === id); if (x) return x; } };
-  const fixed = opened.filter((d) => d.passedRunId && !p.defects.some((x) => x.duplicateOf === d.id && x.tcId !== DIRECT && lastOf(x.tcId)?.status === "FAIL"));
+  const failing = (id: string) => { const r = lastOf(id); return !!r && finalStatus(r) === "FAIL"; };
+  const fixed = opened.filter((d) => d.passedRunId && !p.defects.some((x) => x.duplicateOf === d.id && x.tcId !== DIRECT && failing(x.tcId)));
   const live = p.tcs.filter((t) => t.status !== "deleted" && again.has(t.id));
   const auto = p.targetUrl ? live.filter((t) => t.platform === "Web") : [];
   const hand = live.filter((t) => !auto.includes(t));
