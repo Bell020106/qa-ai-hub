@@ -287,7 +287,11 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     if (n.hidden && !n.kids.length) return [];
     const base = n.text.replace(/[:：]$/, "");
     let text = "";
-    if (n.kind === "heading") text = n.kids.length ? `${base}: ${n.kids.join(", ")}` : "";
+    if (n.kind === "heading") {
+      // 아래에 제 항목이 딸린 것은 따로 읽으므로 여기서 또 적지 않는다
+      const own = n.kids.filter((k) => !nodes.some((x) => x.hidden && x.path === n.path && x.text === k && (x.kids.length || x.prefixed)));
+      text = own.length ? `${base}: ${own.join(", ")}` : "";
+    }
     else if (n.kids.length) text = isLabel(base) ? `${base}: ${n.kids.join(", ")}` : `${base.replace(/\.$/, "")} (${n.kids.join(", ")})`;
     else if (!n.prefixed && (n.text.length >= 8 || n.keep || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) {
