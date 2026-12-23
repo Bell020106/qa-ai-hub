@@ -2167,6 +2167,7 @@ async function billiardHall() {
   check("[당구장] 직접 찾은 결함도 적은 내용으로 심각도를 정한다", found.map((d) => d.severity + d.priority).join() === "CriticalHighest,MinorLow,MajorMedium", found.map((d) => d.severity).join(" / "));
   // (당구장 결함 끝)
   check("[당구장] 처음 30분 기본 요금을 1분, 30분, 31분으로 확인한다", want("처음 30분은", "1분만").includes("6,000원이다") && want("처음 30분은", "31분").includes("PM에게") && asked("처음 30분은").includes("넘긴 뒤에는"), `${data("처음 30분은")} | ${asked("처음 30분은")}`);
+  check("[당구장] 당구대를 옮겨도 이어 세는지를 한 번, 두 번, 요금이 다른 때로 확인한다", want("옮기면", "옮겨 10분").includes("30분으로") && want("옮기면", "처음 당구대").includes("비어") && want("옮기면", "요금이 다른").includes("PM에게"), `${data("옮기면")} | ${asked("옮기면")}`);
   // (당구장 점검 끝)
 }
 
