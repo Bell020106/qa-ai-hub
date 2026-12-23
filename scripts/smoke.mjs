@@ -2138,6 +2138,11 @@ async function toolRental() {
   const data = (s) => by(s).map((x) => x.testData).join(" / ");
   const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  const late = await create({ name: "공구 시험 2", domain: "custom", domainName: "공구", platforms: ["Android"], targetUrl: "", spec: "# 공구\n- 12월 24일까지 결제하지 않으면 주문이 취소된다.\n- 금요일 오후 6시까지 안 찾아가면 보관료가 붙는다.\n- 저녁 7시까지 오면 바로 받을 수 있다." });
+  const said2 = (await pipeline(late)).project;
+  const at = (n) => said2.tcs.filter((x) => x.reqId === `REQ-00${n}`).map((x) => `${x.testData}: ${x.expected}`).join(" / ");
+  check("[공구] 저녁 7시까지 찾아가지 않으면 취소면, 7시를 넘겼을 때 취소된다", want("찾아가지 않으면", "18:59").includes("일어나지 않는다") && want("찾아가지 않으면", "19:00").includes("일어나지 않는다") && want("찾아가지 않으면", "19:01").startsWith("조건에 해당한다"), by("찾아가지 않으면").map((x) => `${x.testData}: ${x.expected}`).join(" / "));
+  check("[공구] 날짜와 요일로 적은 기한도 넘겼을 때 일어나고, 오면은 그대로 둔다", /25일[^/]*: 조건에 해당한다/.test(at(1)) && /24일[^/]*일어나지 않는다/.test(at(1)) && at(2).includes("목요일 19:00: 아직 기한 전") && at(2).includes("금요일 18:01: 조건에 해당한다") && at(3).includes("19:00: 조건에 해당한다") && at(3).includes("19:01: 조건"), `${at(1)} | ${at(2)} | ${at(3)}`);
   // (공구 점검 끝)
   const browser = await chromium.launch();
   try {
