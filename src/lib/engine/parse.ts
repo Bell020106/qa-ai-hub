@@ -81,6 +81,30 @@ function limitCells(row: string[], header: string[]) {
   return [cells, heads] as const;
 }
 
+/** Given·When·Then으로 나눠 쓴 인수 조건은 합쳐야 한 규칙이 된다 */
+function scenarios(lines: string[]): string[] {
+  const out: string[] = [];
+  let held: string[] = [];
+  let [cond, then]: string[][] = [[], []];
+  const join = (l: string[]) => l.reduce((a, b) => (a ? `${a}${/(?:때|면|서|고|후|뒤)$/.test(a) ? "" : ","} ${b}` : b), "");
+  const flush = () => {
+    out.push(...(cond.length && then.length ? [`- ${join([...cond, ...then])}`] : held));
+    [held, cond, then] = [[], [], []];
+  };
+  for (const l of lines) {
+    const m = l.match(/^\s*(?:[-*]\s+)?(?:\*\*)?(Given|When|Then|And|But)(?:\*\*)?\s*[:：]?\s+(\S.*)$/);
+    if (!m || (!held.length && !/Given|When/.test(m[1])) || (then.length && /Given|When/.test(m[1]))) flush();
+    if (!m || (!held.length && !/Given|When/.test(m[1]))) {
+      out.push(l);
+      continue;
+    }
+    held.push(l);
+    (m[1] === "Then" || then.length ? then : cond).push(m[2].trim());
+  }
+  flush();
+  return out;
+}
+
 /** 인사말. "감사합니다" 문구를 보여 준다는 규칙은 해당하지 않는다 */
 const GREETING = /^(?:안녕하세요|안녕하십니까|감사합니다|고맙습니다|수고하세요|수고하십니다)[.!~\s]*$|^.{0,20}(?:공유|전달|송부) ?드립니다[.!]?$|^.{0,20}(?:확인|검토|참고) ?(?:부탁 ?드립니다|부탁드려요|바랍니다)[.!]?$/;
 /** 앞 문장에 이어지는 말. 떼어 놓으면 무엇에 대한 규칙인지 알 수 없다 */
@@ -143,7 +167,7 @@ export function parseSpec(spec: string): ParsedSpec {
 function read(spec: string, skipProse: boolean): ParsedSpec {
   const nodes: Node[] = [];
   const open: string[] = [];
-  const lines = tabsToTable(spec.split(/\r?\n/)).flatMap(sentences);
+  const lines = tabsToTable(scenarios(spec.split(/\r?\n/))).flatMap(sentences);
   // "1.5 배속으로 …"를 번호로 읽지 않도록, 같은 꼴이 두 줄 이상일 때만 번호로 본다
   const dotted = lines.filter((l) => DOTTED.test(l.trim())).length > 1;
   let section: "rule" | "excluded" | "prose" | "open" = "rule";
