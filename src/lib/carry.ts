@@ -55,6 +55,17 @@ export function carryChoices(prev: Question[], next: Question[], texts: string[]
   }
 }
 
+/** 앱이 기획서를 더 자세히 읽게 되면 번호가 밀린다. 문의가 근거로 적어 둔 문장을 찾아 번호를 다시 맞춘다 */
+export function alignRefs(questions: Question[], texts: string[]): Question[] {
+  return questions.map((q) => {
+    if (!q.basis || !q.reqRef) return q;
+    const same = (t?: string) => t !== undefined && plain(t) === plain(q.basis!);
+    if (same(texts[Number(q.reqRef.replace(/\D/g, "")) - 1])) return q;
+    const at = texts.findIndex(same);
+    return at < 0 ? q : { ...q, reqRef: `REQ-${String(at + 1).padStart(3, "0")}` };
+  });
+}
+
 /**
  * QA가 정한 범위와 리스크를 고친 기획서의 문장으로 옮긴다. 말투나 띄어쓰기만 바뀌었으면 그대로 두고,
  * 내용이 바뀌었으면 리스크만 옮긴다. 바뀐 규칙이 말없이 시험에서 빠지면 안 되므로 범위는 다시 정하게 한다

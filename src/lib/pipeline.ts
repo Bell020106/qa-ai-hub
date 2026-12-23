@@ -5,7 +5,7 @@ import { answerGap } from "./answers";
 import { checkDesign, checkTcs } from "./gates";
 import { claudeAnalyze, claudeDesign, claudeTcs, hasClaude } from "./engine/claude";
 import { planOf, rulesAnalyze, rulesDesign, rulesTcs, splitRequirements } from "./engine/rules";
-import { carryAnswers, carryChoices, carryDecisions, carryTcs, plain, stashTcs } from "./carry";
+import { alignRefs, carryAnswers, carryChoices, carryDecisions, carryTcs, plain, stashTcs } from "./carry";
 import { findSample } from "./samples";
 import { resolveDomain } from "./domains";
 import { getProject, listProjects, now, uid, updateProject, HttpError } from "./db";
@@ -108,7 +108,8 @@ export async function design(id: string) {
   const p = mustGet(id);
   if (!p.analysis) throw new HttpError(400, "요구사항 분석을 먼저 실행하세요.");
   const engine = engineOf(p);
-  const answers = p.analysis.questions.filter((q) => q.answer && !answerGap(q.question, q.answer)).map((q) => `${q.id} ${q.question}\n→ ${q.answer}`).join("\n");
+  const asked = engine === "rules" ? alignRefs(p.analysis.questions, splitRequirements(p.spec)) : p.analysis.questions;
+  const answers = asked.filter((q) => q.answer && !answerGap(q.question, q.answer)).map((q) => `${q.id} ${q.question}\n→ ${q.answer}`).join("\n");
   const dom = resolveDomain(p);
   const sample = findSample(p.spec);
   const d =
@@ -116,11 +117,13 @@ export async function design(id: string) {
       ? await claudeDesign(p.spec, p.policy, answers, p.platforms, dom)
       : engine === "demo" && sample
         ? structuredClone({ requirements: sample.requirements, matrix: sample.matrix, budget: sample.budget })
-        : rulesDesign(p.spec, p.platforms, dom, p.analysis.questions);
+        : rulesDesign(p.spec, p.platforms, dom, asked);
+  const refs = engine === "demo" ? [] : alignRefs(asked, d.requirements.map((r) => r.description));
   applyDecisions(d, p.platforms, p.decisions);
   const gate = checkDesign(d.requirements, d.matrix, d.budget);
   return updateProject(id, (x) => {
     stashTcs(x);
+    for (const q of x.analysis?.questions ?? []) q.reqRef = refs.find((r) => r.id === q.id)?.reqRef ?? q.reqRef;
     x.design = { ...d, gate, engine, createdAt: now() };
     moveDirect(x);
     closeRuns(x);
