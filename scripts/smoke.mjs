@@ -2161,6 +2161,8 @@ async function toolRental() {
     };
     const seen = await put(book("", ' state="visible"', "파이썬으로 저장"));
     check("[공구] 보이는 시트라고 적어 저장한 엑셀도 읽고, 숨긴 시트는 읽지 않는다", seen.startsWith("파이썬으로 저장"), seen);
+    const named = await put(book("x:", "", "닷넷으로 저장"));
+    check("[공구] 태그 앞에 이름이 붙은 엑셀도 읽는다", named.startsWith("닷넷으로 저장"), named);
     // (공구 화면 끝)
   } finally {
     await browser.close();

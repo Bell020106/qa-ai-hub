@@ -380,6 +380,8 @@ function numberCell(v: string, code: string, comma: boolean) {
 
 async function readXlsx(buf: ArrayBuffer): Promise<{ name: string; rows: string[][] }[]> {
   const files = await unzip(buf, /^xl\/(workbook|sharedStrings|styles)\.xml$|^xl\/_rels\/workbook\.xml\.rels$|^xl\/worksheets\/[^/]+\.xml$/);
+  // 닷넷으로 만든 엑셀은 태그마다 앞에 이름을 붙인다: <x:sheet>
+  for (const k in files) files[k] = files[k].replace(/(<\/?)(?!mc:|r:)[a-z]\w*:(?=[a-zA-Z])/g, "$1");
   const book = xml(files["xl/workbook.xml"]);
   if (!book) throw new Error("엑셀(.xlsx) 문서가 아닙니다.");
   const shared = [...(xml(files["xl/sharedStrings.xml"])?.getElementsByTagName("si") ?? [])].map(richText);
