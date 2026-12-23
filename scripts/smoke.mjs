@@ -2141,6 +2141,7 @@ async function artSchool() {
   const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
   check("[미술 학원] 한 달 여덟 번을 다섯 주인 달, 달 가운데, 쉬는 날로 확인한다", want("여덟 번", "네 주인").includes("8번이다") && want("여덟 번", "다섯 번 있는").includes("PM에게") && asked("여덟 번").includes("다섯 주"), `${data("여덟 번")} | ${asked("여덟 번")}`);
   check("[미술 학원] 보강을 다음 달 마지막 날과 그다음 달 1일로 확인한다", want("빠진 수업은", "4월 30일").includes("할 수 있다") && want("빠진 수업은", "5월 1일").includes("기한이") && asked("빠진 수업은").includes("그만두면"), `${data("빠진 수업은")} | ${asked("빠진 수업은")}`);
+  check("[미술 학원] 따로 받는 재료비를 하나만 낸 때와 깎아 주는 사람으로 확인한다", want("재료비는", "20,000원").includes("120,000원") && want("재료비는", "내지 않음").includes("남았다고") && asked("재료비는").includes("돌려주는지"), `${data("재료비는")} | ${asked("재료비는")}`);
   // (미술 학원 점검 끝)
 }
 
