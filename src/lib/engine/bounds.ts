@@ -172,6 +172,15 @@ function minutes([ap, h, m1, m2]: (string | undefined)[]) {
   return ((n % 24) + (pm && n < 12 ? 12 : ap && ap !== "오후" && !noon && n === 12 ? -12 : 0)) * 60 + Number(m1 ?? m2 ?? 0);
 }
 
+/** "저녁 6시부터 10시까지"의 10시는 저녁 10시고, "9시부터 6시까지"의 6시는 저녁 6시다. "밤 11시부터 5시까지"는 다음 날 새벽이다 */
+function clockRange(m: RegExpMatchArray): [number, number] {
+  const [from, to] = [minutes(m.slice(1, 5)), minutes(m.slice(5, 9))];
+  const [, ap, h1, colon1] = m;
+  const [ap2, h2, colon2] = m.slice(5, 8);
+  const plain = !ap2 && Number(h2) <= 12 && !/익일|다음 ?날|이튿날/.test(m[0]) && (ap ? !colon2 || Number(h2) < 10 : Number(h1) < 12 && !colon1 && !colon2);
+  return plain && to <= from && to + 720 > from ? [from, (to + 720) % 1440] : [from, to];
+}
+
 /** 못 하게 막는 문장인가. 조건을 벗어나면 막지 않을 뿐이라 따로 묻지 않는다. */
 export const isNegative = (text: string) => /(수 없|(?:하지|되지) 않(?!으면|을 경우|을 때|는 경우)|못한다|못하고|불가|금지|막힌|막는)/.test(text);
 
@@ -256,7 +265,7 @@ export function feeHours(text: string) {
   if (!m || more) return undefined;
   const fee = text.slice(m.index + m[0].length).match(/^\s*(?:까지)?(?:는|에는|은|에)\s+(?:[가-힣]+\s)?[가-힣]*(?:요금|가격|금액|이용료|배송비|배달비|주차비|수수료)[이가은는]?\s*(\d[\d,]*)\s*원/)?.[1];
   if (!fee) return undefined;
-  const [from, to] = [minutes(m.slice(1, 5)), minutes(m.slice(5, 9))];
+  const [from, to] = clockRange(m);
   const at = (v: number) => clock((v + 1440) % 1440);
   return { fee: `${fee}원`, from: at(from), before: at(from - 1), to: at(to), last: at(to - 1), after: at(to + 1) };
 }
@@ -320,7 +329,7 @@ export function extractBounds(text: string): Bound[] {
   for (const m of text.matchAll(CLOCK_RANGE)) {
     // "심야(22시~익일 4시)에는"의 닫는 괄호까지
     const end = m.index + m[0].length + (text.slice(m.index + m[0].length).match(/^\s*\)(?=에는|에 )/)?.[0].length ?? 0);
-    const [from, to] = [minutes(m.slice(1, 5)), minutes(m.slice(5, 9))];
+    const [from, to] = clockRange(m);
     const every = text.match(/(\d+)\s*(분|시간)\s*(?:단위|간격)/);
     const base = { unit: TIME, inclusive: true, step: every ? Number(every[1]) * (every[2] === "시간" ? 60 : 1) : 1 };
     // "평일 09:00부터 18:00까지이고 이후 신청은 다음 날 접수된다"
