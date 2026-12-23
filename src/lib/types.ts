@@ -39,6 +39,8 @@ export interface Analysis {
   keyRequirements: string[];
   policyGaps: string[];
   questions: Question[];
+  /** 분석할 때 기획서에서 읽은 요구사항 문장 */
+  reqs?: string[];
   /** 기획서가 바뀌어 이어받지 못한 PM 답변 */
   parkedAnswers?: Question[];
   engine: EngineKind;

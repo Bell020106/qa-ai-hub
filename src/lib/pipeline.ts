@@ -69,7 +69,7 @@ export async function analyze(id: string) {
     const texts = splitRequirements(x.spec);
     const past = x.specHistory?.[0];
     carryChoices(before, a.questions, texts, past && specChange(splitRequirements(past.spec), texts).edited);
-    x.analysis = { ...a, parkedAnswers, createdAt: now() };
+    x.analysis = { ...a, reqs: texts, parkedAnswers, createdAt: now() };
     stashTcs(x);
     // 전에 만든 결함에는 문장이 없으므로, 설계를 비우기 전에 적어 둔다
     for (const d of x.defects) if (d.tcId === DIRECT) d.rule ??= x.design?.requirements.find((r) => r.id === d.reqId)?.description;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { splitRequirements } from "@/lib/engine/rules";
-import { reqTexts } from "@/lib/reqs";
+import { newlyRead, reqTexts } from "@/lib/reqs";
 import { specChange } from "@/lib/specChange";
 import { readTable } from "@/lib/readFile";
 import FileLoad from "./FileLoad";
@@ -160,6 +160,8 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
     unsaved.current = edited.current.size > 0;
   }, []);
 
+  const more = useMemo(() => newlyRead(p), [p]);
+
   if (!a)
     return (
       <Empty>
@@ -187,6 +189,12 @@ export function AnalysisStage({ view, act, busy, go }: StageProps) {
           <RunBtn busy={busy} id="design" onClick={() => go(2)}>다음: ② 테스트 설계 →</RunBtn>
         </div>
         <p style={{ marginTop: 0 }}>{a.summary}</p>
+        {more.length > 0 && (
+          <details className="callout warn small mb">
+            <summary>앱이 기획서를 더 자세히 읽게 되어 요구사항 <b>{more.length}개</b>를 새로 찾았습니다. [다시 분석]을 누르면 문의와 TC에 들어갑니다.</summary>
+            <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>{more.map((t) => <li key={t}>{t}</li>)}</ul>
+          </details>
+        )}
         <div className="grid2">
           <div>
             <h3 className="mb" style={{ marginBottom: 6 }}>핵심 요구사항</h3>

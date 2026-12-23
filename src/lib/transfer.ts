@@ -50,7 +50,7 @@ export function fromFile(raw: unknown): Project {
     texts(x, ["name", "spec", "policy", "targetUrl", "screenMap"]) && String(x.spec).trim() !== "" &&
     Array.isArray(x.platforms) && x.platforms.length > 0 && x.platforms.every((v) => (PLATFORMS as readonly unknown[]).includes(v)) &&
     (x.setup === undefined || actions(x.setup)) &&
-    (x.analysis === undefined || (isObj(x.analysis) && typeof x.analysis.summary === "string" && ["keyRequirements", "policyGaps"].every((k) => Array.isArray((x.analysis as Record<string, unknown>)[k])) && every(x.analysis.questions, (q) => texts(q, ["id", "question", "priority", "status"])))) &&
+    (x.analysis === undefined || (isObj(x.analysis) && typeof x.analysis.summary === "string" && ["keyRequirements", "policyGaps"].every((k) => Array.isArray((x.analysis as Record<string, unknown>)[k])) && every(x.analysis.questions, (q) => texts(q, ["id", "question", "priority", "status"])) && (x.analysis.reqs === undefined || (Array.isArray(x.analysis.reqs) && x.analysis.reqs.every((t) => typeof t === "string"))))) &&
     (x.design === undefined || (isObj(x.design) && every(x.design.requirements, (r) => texts(r, ["id", "title", "description", "expected"]) && Array.isArray(r.conditions)) && every(x.design.matrix, (m) => texts(m, ["reqId", "axis"])) && Array.isArray(x.design.budget) && isObj(x.design.gate) && Array.isArray(x.design.gate.checks))) &&
     every(x.tcs, (t) => texts(t, ["id", "reqId", "steps", "expected", "testData", "status"]) && actions(t.actions)) &&
     every(x.runs, (r) => texts(r, ["id", "status"]) && Array.isArray(r.tcIds) && (r.removed === undefined || Array.isArray(r.removed)) && every(r.results, (v) => texts(v, ["tcId", "status", "message"]))) &&

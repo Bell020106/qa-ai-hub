@@ -2152,6 +2152,23 @@ async function sideDishShop() {
   const x = await create({ file });
   const added = (await x.act("addQuestion", { patch: { question: "후기는 지울 수 있나요?", priority: "P1", reqRef: "REQ-002" } })).project;
   check("[반찬 가게] 예전 과제에 문의를 더해도 설계에 보이는 요구사항에 붙는다", added.analysis.questions.at(-1).basis === added.design.requirements[1].description, added.analysis.questions.at(-1).basis);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${HUB}/projects/${x.id}`);
+    await page.locator(".step").nth(1).click();
+    const box = page.locator("details", { hasText: "새로 찾았습니다" });
+    await box.locator("summary").click();
+    const seen = await box.innerText();
+    await page.getByRole("button", { name: "다시 분석", exact: true }).click();
+    await box.waitFor({ state: "detached" });
+    const { analysis } = (await x.get()).project;
+    const kept = analysis.questions.filter((q) => q.answer).map((q) => `${q.reqRef} ${q.answer.slice(0, 3)}`).join();
+    check("[반찬 가게] 예전 과제에서 새로 읽은 규칙을 알려 주고, 다시 분석해도 답변은 제 규칙에 남는다", seen.includes("1개") && seen.includes("환불 불가") && kept.includes("REQ-002 반찬은") && kept.includes("REQ-003 후기는"), `${seen.replace(/\n/g, " / ")} | ${kept}`);
+  } finally {
+    await browser.close();
+  }
   // (반찬 가게 예전 과제 끝)
   await x.act("design");
   const v = (await x.act("generateTcs")).project;
