@@ -2169,6 +2169,7 @@ async function fishingBoat() {
     site.close();
   }
   check("[낚싯배] 여섯 명을 다섯 명, 여섯 명, 한 명이 취소한 때로 확인한다", want("여섯 명이", "5명이 모임").includes("알린다") && want("여섯 명이", "6명이 모임").includes("예정대로") && want("여섯 명이", "취소").includes("모자란") && asked("여섯 명이").includes("돌려주는지"), `${data("여섯 명이")} | ${asked("여섯 명이")}`);
+  check("[낚싯배] 날씨 취소를 쿠폰을 쓴 사람, 먼저 취소한 사람, 도중에 나빠진 때로 확인한다", want("바람이 세면", "쿠폰으로").includes("45,000원과") && want("바람이 세면", "취소함").includes("모두에게") && asked("바람이 세면").includes("언제까지"), `${data("바람이 세면")} | ${asked("바람이 세면")}`);
   // (낚싯배 점검 끝)
 }
 
