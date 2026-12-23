@@ -6321,8 +6321,8 @@ function countedByItself(text: string): Situations | undefined {
   if (!m) return undefined;
   const [, what, act] = m;
   return { axis: "정상", note: `${act} 때마다 ${what}`, points: [
-    { label: "한 번", value: `한 번 ${act} 때`, applies: true, expected: `바로 ${josa(what, "이", "가")} 바뀐다` },
-    { label: "잇따라", value: `${act} 일이 짧은 사이에 두 번 일어남`, applies: true, expected: "두 번 모두 적히고 하나도 빠지지 않는다" },
+    { label: "한 번", value: "한 번 일어남", applies: true, expected: `바로 ${josa(what, "이", "가")} 바뀐다` },
+    { label: "잇따라", value: "짧은 사이에 두 번 일어남", applies: true, expected: "두 번 모두 적히고 하나도 빠지지 않는다" },
     { label: "차례가 아닌 사람", value: "차례가 아닌 사람이 함", applies: true, open: true, expected: `누구의 ${josa(what, "으로", "로")} 적히는지 기록해 PM에게 확인한다` },
     { label: "인터넷이 끊김", value: "끊겼다가 1분 뒤 이어짐", applies: true, expected: "끊긴 동안의 것도 빠지지 않는다" },
   ] };
