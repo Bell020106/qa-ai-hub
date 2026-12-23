@@ -2170,6 +2170,7 @@ async function zoo() {
   await twins.act("design");
   const mixed = (await twins.act("generateTcs", { force: true })).project;
   check("[동물원] 제목만 다른 같은 문장이 둘이면 검수를 엉뚱한 쪽에 잇지 않는다", !mixed.tcs.some((t) => t.status === "reviewed"), mixed.tcs.map((t) => t.status).join());
+  check("[동물원] '문 닫기 한 시간 전'을 1분 전, 안에 있던 사람, 일찍 닫는 날로 확인한다", want("문 닫기", "날 16:59").includes("들어갈 수 있다") && want("문 닫기", "날 17:00에 들어감").includes("없고") && want("문 닫기", "17:00에 닫는 날 16:01").includes("기준으로 막힌다") && asked("문 닫기").includes("돌려주는지"), `${data("문 닫기")} | ${asked("문 닫기")}`);
   // (동물원 점검 끝)
 }
 
