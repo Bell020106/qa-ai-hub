@@ -83,6 +83,8 @@ const RULES: [RegExp, Bound["kind"], boolean][] = [
   [new RegExp(`${VALUE}\\s*미만`, "g"), "max", false],
   // "최대 2시간 전부터", "최소 1일 전까지"는 아래의 "전부터·전까지"로 읽는다
   [new RegExp(`최대\\s*${VALUE}(?!\\s*전\\s*(?:부터|까지))`, "g"), "max", true],
+  // "2명부터 예약할 수 있다"
+  [new RegExp(`${VALUE}(?<=명|인|인분|개|세|살|원|장|잔|점)부터(?!\\s*(?:최대\\s*)?\\d)(?=\\s[^.]*수 있)`, "g"), "min", true],
   [new RegExp(`최소\\s*${VALUE}(?!\\s*전\\s*(?:부터|까지))`, "g"), "min", true],
   [new RegExp(`${VALUE}\\s*까지`, "g"), "max", true],
   // "하루에 3개 놀이기구까지 쓸 수 있다"
