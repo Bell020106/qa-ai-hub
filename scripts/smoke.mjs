@@ -2129,6 +2129,60 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function bathhouse() {
+  // ── 목욕탕: 값을 잘못 읽던 버전에서 만든 과제 ──
+  const spec = "# 동네 목욕탕 앱\n## 이용\n- 목욕탕은 새벽 5시부터 저녁 8시까지 이용할 수 있다.\n- 이용권은 1만 5천원까지 할인받을 수 있다.\n- 한 번 들어가면 1시간 30분까지 머물 수 있다.\n- 열네 살 이상만 혼자 들어갈 수 있다.\n- 수건은 두 장까지 빌릴 수 있다.\n## 때밀이\n- 때밀이는 순서대로 부른다.\n- 불러도 오지 않으면 다음 사람으로 넘어간다.\n- 때밀이 요금은 직원에게 바로 낸다.\n## 정기권\n- 정기권은 하루에 한 번만 쓸 수 있다.\n- 정기권을 잃어버리면 다시 만들어 준다.\n- 쉬는 날만큼 정기권 날짜를 늘려 준다.";
+  const start = (text) => create({ name: "목욕탕 시험", domain: "custom", domainName: "목욕탕", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  // 0.25.0이 "저녁 8시까지"를 08:00으로, "1만 5천원까지"를 5,000원으로 읽어 만든 과제 파일
+  const q = project.analysis.questions.find((x) => x.reqRef === "REQ-001" && x.category === "경계값");
+  await p.act("answerQuestion", { qid: q.id, answer: "입구에서 막고 직원을 부릅니다" });
+  const file = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=project-json`)).json();
+  const swap = { "REQ-001": [/(19|20):/g, (_, h) => (h === "19" ? "07:" : "08:"), ["5시부터", "8시까지"]], "REQ-002": [/1([45]),(\d{3})/g, "$1,$2", ["5천원까지"]] };
+  for (const [id, [from, to, conditions]] of Object.entries(swap)) {
+    file.project.design.requirements.find((r) => r.id === id).conditions = conditions;
+    for (const t of file.project.tcs.filter((t) => t.reqId === id)) {
+      for (const k of ["testData", "steps", "depth3"]) t[k] = t[k].replace(from, to);
+      delete t.aiSnapshot; // QA가 고친 것이 아니다
+    }
+  }
+  const x = await create({ file });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.on("dialog", (d) => d.accept());
+    const box = page.getByLabel("잘못 읽은 값");
+    await page.goto(`${HUB}/projects/${p.id}`);
+    await page.locator(".step").nth(3).click();
+    await page.getByText("TC-001").first().waitFor();
+    const quiet = (await box.count()) === 0;
+    await page.goto(`${HUB}/projects/${x.id}`);
+    await page.locator(".step").nth(3).click();
+    await box.locator("summary").click();
+    const seen = await box.innerText();
+    await box.getByRole("button", { name: "바르게 다시 분석" }).click();
+    await box.waitFor({ state: "detached" });
+    await x.act("design");
+    const v = (await x.act("generateTcs")).project;
+    await page.reload();
+    await page.locator(".step").nth(3).click();
+    await page.getByText("TC-001").first().waitFor();
+    const fixed = v.tcs.filter((t) => ["REQ-001", "REQ-002"].includes(t.reqId)).map((t) => t.testData).join(" ");
+    check("[목욕탕] 값을 잘못 읽던 버전의 과제를 열면 어느 요구사항인지 알리고, 다시 만들면 바른 값이 된다", quiet && seen.includes("2개") && seen.includes("20:00") && seen.includes("15,000원까지") && fixed.includes("20:00") && fixed.includes("15,000원") && !fixed.includes("08:00") && (await box.count()) === 0, `${seen.split("\n").slice(0, 4).join(" / ")} | ${fixed}`);
+    check("[목욕탕] 다시 분석해도 PM 답변은 같은 요구사항에 남는다", v.analysis.questions.some((y) => y.reqRef === "REQ-001" && y.answer?.startsWith("입구에서")) && v.design.requirements[0].outside.startsWith("입구에서"), v.design.requirements[0].outside);
+  } finally {
+    await browser.close();
+  }
+  // (목욕탕 점검 끝)
+}
+
 async function foodTruck() {
   // ── 푸드트럭: 말로 적은 금액, 나이, 날짜 ──
   const spec = "# 푸드트럭 앱\n## 트럭 찾기\n- 지금 여는 트럭을 내 위치에서 가까운 순으로 보여 준다.\n- 트럭이 자리를 옮기면 지도에서 바로 바뀐다.\n- 비가 많이 오면 사장님이 쉰다고 알릴 수 있다.\n- 단골 트럭이 근처에 오면 알려 준다.\n## 주문\n- 만 원 이상 주문하면 음료를 하나 준다.\n- 만 오천 원 이상부터 카드로 나눠 낼 수 있다.\n- 한 사람이 다섯 개까지 주문할 수 있다.\n- 다 되면 진동으로 알려 준다.\n- 재료가 떨어지면 메뉴가 저절로 닫힌다.\n- 십 분 안에 찾아가지 않으면 전화한다.\n## 사장님\n- 하루 매출을 저녁에 정리해서 보내 준다.\n- 자리는 이틀 전까지 신청해야 한다.";
@@ -5379,7 +5433,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [bathhouse, foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

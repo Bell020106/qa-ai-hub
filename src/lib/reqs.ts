@@ -1,6 +1,7 @@
+import { extractBounds, formatValue } from "./engine/bounds";
 import { splitRequirements } from "./engine/rules";
 import { specChange } from "./specChange";
-import type { Project } from "./types";
+import type { Project, Requirement } from "./types";
 
 /** 화면에 REQ-001부터 보이는 요구사항 문장. 설계를 했으면 지금 다시 나눈 것이 아니라 그 설계의 것이다 */
 export const reqTexts = (p: Pick<Project, "spec" | "design">) =>
@@ -11,4 +12,23 @@ export function newlyRead(p: Pick<Project, "spec" | "analysis" | "design">): str
   if (p.analysis?.engine !== "rules") return [];
   const known = p.analysis.reqs ?? (p.design?.engine === "rules" ? p.design.requirements.map((r) => r.description) : undefined);
   return known ? specChange(known, splitRequirements(p.spec)).come : [];
+}
+
+/**
+ * 예전 버전이 "저녁 8시"를 08:00으로, "1만 5천원"을 5,000원으로 읽어 만든 설계. 지금 읽은 값과 견주어, TC가 틀린 값으로 남은 요구사항을 찾는다.
+ * 적는 방법만 바뀌었을 수 있으므로, TC에 지금 값이 이미 있으면 뺀다.
+ */
+export function misread(p: Pick<Project, "design" | "tcs">): { req: Requirement; was: string[]; now: string[] }[] {
+  if (p.design?.engine !== "rules") return [];
+  const plain = (s: string) => s.replace(/[\s,]/g, "");
+  return p.design.requirements.flatMap((req) => {
+    if (req.scope === "제외" || req.scope === "보류") return [];
+    const bounds = extractBounds(req.description);
+    const now = [...new Set(bounds.map((b) => b.text))];
+    const was = req.conditions.map(plain);
+    if (!now.length || now.every((x) => was.includes(plain(x)))) return [];
+    const data = p.tcs.filter((t) => t.reqId === req.id).map((t) => plain(t.testData)).join(" ");
+    if (data && bounds.every((b) => data.includes(plain(formatValue(b.value, b))))) return [];
+    return [{ req, was: req.conditions, now }];
+  });
 }

@@ -6,6 +6,7 @@ import TopBar from "./TopBar";
 import { ApiError, call, fmtTime } from "./api";
 import { unsaved, Badge, type View } from "./ui";
 import { SpecStage, AnalysisStage, DesignStage } from "./StageAnalysisDesign";
+import Misread from "./Misread";
 import { finalStatus } from "@/lib/trace";
 import { isOpenDefect } from "@/lib/types";
 import { TcStage } from "./StageTc";
@@ -227,6 +228,7 @@ export default function ProjectView({ id }: { id: string }) {
         <div id="stage" tabIndex={-1} />
         <Fragment key={epoch}>
         {current === 0 && <SpecStage {...props} />}
+        <Misread {...props} />
         {current === 1 && <AnalysisStage {...props} />}
         {current === 2 && <DesignStage {...props} />}
         {current === 3 && <TcStage {...props} />}
