@@ -2151,6 +2151,7 @@ async function optician() {
   const seen = (n) => said.tcs.filter((x) => x.reqId === `REQ-00${n}`).map((x) => `${x.testData}: ${x.expected}`).join(" / ");
   check("[안경점] 주말에만 연다, 평일에만 가능하다처럼 끝나도 읽는다", seen(1).includes("월요일과 금요일을 고름") && seen(2).includes("토요일과 일요일을 고름"), `${seen(1)} | ${seen(2)}`);
   check("[안경점] 평일에만 9시부터 18시까지면 토요일 같은 시각도 확인한다", seen(3).includes("토요일 10:00: 평일이 아니므로") && seen(3).includes("18:01"), seen(3));
+  check("[안경점] 토요일 오후 6시까지는 금요일 저녁과 일요일 낮도 확인하고, 되풀이되는 영업시간은 그대로 둔다", seen(4).includes("토요일 18:00") && seen(4).includes("금요일 19:00: 시각이 더 늦어도") && seen(4).includes("일요일 17:00: 시각이 더 일러도") && !seen(5).includes("일요일"), `${seen(4)} | ${seen(5)}`);
   // (안경점 점검 끝)
 }
 

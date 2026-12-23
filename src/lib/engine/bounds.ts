@@ -402,7 +402,14 @@ export function extractBounds(text: string): Bound[] {
     const max = !/이후|부터/.test(word);
     const at = minutes(m.slice(1, 5));
     // "밤 12시까지"의 1분 전은 23:59다
-    add({ value: max && at === 0 ? 1440 : at, unit: TIME, kind: max ? "max" : "min", inclusive: word !== "전", step: 1, text: m[0].trim() }, m.index, m.index + m[0].length);
+    // "토요일 오후 6시까지 신청": 금요일 저녁은 되고 일요일 아침은 안 된다. 날마다 되풀이되는 영업시간은 아니다
+    const day = max && word !== "전" && !/매주|마다|운영|영업|연다|엽니다|열어/.test(text) && text.slice(0, m.index).match(/([월화수목금토일])요일\s*$/)?.[1];
+    const near = (by: number) => `${"일월화수목금토"[("일월화수목금토".indexOf(day || "일") + by + 7) % 7]}요일`;
+    const around = day ? { subject: `${day}요일`, more: [
+      { label: "하루 전 늦은 시각", value: `${near(-1)} ${clock(Math.min(at + 60, 1439))}`, expected: "시각이 더 늦어도 날짜가 지나지 않았으므로 할 수 있다" },
+      { label: "다음 날 이른 시각", value: `${near(1)} ${clock(Math.max(at - 60, 0))}`, expected: "시각이 더 일러도 날짜가 지났으므로 할 수 없다" },
+    ] } : {};
+    add({ value: max && at === 0 ? 1440 : at, unit: TIME, kind: max ? "max" : "min", inclusive: word !== "전", step: 1, text: `${day ? `${day}요일 ` : ""}${m[0].trim()}`, ...around }, m.index, m.index + m[0].length);
     // "8시 30분까지"의 30분은 길이가 아니다
     if (m[4]) hide(m);
   }
