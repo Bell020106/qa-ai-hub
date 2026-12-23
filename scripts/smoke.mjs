@@ -2154,6 +2154,8 @@ async function photoStudio() {
   const ruleOf = (id) => after.design.requirements.find((r) => r.id === id)?.description ?? "없음";
   const bug = (title) => after.defects.find((d) => d.title === title);
   check("[사진관] 기획서를 고쳐 번호가 밀려도 직접 찾은 결함은 제 규칙을 가리킨다", ruleOf(bug("그대로").reqId).includes("두 벌까지") && !bug("그대로").outdated && ruleOf(bug("바뀜").reqId).includes("일곱 장을") && bug("바뀜").outdated && bug("바뀜").nowRule.includes("일곱 장을") && bug("없어짐").reqId === "-" && bug("없어짐").outdated && bug("없어짐").nowRule === "", ["그대로", "바뀜", "없어짐"].map((t) => `${t} → ${ruleOf(bug(t).reqId)}`).join(" / "));
+  const ref = (title) => ruleOf(after.analysis.questions.find((q) => q.question.startsWith(title))?.reqRef);
+  check("[사진관] 직접 넣은 문의도 바뀐 규칙을 따라가고 없어진 규칙은 비운다", ref("그대로").includes("두 벌까지") && ref("바뀜").includes("일곱 장을") && ref("없어짐") === "없음", ["그대로", "바뀜", "없어짐"].map((t) => `${t} → ${ref(t)}`).join(" / "));
   // (사진관 문의 끝)
   // (사진관 점검 끝)
 }

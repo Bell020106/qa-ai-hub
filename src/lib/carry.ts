@@ -35,13 +35,15 @@ export function carryAnswers(prev: Question[], next: Question[], parked: Questio
 }
 
 /** QA가 직접 넣은 문의, 바꾼 우선순위, 묻지 않기로 한 것을 다시 분석한 문의표로 옮긴다 */
-export function carryChoices(prev: Question[], next: Question[], texts: string[]) {
+export function carryChoices(prev: Question[], next: Question[], texts: string[], edited: { from: string; to: string }[] = []) {
   const key = (q: Question) => `${plain(q.question)}\n${plain(q.basis ?? "")}`;
   for (const old of prev) {
     if (old.manual) {
-      const at = texts.findIndex((t) => plain(t) === plain(old.basis ?? ""));
+      const find = (s?: string) => texts.findIndex((t) => s !== undefined && plain(t) === plain(s));
+      // "다섯 장"이 "일곱 장"으로 바뀐 규칙이면 바뀐 문장을 따라간다
+      const at = find(old.basis) < 0 ? find(edited.find((e) => plain(e.from) === plain(old.basis ?? ""))?.to) : find(old.basis);
       const id = `Q-${String(Math.max(0, ...next.map((q) => Number(q.id.replace(/\D/g, "")) || 0)) + 1).padStart(2, "0")}`;
-      next.push({ ...old, id, reqRef: at < 0 ? undefined : `REQ-${String(at + 1).padStart(3, "0")}` });
+      next.push({ ...old, id, basis: texts[at] ?? old.basis, reqRef: at < 0 ? undefined : `REQ-${String(at + 1).padStart(3, "0")}` });
       continue;
     }
     const kept = old.sentAt && next.find((q) => key(q) === key(old));

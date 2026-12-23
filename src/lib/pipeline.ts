@@ -65,7 +65,9 @@ export async function analyze(id: string) {
     stampBasis(a.questions, x.spec);
     const before = x.analysis?.questions ?? [];
     const parkedAnswers = carryAnswers(before.filter((q) => !q.manual), a.questions, x.analysis?.parkedAnswers);
-    carryChoices(before, a.questions, splitRequirements(x.spec));
+    const texts = splitRequirements(x.spec);
+    const past = x.specHistory?.[0];
+    carryChoices(before, a.questions, texts, past && specChange(splitRequirements(past.spec), texts).edited);
     x.analysis = { ...a, parkedAnswers, createdAt: now() };
     stashTcs(x);
     // 앞 단계가 바뀌면 뒤 단계 산출물은 무효
