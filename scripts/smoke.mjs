@@ -2148,6 +2148,10 @@ async function toolRental() {
   check("[공구] 고장 난 채 돌려준 때를 멀쩡함, 뒤늦게 앎, 내지 않음으로 확인한다", want("고장 난", "멀쩡한").includes("수리비가 없다") && want("고장 난", "채로 돌려줌").length > 5 && want("고장 난", "다음 날").includes("PM에게") && want("고장 난", "또 빌리려").includes("먼저 내야") && asked("고장 난").includes("누가"), `${data("고장 난")} | ${asked("고장 난")}`);
   check("[공구] 무인 반납함을 문을 닫지 않음, 빈 채로 닫음, 인터넷 끊김으로 확인한다", want("반납함에", "열어 둔 채").includes("닫으라고") && want("반납함에", "아무것도").includes("PM에게") && want("반납함에", "끊김").includes("닫은 시각") && asked("반납함에").includes("비어 있으면"), `${data("반납함에")} | ${asked("반납함에")}`);
   check("[공구] 넘길 수 없는 것을 버튼, 캡처, 이름 바꿈, 본인으로 확인한다", want("넘길 수 없다", "상세 화면").includes("버튼이 없다") && want("넘길 수 없다", "캡처").includes("본인이 아니라고") && want("넘길 수 없다", "직접").includes("그대로") && asked("넘길 수 없다").includes("가족"), `${data("넘길 수 없다")} | ${asked("넘길 수 없다")}`);
+  const words = await create({ name: "공구 시험 3", domain: "custom", domainName: "공구", platforms: ["Android"], targetUrl: "", spec: "# 공구\n- 저녁 7시까지 신청하지 않은 사람은 갈 수 없다.\n- 오후 5시까지 답하지 않아도 예약은 남는다.\n- 공지는 저녁 8시까지 올리지 않으면 안 된다." });
+  const said3 = (await pipeline(words)).project;
+  const on = (n) => said3.tcs.filter((x) => x.reqId === `REQ-00${n}`).map((x) => `${x.testData}: ${x.expected}`).join(" / ");
+  check("[공구] 하지 않은 사람, 하지 않아도, 하지 않으면 안 된다를 뜻대로 읽는다", on(1).includes("19:01: 조건에 해당한다") && on(1).includes("19:00: 조건(") && on(2).includes("17:01: 다음 규칙이 적용된다: 예약은 남는다") && on(3).includes("20:00: 허용된다") && /20:01: 조건.*벗어나/.test(on(3)), [1, 2, 3].map(on).join(" | "));
   // (공구 점검 끝)
   const browser = await chromium.launch();
   try {

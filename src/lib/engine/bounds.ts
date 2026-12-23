@@ -342,9 +342,14 @@ export function extractBounds(text: string): Bound[] {
     if (out.some((x) => x.at === at)) return;
     const after = plainTone(text.slice(end));
     // "저녁 7시까지 찾아가지 않으면 취소" = 7시를 넘기면. 7시 전에 취소되는 것이 아니다
-    const missed = b.kind === "max" && [TIME, DAY, MOMENT].includes(b.unit) && isCondition(text.slice(end)) && after.match(/^(?:까지)?[^.,"]*?(?:않으면|못하면|없으면|(?<![가-힣])안 [가-힣]+면)/)?.[0];
+    const missed = b.kind === "max" && [TIME, DAY, MOMENT].includes(b.unit) && isCondition(text.slice(end)) && after.match(/^(?:까지)?[^.,"]*?(?:않으면(?! 안 )|못하면(?! 안 )|없으면(?! 안 )|않은|못한|없는|(?<![가-힣])안 [가-힣]+면(?! 안 ))/)?.[0];
     if (missed) out.push({ ...b, kind: "min", inclusive: !b.inclusive, conditional: true, event: true, text: b.text + missed.replace(/^까지/, ""), at, ...(b.more && { more: b.more.map((x, i) => ({ ...x, expected: i ? "기한이 지났으므로 그 일이 일어난다" : "아직 기한 전이므로 일어나지 않는다" })) }) });
-    else out.push({ ...b, conditional: isCondition(text.slice(end)), at });
+    else {
+      // "5시까지 답하지 않아도 예약은 남는다": 넘겨도 막히지 않는다. "8시까지 올리지 않으면 안 된다"는 8시까지 올리라는 말이다
+      const still = b.kind === "max" && [TIME, DAY, MOMENT].includes(b.unit) && after.match(/^(?:까지)?[^.,"]*?(?:않아도|못해도|없어도) ([^.]+)/)?.[1];
+      const must = /^(?:까지)?[^.,"]*?(?:않으면|못하면|없으면|면) 안 (?:된다|돼)/.test(after);
+      out.push({ ...b, conditional: !must && !still && isCondition(text.slice(end)), at, ...(still && { beyond: still }) });
+    }
   };
   // 날짜로 읽은 부분은 비워 두어, 그 안의 "24일"·"00:00"을 다시 읽지 않는다
   const whole = text;
