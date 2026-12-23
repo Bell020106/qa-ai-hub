@@ -15,6 +15,8 @@ const STATE_OPEN = /(?:필요하|가능하|동일하|불가하|유효하|안전�
 function end(stem: string) {
   const last = stem.at(-1)!;
   if (finalOf(last) === SS || STATE.test(stem)) return `${stem}다`;
+  // "보입니다"의 "이"는 "5개입니다"의 "이"와 달리 움직임을 말하는 말의 일부다
+  if (/(?:보|모|쌓|붙|줄|높|움직|쓰|섞|놓|덮|속|끓|들|죽|기울)이$/.test(stem)) return `${stem.slice(0, -1)}인다`;
   if (finalOf(last) !== NONE) return `${stem}는다`;
   return STATE_OPEN.test(stem) ? `${stem}다` : `${stem.slice(0, -1)}${withFinal(last, N)}다`;
 }

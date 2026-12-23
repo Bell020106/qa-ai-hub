@@ -2183,6 +2183,9 @@ async function zoo() {
   check("[동물원] 15분마다 오는 버스를 떠난 바로 뒤, 늦은 때, 막차 뒤로 확인한다", want("15분마다", "10:01").includes("10:15, 남은 시간은 14분") && want("15분마다", "10:14").includes("1분") && want("15분마다", "막차가").includes("끝났음") && asked("15분마다").includes("첫차"), `${data("15분마다")} | ${asked("15분마다")}`);
   check("[동물원] 찬 버스를 한 자리 남은 때, 일행이 둘인 때, 마지막 버스로 확인한다", want("자리가 없으면", "한 사람이").includes("탈 수 있다") && want("자리가 없으면", "0개").includes("언제인지") && data("자리가 없으면").includes("마지막 버스") && asked("자리가 없으면").includes("먼저 온"), `${data("자리가 없으면")} | ${asked("자리가 없으면")}`);
   check("[동물원] 막차를 1분 전, 1분 뒤, 늦은 때로 확인한다", want("막차는", "17:29").includes("탈 수 있다") && want("막차는", "17:31").includes("끝났다고") && want("막차는", "17:35").includes("PM에게") && asked("막차는").includes("미리"), `${data("막차는")} | ${asked("막차는")}`);
+  const seen = ["축하 글은 신랑과 신부가 승인해야 보인다", "축하 글은 신랑과 신부가 승인해야 보입니다."];
+  const seenCounts = await Promise.all(seen.map(async (x) => (await pipeline(await start(`- ${x}\n- 하객이 QR 코드를 찍으면 좌석을 알려 준다`))).project.tcs.length));
+  check("[동물원] '보인다'와 '보입니다'를 같은 규칙으로 읽는다", seenCounts[0] === 10 && seenCounts[0] === seenCounts[1], seenCounts.join(" / "));
   // (동물원 점검 끝)
 }
 
