@@ -2129,6 +2129,37 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function bowling() {
+  // ── 볼링장: 실행 기록이 있는 TC를 지우고 되살리기 ──
+  const spec = "# 볼링장 앱\n## 예약\n- 레인 하나에 6명까지 칠 수 있다.\n- 한 게임은 한 사람이 10번 던진다.\n- 레인이 다 차면 대기 번호를 준다.\n- 대기 순서가 되면 5분 안에 와야 한다.\n- 신발은 크기를 골라 빌린다.\n## 점수\n- 점수는 던질 때마다 저절로 적힌다.\n- 스트라이크를 치면 화면에 축하 그림이 나온다.\n- 점수가 잘못 적히면 직접 고칠 수 있다.\n- 한 달 동안 가장 높은 점수를 벽에 건다.\n- 지난 경기의 점수를 볼 수 있다.\n## 요금\n- 평일 낮에는 한 게임에 3,000원이다.\n- 저녁 6시가 지나면 한 게임에 5,000원이다.\n- 핀이 넘어지지 않으면 직원이 고친다.\n- 공이 돌아오지 않으면 게임 시간을 멈춘다.\n- 음식을 먹으면서 공을 만지면 안 된다.";
+  const start = (text) => create({ name: "볼링장 시험", domain: "custom", domainName: "볼링장", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const [a, b, c, d] = project.tcs.map((t) => t.id);
+  const begin = async (tcIds) => (await p.act("startManualRun", { tcIds })).project.runs[0].id;
+  const record = (runId, results) => p.act("recordMany", { runId, adds: Object.entries(results).map(([tcId, status]) => ({ tcId, status, message: status === "PASS" ? "" : "화면이 멈춤" })) });
+  const mark = async (tcIds, status) => (await p.act("bulkTcs", { tcIds, patch: { status } })).project;
+  const live = await begin([a, b, c]);
+  await record(live, { [a]: "PASS" });
+  const cut = (await mark([a, b], "deleted")).runs[0].tcIds.join();
+  const back = (await p.act("setTcStatus", { tcId: b, patch: { status: "draft" } })).project.runs[0].tcIds.join();
+  check("[볼링장] 수동 실행 중에 TC를 지우면 남은 할 일에서 빠지고, 되살리면 돌아온다", cut === [a, c].join() && back === [a, b, c].join(), `${cut} → ${back}`);
+  await mark([a], "draft");
+  await record(live, { [b]: "PASS", [c]: "PASS" });
+  await p.act("finishManualRun", { runId: live });
+  const only = await begin([d]);
+  const gone = (await mark([d], "deleted")).runs;
+  check("[볼링장] 하던 TC를 모두 지우면 빈 실행을 남기지 않는다", !gone.some((r) => r.id === only), `실행 ${gone.length}건`);
+  await mark([d], "draft");
+  // (볼링장 점검 끝)
+}
+
 async function carWash() {
   // ── 세차장: QA가 다시 내린 판정이 화면·리포트·엑셀에 똑같이 보이는지 ──
   const spec = "# 세차장 앱\n## 예약\n- 세차는 30분 단위로 예약한다.\n- 비 예보가 있으면 예약한 사람에게 알려 준다.\n- 비가 와서 취소하면 수수료를 받지 않는다.\n- 예약한 시간보다 15분 늦으면 다음 차를 먼저 받는다.\n- 차 번호를 등록하면 다음부터 적지 않아도 된다.\n## 요금\n- 큰 차는 5,000원을 더 받는다.\n- 세차권 10장을 사면 1장을 더 준다.\n- 세차권은 가족끼리 나눠 쓸 수 있다.\n- 세차한 다음 날 비가 오면 한 번 더 무료로 해 준다.\n## 셀프 세차\n- 동전을 넣으면 3분 동안 물이 나온다.\n- 시간이 30초 남으면 소리로 알려 준다.\n- 거품 솔로 차 안을 닦으면 안 된다.\n## 맡기기\n- 세차 전에 차의 흠집을 사진으로 남긴다.\n- 차 안에 둔 귀중품은 책임지지 않는다.\n- 세차가 끝나면 사진을 보내 준다.";
@@ -4661,7 +4692,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

@@ -207,6 +207,8 @@ export interface Run {
   status: "queued" | "running" | "done" | "error" | "canceled";
   baseUrl: string;
   tcIds: string[];
+  /** 수동 실행 중에 지운 TC. 되살리면 다시 할 일에 넣는다 */
+  removed?: string[];
   workerId?: string;
   /** 실제로 쓴 브라우저 (예: Edge 143) */
   browser?: string;

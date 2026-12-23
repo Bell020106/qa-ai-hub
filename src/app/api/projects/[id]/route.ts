@@ -7,7 +7,7 @@ import { deleteProject, getProject, now, uid, updateProject, HttpError } from "@
 import { splitRequirements } from "@/lib/engine/rules";
 import { checkDesign } from "@/lib/gates";
 import { finalStatus, VERDICT } from "@/lib/trace";
-import { analyze, applyDecisions, design, generateTcs, judgeDefect, regate, reviseSpec, syncDefects, tcEdited, tcMetrics } from "@/lib/pipeline";
+import { analyze, applyDecisions, design, generateTcs, judgeDefect, regate, reviseSpec, syncDefects, syncManualRun, tcEdited, tcMetrics } from "@/lib/pipeline";
 import { hasClaude, MODEL } from "@/lib/engine/claude";
 import { dropShot, ownShot, saveShot } from "@/lib/shots";
 import { createJiraIssue, jiraConfigured } from "@/lib/jira";
@@ -349,6 +349,7 @@ export async function POST(req: Request, { params }: Ctx) {
           if (one && !ready(one)) throw new HttpError(400, "테스트 절차와 기대 결과를 채운 뒤 검수 완료할 수 있습니다.");
           const ids = b.tcId === "*" ? all.map((t) => t.id) : [b.tcId];
           p.tcs.forEach((t) => ids.includes(t.id) && (t.status = status));
+          syncManualRun(p);
           regate(p);
         }, b.tcId === "*" ? `TC 일괄 검수 완료${b.tcIds ? ` (${b.tcIds.length}건 선택)` : ""}` : undefined));
 
@@ -365,6 +366,7 @@ export async function POST(req: Request, { params }: Ctx) {
             if (status && !(status === "reviewed" && (!isReady(t) || t.status === "deleted"))) t.status = status;
             if (priority) t.priority = priority;
           }
+          syncManualRun(p);
           regate(p);
         }, `③ TC ${b.tcIds?.length ?? 0}건 ${b.patch?.status === "deleted" ? "삭제" : b.patch?.status === "reviewed" ? "검수 완료" : b.patch?.status === "draft" ? "초안으로" : `우선순위 ${b.patch?.priority}`}`));
 

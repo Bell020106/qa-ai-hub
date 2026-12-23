@@ -230,6 +230,18 @@ export function draftDefect(p: Project, runId: string, r: RunResult): Defect | n
   };
 }
 
+/** 수동 실행 중에 지운 TC는 아직 기록하지 않았으면 할 일에서 빼고, 되살리면 다시 넣는다 */
+export function syncManualRun(p: Project) {
+  const run = p.runs.find((r) => r.kind === "manual" && r.status === "running" && r.tcVersion === p.tcVersion);
+  if (!run) return;
+  const gone = (id: string) => p.tcs.find((t) => t.id === id)?.status === "deleted" && !run.results.some((r) => r.tcId === id);
+  const all = new Set([...run.tcIds, ...(run.removed ?? [])]);
+  const ids = p.tcs.map((t) => t.id).filter((id) => all.has(id));
+  run.tcIds = ids.filter((id) => !gone(id));
+  run.removed = ids.filter(gone);
+  if (!run.tcIds.length) p.runs.splice(p.runs.indexOf(run), 1);
+}
+
 /** TC가 바뀌기 전에 진행 중인 실행을 정리한다. 두면 같은 번호의 다른 TC에 결과가 기록된다. */
 function closeRuns(p: Project) {
   if (p.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"))) throw new HttpError(409, "자동 실행이 진행 중입니다. 끝나기를 기다리거나 ④ 실행에서 중단한 뒤 다시 만들어 주세요.");
