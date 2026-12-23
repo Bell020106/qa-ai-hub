@@ -270,6 +270,35 @@ export function feeHours(text: string) {
   return { fee: `${fee}원`, from: at(from), before: at(from - 1), to: at(to), last: at(to - 1), after: at(to + 1) };
 }
 
+/** 뒤에 한도를 가리키는 말이 이어질 때만 바꾼다 */
+const LIMIT = "(?=\\s*(?:까지|이상|이하|이내|미만|초과|안에|[을를이가] ?(?:넘|초과|지나)|넘게|보다))";
+const DIGIT = "일이삼사오육칠팔구";
+const SCALED = new RegExp(`(?<![가-힣\\d.,]|(?:몇|수) )((?:\\d[\\d,]*(?:\\.\\d+)?|[${DIGIT}](?=[십백천만억])|[십백천만억]|[${DIGIT}](?=\\s*(?:원|명|분|초|일|년|개월|회|점|자|건|미터|퍼센트))|\\s(?=[\\d${DIGIT}십백천만억]))+)\\s*(원|명|분|초|시간|일|개월|년|개|건|회|번|자|점|장|권|걸음|미터|퍼센트|km|kg|m|g|%)${LIMIT}`, "g");
+
+/** "만 오천" → 15000, "1억 2천만" → 120000000 */
+function koreanNumber(s: string) {
+  let [total, section, num] = [0, 0, 0];
+  for (const t of s.replace(/[\s,]/g, "").match(/\d+(?:\.\d+)?|[가-힣]/g) ?? []) {
+    if (/\d/.test(t)) num = Number(t);
+    else if (DIGIT.includes(t)) num = DIGIT.indexOf(t) + 1;
+    else if (t === "만" || t === "억") [total, section, num] = [total + (section + num || 1) * (t === "만" ? 1e4 : 1e8), 0, 0];
+    else [section, num] = [section + (num || 1) * (t === "십" ? 10 : t === "백" ? 100 : 1000), 0];
+  }
+  return total + section + num;
+}
+
+/** 말로 적은 수를 숫자로 바꾼다: "만 오천 원 이상" → "15,000원 이상" */
+export function plainNumbers(text: string): string {
+  // "10만 원"은 그대로 읽을 수 있고, "만 19세"의 만은 수가 아니다
+  text = text.replace(SCALED, (all, n: string, unit: string) => (!/[십백천만억]/.test(n) || /^\d[\d,.]*\s*[천만억]$/.test(n.trim()) || /^만\s*\d/.test(n) ? all : `${koreanNumber(n).toLocaleString("ko-KR")}${unit}`));
+  // "두 번까지", "세 명 이상"
+  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무)\s(번|명|사람|개|장|달|시간|글자|곳|대|칸|권|잔|병|봉지|상자|박스|바구니|가지|마리|벌|켤레|자리|줄|팀|판)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${n === "스무" ? 20 : COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
+  // "이틀 연속", "사흘 안에". "이틀 전까지"는 시각까지 나눠 보는 dayWord가 맡는다
+  text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
+  // (읽기 쉬운 수 끝)
+  return text;
+}
+
 export function extractBounds(text: string): Bound[] {
   if (feeHours(text)) return [];
   if (rateTable(text) || stagesOf(text)) return [];
@@ -277,10 +306,7 @@ export function extractBounds(text: string): Bound[] {
   if (/(?:누르|클릭하|탭하)면,?\s*"/.test(text) && !/(입력|적|짧|길|넘|많|적게)/.test(text.split('"')[0])) text = text.replace(/"[^"]*"/g, (m) => " ".repeat(m.length));
   // "정오까지", "자정부터"
   text = text.replace(/(?<!(?:당일|그날|오늘|전날|다음 ?날|매일)\s*)(정오|자정)(?=\s*(?:까지|부터|이후|이전|전|[~∼～]))/g, (w) => (w === "정오" ? "낮 12시" : "밤 12시"));
-  // "두 번까지", "세 명 이상"
-  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무)\s(번|명|사람|개|장|달|시간|글자|곳|대|칸|권|잔|병|봉지|상자|박스|바구니|가지|마리|벌|켤레|자리|줄|팀|판)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${n === "스무" ? 20 : COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
-  // "이틀 연속", "사흘 안에". "이틀 전까지"는 시각까지 나눠 보는 dayWord가 맡는다
-  text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
+  text = plainNumbers(text);
   text = text.replace(ROUNDING, (m) => " ".repeat(m.length));
   const out: (Bound & { at: number })[] = [];
   const add = (b: Omit<Bound, "conditional">, at: number, end: number) => {

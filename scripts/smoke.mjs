@@ -2129,6 +2129,31 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function foodTruck() {
+  // ── 푸드트럭: 말로 적은 금액, 나이, 날짜 ──
+  const spec = "# 푸드트럭 앱\n## 트럭 찾기\n- 지금 여는 트럭을 내 위치에서 가까운 순으로 보여 준다.\n- 트럭이 자리를 옮기면 지도에서 바로 바뀐다.\n- 비가 많이 오면 사장님이 쉰다고 알릴 수 있다.\n- 단골 트럭이 근처에 오면 알려 준다.\n## 주문\n- 만 원 이상 주문하면 음료를 하나 준다.\n- 만 오천 원 이상부터 카드로 나눠 낼 수 있다.\n- 한 사람이 다섯 개까지 주문할 수 있다.\n- 다 되면 진동으로 알려 준다.\n- 재료가 떨어지면 메뉴가 저절로 닫힌다.\n- 십 분 안에 찾아가지 않으면 전화한다.\n## 사장님\n- 하루 매출을 저녁에 정리해서 보내 준다.\n- 자리는 이틀 전까지 신청해야 한다.";
+  const start = (text) => create({ name: "푸드트럭 시험", domain: "custom", domainName: "푸드트럭", platforms: ["iOS"], targetUrl: "", spec: text });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  // 문장마다 TC에 쓴 값을 본다
+  const values = async (lines) => {
+    const x = await start("# 규칙\n" + lines.map((l) => "- " + l).join("\n"));
+    const v = (await pipeline(x)).project;
+    return lines.map((l, i) => v.tcs.filter((t) => t.reqId === v.design.requirements[i].id).map((t) => t.testData).join(" · "));
+  };
+  const has = (got, wanted) => wanted.every((x, i) => x.every((v) => got[i].split(" · ").some((g) => g.includes(v))));
+
+  const money = await values(["쿠폰은 1만 5천원까지 쓸 수 있다.", "만 원 이상 주문할 수 있다.", "만 오천 원 이상부터 나눠 낼 수 있다.", "오만원까지 충전할 수 있다.", "1억 2천만원까지 보낼 수 있다.", "십 분까지 기다릴 수 있다.", "천 명까지 들어갈 수 있다.", "만 19세 이상만 살 수 있다."]);
+  check("[푸드트럭] '1만 5천원', '만 원', '십 분'을 바른 수로 읽는다", has(money, [["15,000원", "15,001원"], ["9,999원", "10,000원"], ["14,999원", "15,000원"], ["50,000원"], ["120,000,000원"], ["9분", "10분", "11분"], ["999명", "1,000명", "1,001명"], ["18세", "19세"]]) && !/(^| )5,000원/.test(money[0]), money.join(" | "));
+  // (푸드트럭 읽기 끝)
+  // (푸드트럭 점검 끝)
+}
+
 async function weekendFarm() {
   // ── 주말농장: 시각을 가리키는 말과 결과 리포트 ──
   const spec = "# 주말농장 앱\n## 텃밭\n- 텃밭은 한 사람이 두 칸까지 빌릴 수 있다.\n- 텃밭은 3월부터 11월까지 쓸 수 있다.\n- 두 주 동안 오지 않으면 문자로 알린다.\n- 한 달 동안 돌보지 않은 텃밭은 다른 사람에게 넘긴다.\n- 내 텃밭 사진을 날짜별로 모아 본다.\n## 물주기\n- 비가 온 날은 물주기 알림을 보내지 않는다.\n- 대신 물을 줄 사람을 부탁할 수 있다.\n- 물은 아침 6시부터 저녁 8시까지 줄 수 있다.\n## 나눔\n- 남는 채소를 이웃과 나눌 수 있다.\n- 씨앗은 한 사람에 세 봉지씩 나눠 준다.\n- 농기구는 쓴 뒤 제자리에 돌려놓고 사진을 찍는다.";
@@ -5323,7 +5348,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));
