@@ -2165,6 +2165,7 @@ async function bookstore() {
     await browser.close();
   }
   // (동네 서점 정책 끝)
+  check("[동네 서점] 일주일 맡아 주기를 전날, 그날, 지난 날로 확인한다", want("일주일 동안", "2026-03-16").includes("찾아갈 수 있다") && want("일주일 동안", "2026-03-17").includes("PM에게") && want("일주일 동안", "들어오고 2026-03-18").includes("맡아 두지") && asked("일주일 동안").includes("언제부터"), `${data("일주일 동안")} | ${asked("일주일 동안")}`);
   // (동네 서점 점검 끝)
 }
 
