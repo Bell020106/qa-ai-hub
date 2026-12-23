@@ -2153,6 +2153,9 @@ async function bathhouse() {
       delete t.aiSnapshot; // QA가 고친 것이 아니다
     }
   }
+  // 문의에도 예전 값이 적혀 있다
+  const asks = file.project.analysis.questions.find((y) => y.id === q.id);
+  asks.question = '"5시부터, 8시까지" 조건을 벗어나면(예: 04:59, 08:01) 어떤 동작을 하고 어떤 문구를 보여 주나요?';
   const x = await create({ file });
   const browser = await chromium.launch();
   try {
@@ -2176,7 +2179,7 @@ async function bathhouse() {
     await page.getByText("TC-001").first().waitFor();
     const fixed = v.tcs.filter((t) => ["REQ-001", "REQ-002"].includes(t.reqId)).map((t) => t.testData).join(" ");
     check("[목욕탕] 값을 잘못 읽던 버전의 과제를 열면 어느 요구사항인지 알리고, 다시 만들면 바른 값이 된다", quiet && seen.includes("2개") && seen.includes("20:00") && seen.includes("15,000원까지") && fixed.includes("20:00") && fixed.includes("15,000원") && !fixed.includes("08:00") && (await box.count()) === 0, `${seen.split("\n").slice(0, 4).join(" / ")} | ${fixed}`);
-    check("[목욕탕] 다시 분석해도 PM 답변은 같은 요구사항에 남는다", v.analysis.questions.some((y) => y.reqRef === "REQ-001" && y.answer?.startsWith("입구에서")) && v.design.requirements[0].outside.startsWith("입구에서"), v.design.requirements[0].outside);
+    check("[목욕탕] 물음 속의 값이 바르게 바뀌어도 PM 답변은 같은 요구사항에 남는다", !v.analysis.parkedAnswers?.length && v.analysis.questions.some((y) => y.reqRef === "REQ-001" && y.answer?.startsWith("입구에서")) && v.design.requirements[0].outside.startsWith("입구에서"), v.design.requirements[0].outside);
   } finally {
     await browser.close();
   }

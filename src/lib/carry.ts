@@ -28,10 +28,18 @@ export function carryAnswers(prev: Question[], next: Question[], parked: Questio
   const soft = (q: Question) => unlabeled(key(q), q.basis ?? "");
   const answered = [...prev, ...parked].filter((q) => q.answer);
   const used = new Set<Question>();
+  // 문장은 그대로인데 앱이 값을 바르게 읽게 되어 물음 속의 값만 달라졌다: "30분까지"를 벗어나면 → "90분까지"를 벗어나면
+  const asksBeyond = (o: Question) => !!o.basis && o.category === "경계값" && /^".+" 조건을 벗어나면/.test(o.question);
+  const reread = (q: Question) => {
+    const same = (list: Question[]) => list.filter((o) => asksBeyond(o) && plain(o.basis!) === plain(q.basis!));
+    const old = asksBeyond(q) && same(next).length === 1 ? same(answered) : [];
+    return old.length === 1 && !used.has(old[0]) ? old[0] : undefined;
+  };
   for (const q of next) {
     const alike = answered.filter((o) => !used.has(o) && soft(o) === soft(q));
     const old = answered.find((o) => !used.has(o) && key(o) === key(q)) ?? (alike.length === 1 && next.filter((x) => soft(x) === soft(q)).length === 1 ? alike[0] : undefined)
-      ?? answered.find((o) => !used.has(o) && plain(o.question) === plain(q.question) && isPart(q.basis ?? "", o.basis ?? ""));
+      ?? answered.find((o) => !used.has(o) && plain(o.question) === plain(q.question) && isPart(q.basis ?? "", o.basis ?? ""))
+      ?? reread(q);
     if (!old) continue;
     used.add(old);
     Object.assign(q, { answer: old.answer, answeredAt: old.answeredAt, status: answerStatus(q.question, old.answer) });
