@@ -2129,6 +2129,19 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function optician() {
+  // ── 안경점: 기한과 요일을 말로 적은 기획서 ──
+  const p = await create({ name: "안경점 시험", domain: "custom", domainName: "안경점", platforms: ["Android"], targetUrl: "", spec: "# 동네 안경점 앱\n## 안경 맞추기\n- 맞춘 안경은 한 달 안에 찾아가야 한다.\n- 안경테는 산 날부터 일주일 안에 바꿀 수 있다.\n- 렌즈는 반년 안에 한 번 무료로 바꿔 준다.\n- 이번 주 할인은 토요일까지 받을 수 있다.\n- 시력 검사는 평일에만 예약할 수 있다.\n- 안경테는 서너 개까지 집으로 빌려 갈 수 있다.\n## 알림\n- 안경이 다 되면 문자로 알려 준다.\n- 시력을 잰 지 1년이 지나면 다시 재라고 알려 준다.\n- 지난번 도수와 많이 다르면 직원이 한 번 더 확인한다.\n- 콘택트렌즈는 도수가 없어도 처음에는 상담을 받아야 살 수 있다.\n- 부러진 안경은 사진을 올리면 고칠 수 있는지 알려 준다.\n- 가족의 도수도 함께 저장할 수 있다." });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+  check("[안경점] 반년 안에를 6개월로 읽어 하루 차이로 나눈다", data("반년 안에") === "6개월이 되기 하루 전 / 6개월이 되는 날 / 6개월이 지난 다음 날", `${data("반년 안에")} | ${asked("반년 안에")}`);
+  // (안경점 점검 끝)
+}
+
 async function bathhouse() {
   // ── 목욕탕: 값을 잘못 읽던 버전에서 만든 과제 ──
   const spec = "# 동네 목욕탕 앱\n## 이용\n- 목욕탕은 새벽 5시부터 저녁 8시까지 이용할 수 있다.\n- 이용권은 1만 5천원까지 할인받을 수 있다.\n- 한 번 들어가면 1시간 30분까지 머물 수 있다.\n- 열네 살 이상만 혼자 들어갈 수 있다.\n- 수건은 두 장까지 빌릴 수 있다.\n## 때밀이\n- 때밀이는 순서대로 부른다.\n- 불러도 오지 않으면 다음 사람으로 넘어간다.\n- 때밀이 요금은 직원에게 바로 낸다.\n## 정기권\n- 정기권은 하루에 한 번만 쓸 수 있다.\n- 정기권을 잃어버리면 다시 만들어 준다.\n- 쉬는 날만큼 정기권 날짜를 늘려 준다.";
@@ -5439,7 +5452,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [bathhouse, foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [optician, bathhouse, foodTruck, weekendFarm, billiardHall, boardGameCafe, bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

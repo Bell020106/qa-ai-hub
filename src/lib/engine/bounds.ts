@@ -310,6 +310,8 @@ export function plainNumbers(text: string): string {
   text = text.replace(new RegExp(`(?<![가-힣\\d])(\\d+|한|두|세|네|다섯|여섯)\\s*시간\\s*(?:(\\d+)\\s*분|반)${LIMIT}`, "g"), (_, h: string, m?: string) => `${(Number(h) || COUNT.indexOf(h)) * 60 + Number(m ?? 30)}분`);
   // "₩10,000 이상", "$50까지"
   text = text.replace(new RegExp(`([₩￦$])\\s*(\\d[\\d,]*(?:\\.\\d+)?)${LIMIT}`, "g"), (_, sign: string, n: string) => `${n}${sign === "$" ? "달러" : "원"}`).replace(new RegExp(`(\\d)\\s*[₩￦]${LIMIT}`, "g"), "$1원");
+  // "반년 안에", "반년이 지나면". "반년 동안"은 기간을 다루는 규칙이 맡는다
+  text = text.replace(/(?<![가-힣])반\s?년(?=\s*(?:이내|안에|까지|넘게|이 지나|이 넘))/g, "6개월");
   // "일주일 안에", "보름 안에", "오 분 안에"
   text = text.replace(/(?<![가-힣])(일주일|한 주|두 주|보름)(?=\s*(?:이내|안에|넘게))/g, (w) => `${{ 일주일: 7, "한 주": 7, "두 주": 14, 보름: 15 }[w]}일`);
   text = text.replace(/(?<![가-힣\d])([삼사오육칠팔구])\s?(분|초|일|개월|년)(?=\s*(?:이내|안에|까지|넘게))/g, (_, n: string, u: string) => `${DIGIT.indexOf(n) + 1}${u}`);
