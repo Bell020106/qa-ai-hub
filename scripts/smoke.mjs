@@ -2165,6 +2165,7 @@ async function climbingGym() {
     await browser.close();
   }
   // (클라이밍장 읽기 끝)
+  check("[클라이밍장] 안전 교육을 받지 않은 때, 도중에 나간 때, 다시 온 때로 확인한다", want("처음 온", "받지 않음").includes("무엇을 먼저") && want("처음 온", "받다가").includes("치지 않아") && want("처음 온", "다시 옴").includes("또 받지") && asked("처음 온").includes("다른 곳"), `${data("처음 온")} | ${asked("처음 온")}`);
   // (클라이밍장 점검 끝)
 }
 
