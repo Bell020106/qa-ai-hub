@@ -2150,6 +2150,8 @@ async function bookstore() {
   const clash = (a) => a.questions.filter((q) => q.category === "정책 충돌").map((q) => `${q.reqRef} ${q.question.split(" 어느")[0]}`).join(" / ");
   const [off, same] = [clash(await against("- 책은 15% 할인한다.\n- 선물 포장은 2,000원이다.")), clash(await against("- 책은 10% 할인한다.\n- 선물 포장은 1,000원이다.\n- 선물 포장은 제주에서 3,000원이다."))];
   check("[동네 서점] 할인율이나 값이 정책과 다르면 어느 쪽이 맞는지 묻는다", off.includes("10% 할인") && off.includes("15% 할인") && off.includes("1,000원") && off.includes("2,000원") && same === "", `${off} | 같을 때: ${same || "없음"}`);
+  const extra = (await against("- 회원 책 할인은 20%이다.\n- 선물 포장은 제주에서 3,000원이다.")).policyGaps;
+  check("[동네 서점] 정책에 정한 값이 기획서에 없으면 빠진 정책으로 알린다", extra.length === 2, extra.join(" / "));
   // (동네 서점 정책 끝)
   // (동네 서점 점검 끝)
 }

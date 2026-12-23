@@ -273,7 +273,11 @@ function comparePolicy(reqs: string[], policy: string) {
     const hit = keys.filter((k) => spec.includes(k)).length;
     // 낱말은 겹쳐도 정책의 기준 값이 기획서에 없으면 반영되지 않은 것이다
     const missingValue = bounds.length > 0 && !bounds.some((p) => all.some((r) => r.bounds.some((x) => x.unit === p.unit && x.value === p.value)));
-    if (keys.length && (hit / keys.length < 0.5 || missingValue)) gaps.push({ line, related: [...words].some((w) => spec.includes(w)) });
+    // "2,000원", "15%"처럼 정한 값이 기획서 어디에도 없을 때도 마찬가지다
+    const values = line.match(/\d[\d,.]*\s*(?:%|[천만]?\s*원)/g) ?? [];
+    const flat = (x: string) => x.replace(/[\s,]/g, "");
+    const newValue = values.some((v) => !flat(spec).includes(flat(v)));
+    if (keys.length && (hit / keys.length < 0.5 || missingValue || newValue)) gaps.push({ line, related: [...words].some((w) => spec.includes(w)) });
   }
   return { conflicts, gaps };
 }
