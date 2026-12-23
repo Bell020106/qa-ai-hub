@@ -2195,6 +2195,7 @@ async function bowling() {
   const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${old}`)).text();
   const row = html.replace(/<[^>]+>/g, " ").match(/REQ-001\s+레인[^(]*\((\d+)\/(\d+)\)/);
   check("[볼링장] TC를 지운 뒤에도 리포트의 요구사항별 결과가 맞는다", row?.[1] === "2" && row?.[2] === "3" && row[0].includes("일부만 통과"), row?.[0].replace(/\s+/g, " "));
+  check("[볼링장] 한 게임 10번을 9번, 10번, 두 사람, 건너뛴 때로 확인한다", want("한 사람이 10번", "9번까지").includes("다음 차례") && want("한 사람이 10번", "10번째").includes("끝난다") && want("한 사람이 10번", "번갈아").includes("이어서") && asked("한 사람이 10번").includes("그만두면"), `${data("한 사람이 10번")} | ${asked("한 사람이 10번")}`);
   // (볼링장 점검 끝)
 }
 
