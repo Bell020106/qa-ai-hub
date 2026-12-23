@@ -2159,6 +2159,17 @@ async function zoo() {
   };
   const toned = await redo(polite);
   check("[동물원] 기획서의 말투만 바꾸면 검수한 TC를 모두 이어받는다", toned[0] === toned[1] && toned[1] === toned[2], toned.join(" / "));
+  let [part, line] = [0, 0];
+  const numberedZoo = spec.split("\n").slice(1).map((l) => (l.startsWith("## ") ? ((line = 0), `${++part}. ${l.slice(3)}`) : ` ${++line}) ${l.slice(2)}`)).join("\n");
+  const relisted = await redo(numberedZoo);
+  check("[동물원] 글머리 목록을 번호 제목으로 바꿔도 검수한 TC를 모두 이어받는다", relisted[0] === relisted[1] && relisted[1] === relisted[2], relisted.join(" / "));
+  const twins = await start("1. 회원\n 1) 쿠폰을 하루 3장까지 쓸 수 있다.\n2. 비회원\n 1) 쿠폰을 하루 3장까지 쓸 수 있다.");
+  const pair = (await pipeline(twins)).project;
+  await twins.act("bulkTcs", { tcIds: pair.tcs.filter((t) => t.reqId === "REQ-001").map((t) => t.id), patch: { status: "reviewed" } });
+  await twins.act("reviseSpec", { spec: "1. 비회원\n 1) 쿠폰을 하루 3장까지 쓸 수 있다.\n2. 손님\n 1) 쿠폰을 하루 3장까지 쓸 수 있다." });
+  await twins.act("design");
+  const mixed = (await twins.act("generateTcs", { force: true })).project;
+  check("[동물원] 제목만 다른 같은 문장이 둘이면 검수를 엉뚱한 쪽에 잇지 않는다", !mixed.tcs.some((t) => t.status === "reviewed"), mixed.tcs.map((t) => t.status).join());
   // (동물원 점검 끝)
 }
 

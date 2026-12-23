@@ -1,4 +1,5 @@
 import { answerStatus } from "./answers";
+import { withoutLabel } from "./engine/situations";
 import { sameTone } from "./engine/tone";
 import { specChange } from "./specChange";
 import type { Project, Question, Requirement, TestCase } from "./types";
@@ -11,13 +12,21 @@ import type { Project, Question, Requirement, TestCase } from "./types";
 /** 띄어쓰기, 문장 끝 마침표, 말투("한다", "합니다")만 다른 글은 같은 글로 본다 */
 const plain = (s: string) => sameTone(s).replace(/이다(?![가-힣])/g, "다").replace(/\s+/g, "").replace(/[.。]+$/, "");
 
+/** 요구사항 앞에 붙은 목록 제목을 글에서 모두 뺀다 */
+const unlabeled = (s: string, req: string) => {
+  const label = plain(req.slice(0, req.length - withoutLabel(req).length));
+  return label ? s.split(label).join("") : s;
+};
+
 /** 이전 문의에 달린 답변을 새 문의로 옮긴다. 근거 요구사항까지 같을 때만 옮기고, 나머지는 다시 확인할 답변으로 남긴다. */
 export function carryAnswers(prev: Question[], next: Question[], parked: Question[] = []) {
   const key = (q: Question) => `${plain(q.question)}\n${plain(q.basis ?? "")}`;
+  const soft = (q: Question) => unlabeled(key(q), q.basis ?? "");
   const answered = [...prev, ...parked].filter((q) => q.answer);
   const used = new Set<Question>();
   for (const q of next) {
-    const old = answered.find((o) => !used.has(o) && key(o) === key(q));
+    const alike = answered.filter((o) => !used.has(o) && soft(o) === soft(q));
+    const old = answered.find((o) => !used.has(o) && key(o) === key(q)) ?? (alike.length === 1 && next.filter((x) => soft(x) === soft(q)).length === 1 ? alike[0] : undefined);
     if (!old) continue;
     used.add(old);
     Object.assign(q, { answer: old.answer, answeredAt: old.answeredAt, status: answerStatus(q.question, old.answer) });
@@ -66,6 +75,7 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
     const { testData, expected, precondition, type } = JSON.parse(t.aiSnapshot || "{}") as Partial<TestCase>;
     return [textOf(list, t.reqId), t.platform, t.depth3, testData, expected, precondition, type].map((x) => plain(x ?? "")).join("\n");
   };
+  const bared = (t: TestCase, list: CarrySource["reqs"]) => unlabeled(loose(t, list), textOf(list, t.reqId));
   const rest = [...source.tcs];
   /** 이전 TC 번호 → 새 번호. 결함이 같은 TC를 계속 가리키게 한다 */
   const moved: Record<string, string> = {};
@@ -81,6 +91,12 @@ export function carryTcs(source: CarrySource, next: TestCase[], reqs: Requiremen
   const tcs: TestCase[] = next.map((n) => {
     let i = rest.findIndex((o) => o.origin === "ai" && key(o, source.reqs) === key(n, reqs));
     if (i < 0) i = rest.findIndex((o) => o.origin === "ai" && loose(o, source.reqs) === loose(n, reqs));
+    // "- 입장권은 …"을 "1. 입장" 아래로 옮기면 "입장: 입장권은 …"이 된다. 어느 것인지 분명할 때만 잇는다
+    if (i < 0) {
+      const mine = bared(n, reqs);
+      const hits = rest.flatMap((o, at) => (o.origin === "ai" && bared(o, source.reqs) === mine ? [at] : []));
+      if (hits.length === 1 && next.filter((x) => bared(x, reqs) === mine).length === 1) i = hits[0];
+    }
     if (i < 0) return { ...n, changed: true, before: beforeOf(n.reqId) };
     const [o] = rest.splice(i, 1);
     kept++;
