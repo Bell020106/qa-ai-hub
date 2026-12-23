@@ -2129,6 +2129,35 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function marathon() {
+  // ── 마라톤: 하던 수동 실행을 파일로 넘기기, 복제한 이름 ──
+  const spec = "# 마라톤 대회 앱\n## 접수\n- 참가 신청은 대회 한 달 전에 마감한다.\n- 종목은 5km, 10km, 하프, 풀 중에서 하나만 고른다.\n- 풀코스는 만 18세 이상만 뛸 수 있다.\n- 대회 2주 전까지 취소하면 참가비를 모두 돌려준다.\n- 신청한 뒤에는 종목을 한 번만 바꿀 수 있다.\n## 물품\n- 티셔츠 크기는 신청할 때 고른다.\n- 번호표는 대회 일주일 전에 집으로 보낸다.\n- 번호표를 잃어버리면 당일 아침에 다시 준다.\n## 대회 날\n- 출발은 기록이 빠른 사람부터 한다.\n- 짐은 번호표를 보여 주고 맡긴다.\n- 5km마다 지나간 시각을 기록한다.\n- 5시간 안에 들어오지 못하면 차를 타고 돌아온다.\n## 기록\n- 완주하면 기록증을 내려받을 수 있다.\n- 나이대별로 1등부터 3등까지 상을 준다.\n- 달리는 사진은 번호로 찾는다.";
+  const p = await create({ name: "마라톤 시험", domain: "custom", domainName: "마라톤", platforms: ["iOS"], targetUrl: "", spec });
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const send = async (path, body, method = body ? "POST" : "GET") => (await fetch(`${HUB}/api/projects${path}`, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) })).json();
+  const [a, b, c] = project.tcs.map((t) => t.id);
+  const mine = (await p.act("startManualRun", { tcIds: [a, b, c] })).project.runs[0].id;
+  await p.act("recordMany", { runId: mine, adds: [{ tcId: a, status: "PASS", message: "" }] });
+  const sent = await send(`/${p.id}/export?type=project-json`);
+  const theirs = await send("", { file: sent });
+  try {
+    const got = (await send(`/${theirs.id}`)).project.runs[0];
+    const rest = [b, c].map((tcId) => ({ tcId, status: "PASS", message: "" }));
+    await send(`/${theirs.id}`, { type: "recordMany", runId: got.id, adds: rest });
+    const end = (await send(`/${theirs.id}`, { type: "finishManualRun", runId: got.id })).project?.runs[0];
+    check("[마라톤] 하던 수동 실행을 파일로 넘기면 받은 쪽에서 이어서 끝낼 수 있다", got.status === "running" && got.results.length === 1 && end?.status === "done" && end.results.length === 3, `${got.status} ${got.results.length}건 → ${end?.status} ${end?.results.length}건`);
+  } finally {
+    await send(`/${theirs.id}`, undefined, "DELETE");
+  }
+  // (마라톤 점검 끝)
+}
+
 async function artSchool() {
   // ── 미술 학원: 보강·작품·등하원 규칙 ──
   const spec = "# 미술 학원 앱\n## 수업\n- 수업은 한 달에 여덟 번이다.\n- 빠진 수업은 다음 달까지 보강할 수 있다.\n- 수업 하루 전까지 말하면 빠진 것으로 세지 않는다.\n- 한 반은 10명을 넘지 않는다.\n- 형제가 함께 다니면 둘째부터 20% 깎아 준다.\n## 재료\n- 재료비는 수업료와 따로 받는다.\n- 물감이 떨어지면 선생님에게 알림이 간다.\n- 앞치마를 가져오지 않으면 학원 것을 빌려준다.\n## 작품\n- 아이가 그린 그림을 부모에게 사진으로 보낸다.\n- 작품은 반년 동안 보관한 뒤 돌려준다.\n- 전시회에 낼 그림은 부모가 골라 준다.\n- 다른 아이의 얼굴이 나온 사진은 올리지 않는다.\n## 등하원\n- 아이가 학원에 오면 부모에게 문자가 간다.\n- 데리러 올 사람이 바뀌면 미리 적어야 한다.\n- 수업이 끝나고 20분이 지나도 데리러 오지 않으면 전화한다.";
@@ -4762,7 +4791,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

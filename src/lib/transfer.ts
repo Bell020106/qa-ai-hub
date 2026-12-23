@@ -38,7 +38,7 @@ export function fromFile(raw: unknown): Project {
     (x.analysis === undefined || (isObj(x.analysis) && typeof x.analysis.summary === "string" && ["keyRequirements", "policyGaps"].every((k) => Array.isArray((x.analysis as Record<string, unknown>)[k])) && every(x.analysis.questions, (q) => texts(q, ["id", "question", "priority", "status"])))) &&
     (x.design === undefined || (isObj(x.design) && every(x.design.requirements, (r) => texts(r, ["id", "title", "description", "expected"]) && Array.isArray(r.conditions)) && every(x.design.matrix, (m) => texts(m, ["reqId", "axis"])) && Array.isArray(x.design.budget) && isObj(x.design.gate) && Array.isArray(x.design.gate.checks))) &&
     every(x.tcs, (t) => texts(t, ["id", "reqId", "steps", "expected", "testData", "status"]) && actions(t.actions)) &&
-    every(x.runs, (r) => texts(r, ["id", "status"]) && Array.isArray(r.tcIds) && every(r.results, (v) => texts(v, ["tcId", "status", "message"]))) &&
+    every(x.runs, (r) => texts(r, ["id", "status"]) && Array.isArray(r.tcIds) && (r.removed === undefined || Array.isArray(r.removed)) && every(r.results, (v) => texts(v, ["tcId", "status", "message"]))) &&
     every(x.defects, (d) => texts(d, ["id", "tcId", "title", "actual", "expected", "status"]) && Array.isArray(d.steps)) &&
     every(x.events, (e) => texts(e, ["at", "message"]));
   if (!ok) throw new HttpError(400, "과제 파일의 내용이 손상되어 가져오지 않았습니다. 다시 내보낸 파일로 시도해 주세요.");
@@ -46,7 +46,8 @@ export function fromFile(raw: unknown): Project {
   const p = toFile(x as unknown as Project).project;
   const ids = new Map([...p.runs.map((r) => [r.id, uid("RUN")] as const), ...p.defects.map((d) => [d.id, uid("DEF")] as const)]);
   const at = (id?: string) => (id && ids.get(id)) || id;
-  p.runs = p.runs.map((r) => ({ ...r, id: at(r.id)!, ...((r.status === "queued" || r.status === "running") && { status: "error" as const, error: "다른 PC에서 실행하던 중에 내보낸 기록입니다." }) }));
+  // 사람이 하던 수동 실행은 받은 쪽에서 이어서 한다. 자동 실행은 하던 워커가 여기에 없다
+  p.runs = p.runs.map((r) => ({ ...r, id: at(r.id)!, ...(r.kind !== "manual" && (r.status === "queued" || r.status === "running") && { status: "error" as const, error: "다른 PC에서 실행하던 중에 내보낸 기록입니다." }) }));
   p.defects = p.defects.map((d) => ({ ...d, id: at(d.id)!, runId: at(d.runId)!, passedRunId: at(d.passedRunId), reopenedRunId: at(d.reopenedRunId), waivedId: at(d.waivedId), duplicateOf: at(d.duplicateOf) }));
   return { ...p, id: uid("PRJ"), engine: pickEngine(p.spec), updatedAt: now(), events: [{ at: now(), message: "과제 파일에서 가져옴" }, ...p.events] };
 }
