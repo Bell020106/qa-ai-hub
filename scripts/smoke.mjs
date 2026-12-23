@@ -2168,6 +2168,9 @@ async function billiardHall() {
   const inline = [];
   for (const x of ["기대: 2,000원 / 실제: 2,500원", "v2.1.0에서만 발생. 요금이 0원", "아이폰은 됨\n갤럭시만 안 됨", "아이폰에서만 발생"]) inline.push((await fail("10분에", x)).head);
   check("[당구장] 한 줄에 쓴 '기대/실제'에서 실제만, 어디서 나는지보다 무엇을 봤는지를 제목으로 쓴다", inline.join("|") === "2,500원|요금이 0원|갤럭시만 안 됨|아이폰에서만 발생", inline.join(" / "));
+  const wide = [];
+  for (const x of ["결제 두번 됨", "환불했는데 돈이 두 번 들어옴", "검은 화면", "화면이 하얗게 나옴"]) wide.push((await fail("10분에", x)).severity);
+  check("[당구장] '두번'처럼 붙여 쓰거나 '화면이 하얗게'라고 적어도 가장 급한 결함이다", wide.every((x) => x === "Critical"), wide.join(" "));
   // (당구장 결함 끝)
   check("[당구장] 처음 30분 기본 요금을 1분, 30분, 31분으로 확인한다", want("처음 30분은", "1분만").includes("6,000원이다") && want("처음 30분은", "31분").includes("PM에게") && asked("처음 30분은").includes("넘긴 뒤에는"), `${data("처음 30분은")} | ${asked("처음 30분은")}`);
   check("[당구장] 당구대를 옮겨도 이어 세는지를 한 번, 두 번, 요금이 다른 때로 확인한다", want("옮기면", "옮겨 10분").includes("30분으로") && want("옮기면", "처음 당구대").includes("비어") && want("옮기면", "요금이 다른").includes("PM에게"), `${data("옮기면")} | ${asked("옮기면")}`);
