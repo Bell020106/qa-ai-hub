@@ -2168,6 +2168,15 @@ async function toolRental() {
     check("[공구] 보이는 시트라고 적어 저장한 엑셀도 읽고, 숨긴 시트는 읽지 않는다", seen.startsWith("파이썬으로 저장"), seen);
     const named = await put(book("x:", "", "닷넷으로 저장"));
     check("[공구] 태그 앞에 이름이 붙은 엑셀도 읽는다", named.startsWith("닷넷으로 저장"), named);
+    const file = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=project-json`)).json();
+    file.project.design.requirements.find((r) => r.id === reqOf("찾아가지 않으면")).conditions = ["저녁 7시까지"];
+    const x = await create({ file });
+    await page.goto(`${HUB}/projects/${x.id}`);
+    await page.locator(".step").nth(3).click();
+    const warn = page.getByLabel("잘못 읽은 값");
+    await warn.locator("summary").click();
+    const told = await warn.innerText();
+    check("[공구] 기한을 거꾸로 읽던 버전의 과제를 열면 알려 준다", told.includes("1개") && told.includes("찾아가지 않으면"), told.replace(/\n/g, " / "));
     // (공구 화면 끝)
   } finally {
     await browser.close();

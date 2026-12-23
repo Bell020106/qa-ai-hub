@@ -28,7 +28,9 @@ export function misread(p: Pick<Project, "design" | "tcs">): { req: Requirement;
     const was = req.conditions.map(plain);
     if (!now.length || now.every((x) => was.includes(plain(x)))) return [];
     const data = p.tcs.filter((t) => t.reqId === req.id).map((t) => plain(t.testData)).join(" ");
-    if (data && bounds.every((b) => data.includes(plain(formatValue(b.value, b))))) return [];
+    // "7시까지 찾아가지 않으면"을 7시 전으로 읽던 버전은 값은 같아도 결과가 거꾸로다
+    const flipped = now.some((x) => /(않으면|못하면|없으면|안 [가-힣]+면)$/.test(x) && was.some((w) => w && plain(x) !== w && plain(x).startsWith(w)));
+    if (!flipped && data && bounds.every((b) => data.includes(plain(formatValue(b.value, b))))) return [];
     return [{ req, was: req.conditions, now }];
   });
 }
