@@ -2168,6 +2168,7 @@ async function fishingBoat() {
     site.closeAllConnections();
     site.close();
   }
+  check("[낚싯배] 여섯 명을 다섯 명, 여섯 명, 한 명이 취소한 때로 확인한다", want("여섯 명이", "5명이 모임").includes("알린다") && want("여섯 명이", "6명이 모임").includes("예정대로") && want("여섯 명이", "취소").includes("모자란") && asked("여섯 명이").includes("돌려주는지"), `${data("여섯 명이")} | ${asked("여섯 명이")}`);
   // (낚싯배 점검 끝)
 }
 
