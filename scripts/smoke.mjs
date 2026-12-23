@@ -2146,6 +2146,10 @@ async function optician() {
   check("[안경점] 처음에 상담을 받아야 하는 물건을 받기 전, 받은 뒤, 두 번째, 신청만 한 때로 확인한다", want("처음에는 상담", "기록이 없는").includes("어디서") && want("처음에는 상담", "마친 뒤").startsWith("살 수 있다") && want("처음에는 상담", "두 번째").includes("바로 살") && want("처음에는 상담", "날짜만").includes("아직") && asked("처음에는 상담").includes("다른 곳"), `${data("처음에는 상담")} | ${asked("처음에는 상담")}`);
   check("[안경점] 사진으로 물어보기를 흐린 사진, 다른 파일, 사진을 바꾼 때로 확인한다", want("사진을 올리면", "어두운").includes("다시 찍어") && want("사진을 올리면", "PDF").includes("어떤 파일") && want("사진을 올리면", "바꿈").includes("섞이지") && asked("사진을 올리면").includes("얼마 안에"), `${data("사진을 올리면")} | ${asked("사진을 올리면")}`);
   check("[안경점] 가족의 도수를 두 사람, 같은 이름, 하나만 고침, 지움으로 확인한다", want("가족의 도수", "가족 한 명의").includes("섞이지") && want("가족의 도수", "이름이 같은").includes("가려") && want("가족의 도수", "고침").includes("내 것은 그대로") && data("가족의 도수").includes("도수를 고침") && asked("가족의 도수").includes("몇 명"), `${data("가족의 도수")} | ${asked("가족의 도수")}`);
+  const other = await create({ name: "안경점 시험 2", domain: "custom", domainName: "안경점", platforms: ["Android"], targetUrl: "", spec: "# 안경점\n- 매장은 주말에만 문을 연다.\n- 상담원 연결은 평일에만 가능하다.\n- 고객센터는 평일에만 9시부터 18시까지 운영한다.\n- 주문은 토요일 오후 6시까지 할 수 있다.\n- 매장은 토요일에 오후 4시까지 운영한다." });
+  const said = (await pipeline(other)).project;
+  const seen = (n) => said.tcs.filter((x) => x.reqId === `REQ-00${n}`).map((x) => `${x.testData}: ${x.expected}`).join(" / ");
+  check("[안경점] 주말에만 연다, 평일에만 가능하다처럼 끝나도 읽는다", seen(1).includes("월요일과 금요일을 고름") && seen(2).includes("토요일과 일요일을 고름"), `${seen(1)} | ${seen(2)}`);
   // (안경점 점검 끝)
 }
 

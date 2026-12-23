@@ -7594,7 +7594,7 @@ function untilWeekday(text: string): Situations | undefined {
 
 /** "시력 검사는 평일에만 예약할 수 있다" */
 function onlyOnDays(text: string): Situations | undefined {
-  const m = !/\d/.test(text) && text.match(/^([가-힣 ]+?)[은는] (평일|주말|[월화수목금토일]요일)에만 ([가-힣 ]*?)(?:할 수 있|받을 수 있|열|운영|한다|된다|합니다|됩니다)/);
+  const m = !/\d/.test(text) && text.match(/^([가-힣 ]+?)[은는] (평일|주말|[월화수목금토일]요일)에만 ([가-힣 ]*?)(?:할 수 있|받을 수 있|쓸 수 있|열|연다|엽니다|가능|운영|한다|된다|합니다|됩니다)/);
   if (!m) return undefined;
   const [, what, day] = m;
   const week = "월화수목금토일";
