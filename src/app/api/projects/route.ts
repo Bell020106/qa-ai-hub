@@ -53,8 +53,11 @@ export async function GET(req: Request) {
 /** 이미 있는 이름이면 뒤에 붙여 구분한다: "앱 점검 (가져옴)", "앱 점검 (가져옴 2)" */
 function freeName(base: string, mark: string) {
   const names = new Set(listProjects().map((x) => x.name));
-  let name = `${base} (${mark})`;
-  for (let i = 2; names.has(name); i++) name = `${base} (${mark} ${i})`;
+  // 복사본을 또 복제해도 "(복사본) (복사본)"으로 길어지지 않게 하고, 이름 칸의 한도 100자를 지킨다
+  const own = base.replace(new RegExp(`( \\(${mark}(?: \\d+)?\\))+$`), "") || base;
+  const named = (tail: string) => `${own.slice(0, 100 - tail.length).trimEnd()}${tail}`;
+  let name = named(` (${mark})`);
+  for (let i = 2; names.has(name); i++) name = named(` (${mark} ${i})`);
   return name;
 }
 

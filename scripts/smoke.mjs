@@ -2155,6 +2155,17 @@ async function marathon() {
   } finally {
     await send(`/${theirs.id}`, undefined, "DELETE");
   }
+  const made = [];
+  try {
+    const twin = async (copyOf) => { const { id } = await send("", { copyOf }); made.push(id); return (await send(`/${id}`)).project; };
+    const one = await twin(p.id);
+    const two = await twin(one.id);
+    await send(`/${two.id}`, { type: "rename", fields: { name: "가".repeat(100) } });
+    const long = await twin(two.id);
+    check("[마라톤] 복사본을 또 복제하면 번호만 올라가고 이름은 100자를 넘지 않는다", one.name === "마라톤 시험 (복사본)" && two.name === "마라톤 시험 (복사본 2)" && long.name.length === 100 && long.name.endsWith("가 (복사본)"), `${one.name} / ${two.name} / ${long.name.length}자`);
+  } finally {
+    for (const id of made) await send(`/${id}`, undefined, "DELETE");
+  }
   // (마라톤 점검 끝)
 }
 
