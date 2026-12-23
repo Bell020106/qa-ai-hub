@@ -2129,6 +2129,28 @@ async function karaoke() {
   } finally { await browser.close(); }
 }
 
+async function bookstore() {
+  // ── 동네 서점: 여러 모양으로 쓴 정책 읽고 견주기 ──
+  const spec = "# 동네 서점 앱\n## 책 주문\n- 없는 책은 주문하면 3일 안에 들어온다.\n- 책이 들어오면 문자로 알려 준다.\n- 들어온 책은 일주일 동안 맡아 준다.\n- 책은 10% 할인하고 5% 적립한다.\n- 포장한 만화책은 바꿀 수 없다.\n- 선물 포장은 한 권에 1,000원이다.\n## 모임\n- 독서 모임은 한 달에 한 번 열린다.\n- 모임 자리는 신청한 순서대로 준다.\n- 모임에 두 번 빠지면 다음 모임은 신청할 수 없다.\n- 작가를 만나는 날은 책을 산 사람만 신청할 수 있다.\n## 중고책\n- 다 읽은 책을 가져오면 값을 매겨 준다.\n- 밑줄이 있는 책은 사지 않는다.";
+  const start = (text, policy = "") => create({ name: "동네 서점 시험", domain: "custom", domainName: "동네 서점", platforms: ["iOS"], targetUrl: "", spec: text, policy });
+  const p = await start(spec);
+  const { project } = await pipeline(p);
+  const reqOf = (s) => project.design.requirements.find((r) => r.description.includes(s))?.id;
+  const by = (s) => project.tcs.filter((x) => x.reqId === reqOf(s));
+  const data = (s) => by(s).map((x) => x.testData).join(" / ");
+  const want = (s, v) => by(s).find((x) => x.testData.includes(v))?.expected ?? "없음";
+  const asked = (s) => project.analysis.questions.filter((q) => q.reqRef === reqOf(s)).map((q) => q.question).join(" | ");
+
+  const brief = "# 서점\n- 책은 10% 할인하고 5% 적립한다.\n- 선물 포장은 한 권에 1,000원이다.\n- 모임은 한 달에 한 번 열린다.";
+  const against = async (policy) => (await (await start(brief, policy)).act("analyze")).project.analysis;
+  const { policyGaps } = await against("# 환불 정책\n환불은 7일 안에 한다. 성인 도서는 만 19세부터 살 수 있다.\n– 교환 불가\n[AGE-1] 회원은 만 14세부터 가입한다.\n주문 취소는 발송 전까지\n\n| 항목 | 기준 |\n|---|---|\n| 반품 배송비 | 3,000원 |\n\n## 목적\n- 고객을 보호한다.\n## 변경 이력\n- 2026-01-01 처음 작성");
+  const lines = policyGaps.map((g) => g.split(": ").slice(1).join(": "));
+  const right = ["환불은 7일 안에 한다.", "성인 도서는 만 19세부터 살 수 있다.", "교환 불가", "[AGE-1] 회원은 만 14세부터 가입한다.", "반품 배송비: 3,000원", "주문 취소는 발송 전까지"];
+  check("[동네 서점] 정책도 표·이어 쓴 글·짧은 규칙을 읽고, 목적과 변경 이력은 뺀다", lines.length === right.length && right.every((x) => lines.includes(x)), lines.join(" / "));
+  // (동네 서점 정책 끝)
+  // (동네 서점 점검 끝)
+}
+
 async function potteryStudio() {
   // ── 도자기 공방: 0.24.0에서 만든 과제를 이어서 쓰기 ──
   const spec = "# 도자기 공방 앱\n## 수업\n- 하루 수업은 두 시간이고 한 사람이 두 개까지 만든다.\n- 만든 그릇은 굽는 데 4주가 걸린다.\n- 다 구우면 문자로 알려 준다.\n- 찾으러 오지 않으면 두 달 뒤에 버린다.\n- 굽다가 깨지면 한 번 더 만들 수 있다.\n- 초등학생은 부모와 함께 와야 한다.\n- 물레는 다섯 대뿐이다.\n- 앞치마 무료\n## 예약\n- 수업 이틀 전까지 날짜를 바꿀 수 있다.\n- 예약금은 만 원이고 수업료에서 뺀다.\n- 단체는 전화로만 예약한다.\n- 예약이 차면 대기를 걸 수 있다.\n## 담당 선생님\n- 선생님을 고를 수 있다.\n- 선생님이 쉬는 날은 고를 수 없다.";
@@ -5109,7 +5131,7 @@ async function loginAndRerun() {
 boundaries();
 const took = [];
 const only = process.env.ONLY?.split(","); // ONLY=donation,hotel 처럼 일부만
-const sections = [potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
+const sections = [bookstore, potteryStudio, sideDishShop, climbingGym, drivingSchool, photoStudio, fishingBoat, marathon, artSchool, bowling, carWash, sauna, zoo, karaoke, farmMarket, weddingHall, skiResort, careHome, repairVisit, fanClub, plants, healthCheck, shareHouse, store, escapeRoom, garage, lostFound, kidsCafe, moving, voting, golf, museum, carPrice, camping, swim, reading, watch, plant, trip, study, flowers, bus, vacuum, meeting, words, locker, ebook, todo, translate, runner, webtoon, remit, dating, parcel, calendar, navigation, weather, wedding, music, photos, football, park, meal, salon, apartment, blood, support, cafe, scooter, childcare, subscription, kiosk, budget, messenger, approval, medicine, ticket, auction, meetingRoom, delivery, lecture, hotel, parking, telecom, petcare, donation, rental, laundry, charger, survey, library, insurance, cinema, gym, airline, doorlock, civil, savings, market, queue, restaurant, warehouse, leave, ott, taxi, defectEdits, editor, game, troubles, policies, files, apiSpec, trickyScreen, pasted, revise, newTab, realForm, review, answers, regenerate, extraction, loginAndRerun, samples, domains, manual, ordinarySite].filter((f) => !only || only.includes(f.name));
 // 워커를 기다리는 시간이 긴 묶음은 먼저 함께 시작하고, 나머지는 서버가 밀리지 않게 6개씩 돌린다
 const SLOW = [loginAndRerun, editor, ordinarySite, hotel, troubles, trickyScreen, samples];
 const quick = sections.filter((f) => !SLOW.includes(f));

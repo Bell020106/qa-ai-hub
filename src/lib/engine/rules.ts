@@ -1,6 +1,6 @@
 import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, outsideOf } from "./bounds";
 import { answerGap, bareAnswer, withoutYes } from "../answers";
-import { parseSpec, plain } from "./parse";
+import { parseSpec, plain, policyLines } from "./parse";
 import { MASKED, josa, situationsOf, withoutLabel } from "./situations";
 import { plainTone } from "./tone";
 import type { ResolvedDomain } from "../domains";
@@ -131,9 +131,6 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
 }
 
 const APPLIES = " — 이 정책이 본 기능에도 적용되나요?";
-
-const policyLines = (policy: string) =>
-  policy.split(/\r?\n/).filter((l) => !l.trim().startsWith("#")).map((l) => plain(l.replace(/^[-*•\s]+/, "").trim())).filter((l) => l.length > 6);
 
 /** 무엇에 관한 규칙인지 나타내는 낱말. 조사와, 어느 규칙에나 나오는 말은 뺀다. */
 const COMMON = /^(최대|최소|이상|이하|이내|초과|미만|하루|매일|매월|동안|까지|부터|가능|허용|제한|경우|모든|반드시|입력|사용|이용|한다|된다|있다|없다|있는|없는|수|할|해야|이어야|여야|다|만|안에|전|후)$/;

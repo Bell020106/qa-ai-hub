@@ -13,6 +13,8 @@ export type ParsedSpec = {
   open: string[];
   /** 배경·일정 같은 설명이거나 규칙으로 보기 어려워 읽지 않은 줄 → 등록 화면에서 알려 준다 */
   skipped: string[];
+  /** 그 가운데 설명하는 절에 있던 것이 아니라 끝맺음이 규칙 같지 않아 넘긴 줄 */
+  loose: string[];
 };
 
 const EMOJI = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
@@ -166,10 +168,18 @@ export function parseSpec(spec: string): ParsedSpec {
   return first.reqs.length ? first : read(spec, false);
 }
 
+/** 정책서를 기획서와 같은 방법으로 읽는다. 적어 둔 정책이 말없이 빠지지 않게, 규칙 같지 않은 줄도 남긴다 */
+export function policyLines(policy: string): string[] {
+  // "[ORD-01] 할인은 …"의 정책 번호는 문의에 그대로 보여야 하므로 목록 기호를 붙여 지킨다
+  const { reqs, open, loose } = parseSpec(policy.replace(/^\s*(?=\[[^\]]+\])/gm, "- "));
+  return [...reqs, ...open, ...loose].filter((l) => l.length >= 4);
+}
+
 function read(spec: string, skipProse: boolean): ParsedSpec {
   const nodes: Node[] = [];
   const open: string[] = [];
   const skipped: string[] = [];
+  const loose: string[] = [];
   const lines = tabsToTable(scenarios(spec.split(/\r?\n/))).flatMap(sentences);
   // "1.5 배속으로 …"를 번호로 읽지 않도록, 같은 꼴이 두 줄 이상일 때만 번호로 본다
   const dotted = lines.filter((l) => DOTTED.test(l.trim())).length > 1;
@@ -296,11 +306,11 @@ function read(spec: string, skipProse: boolean): ParsedSpec {
     else if (!n.prefixed && (n.text.length >= 8 || n.keep || (n.kind === "bullet" && isShortRule(n.text))) && (n.kind === "bullet" || LOOKS_LIKE_RULE.test(n.text))) text = n.text;
     if (!text) {
       // 맨 위의 문서 이름과, 아래 항목에 이름을 붙여 준 줄은 빠진 것이 아니다
-      if (n.kind !== "heading" && !n.prefixed && !(n === nodes[0] && n.kind === "line") && !/[:：]$/.test(n.text)) skipped.push(n.text);
+      if (n.kind !== "heading" && !n.prefixed && !(n === nodes[0] && n.kind === "line") && !/[:：]$/.test(n.text)) [skipped, loose].forEach((l) => l.push(n.text));
       return [];
     }
     areas.push(n.path.find((x) => x !== name)?.title ?? "");
     return n.section === "excluded" && !/제외/.test(text) ? [`제외 범위: ${text}`] : [text];
   });
-  return { reqs, areas, open, skipped };
+  return { reqs, areas, open, skipped, loose };
 }
