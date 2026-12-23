@@ -6,6 +6,7 @@ import TopBar from "./TopBar";
 import { ApiError, call, fmtTime } from "./api";
 import { unsaved, Badge, type View } from "./ui";
 import { SpecStage, AnalysisStage, DesignStage } from "./StageAnalysisDesign";
+import { finalStatus } from "@/lib/trace";
 import { isOpenDefect } from "@/lib/types";
 import { TcStage } from "./StageTc";
 import { RunStage, DefectStage } from "./StageRunDefect";
@@ -151,13 +152,14 @@ export default function ProjectView({ id }: { id: string }) {
   const p = view.project;
   const openP0 = p.analysis?.questions.filter((q) => q.priority === "P0" && q.status === "open").length ?? 0;
   const lastRun = p.runs[0];
+  const count = (s: string) => lastRun?.results.filter((r) => finalStatus(r) === s).length ?? 0;
   const liveDefects = p.defects.filter(isOpenDefect);
   const steps = [
     { t: "기획서", s: `${p.spec.split("\n").length}줄 · 정책 ${p.policy ? "있음" : "없음"}`, done: true },
     { t: "① 요구사항 분석", s: p.analysis ? `문의 ${p.analysis.questions.length}건${openP0 ? ` · P0 미해결 ${openP0}` : ""}` : "PM 문의표 생성", done: !!p.analysis },
     { t: "② 테스트 설계", s: p.design ? `REQ ${p.design.requirements.length} · 게이트 ${p.design.gate.score}점` : "인벤토리 · 매트릭스", done: !!p.design },
     { t: "③ TC 생성", s: p.tcs.length ? `${p.tcs.filter((t) => t.status !== "deleted").length}건 · 게이트 ${p.tcGate?.score ?? "-"}점` : "표준 16컬럼", done: p.tcs.length > 0 },
-    { t: "④ 실행", s: lastRun ? (lastRun.status === "done" ? `P ${lastRun.results.filter((r) => r.status === "PASS").length} / F ${lastRun.results.filter((r) => r.status === "FAIL").length} / B ${lastRun.results.filter((r) => r.status === "BLOCKED").length}` : lastRun.status === "error" ? "오류" : `${lastRun.kind === "manual" ? "수동 기록" : "실행 중"} ${lastRun.results.length}/${lastRun.tcIds.length}`) : "워커가 브라우저 실행", done: lastRun?.status === "done" },
+    { t: "④ 실행", s: lastRun ? (lastRun.status === "done" ? `P ${count("PASS")} / F ${count("FAIL")} / B ${count("BLOCKED")}` : lastRun.status === "error" ? "오류" : `${lastRun.kind === "manual" ? "수동 기록" : "실행 중"} ${lastRun.results.length}/${lastRun.tcIds.length}`) : "워커가 브라우저 실행", done: lastRun?.status === "done" },
     { t: "⑤ 결함", s: liveDefects.length ? `${liveDefects.length}건 (등록 ${liveDefects.filter((d) => d.status === "registered").length})` : "FAIL → 리포트", done: liveDefects.length > 0 },
   ];
   const nextTab = steps.findIndex((s) => !s.done);
