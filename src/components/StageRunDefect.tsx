@@ -87,7 +87,8 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const active = p.runs.some((r) => r.kind !== "manual" && (r.status === "queued" || r.status === "running"));
   const manualActive = p.runs.some((r) => r.kind === "manual" && r.status === "running");
   // 가장 최근 결과가 통과가 아닌 Web TC만 다시 실행
-  const lastStatus = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id)?.status;
+  const lastResult = (id: string) => p.runs.filter((r) => r.tcVersion === p.tcVersion).flatMap((r) => r.results).find((x) => x.tcId === id);
+  const lastStatus = (id: string) => { const r = lastResult(id); return r && finalStatus(r); };
   const retry = web.filter((t) => ["FAIL", "BLOCKED"].includes(lastStatus(t.id) ?? "")).map((t) => t.id);
   // 기획서를 고친 뒤 새로 생기거나 내용이 바뀐 TC 가운데 아직 해 보지 않은 것
   const fresh = live.filter((t) => t.changed && !lastStatus(t.id));
@@ -95,7 +96,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
   const freshManual = fresh.filter((t) => !freshAuto.includes(t.id)).map((t) => t.id);
   // 앱·기기·API에서 실패한 것은 고친 뒤 직접 다시 해 본다
   const retryManual = live.filter((t) => !web.includes(t) && ["FAIL", "BLOCKED"].includes(lastStatus(t.id) ?? "")).map((t) => t.id);
-  const failed = run?.results.filter((r) => r.status !== "PASS").map((r) => r.tcId) ?? [];
+  const failed = run?.results.filter((r) => finalStatus(r) !== "PASS").map((r) => r.tcId) ?? [];
   const onlyBad = bad && failed.length > 0;
   const diff = run && compareRuns(run, p.runs);
   // 좁은 창에서는 기록 칸이 지표와 목록 아래에 있어, 다른 단계를 보고 돌아오면 바로 갈 길이 필요하다
@@ -189,7 +190,7 @@ export function RunStage({ view, act, busy, go }: StageProps) {
             <ResultDetail key={selTc ?? "none"} r={run.results.find((x) => x.tcId === selTc)} runId={run.id} old={run.tcVersion !== p.tcVersion} act={act} />
           </div>
           )}
-          {run.status === "done" && run.results.some((r) => r.status === "FAIL") && (
+          {run.status === "done" && run.results.some((r) => finalStatus(r) === "FAIL") && (
             <div className="row"><span className="grow" /><button className="btn primary" onClick={() => go(5)}>⑤ 결함 리포트 검토 →</button></div>
           )}
         </>

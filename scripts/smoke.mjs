@@ -2165,6 +2165,8 @@ async function carWash() {
     await page.getByText("지난 결과와 비교").waitFor();
     const stats = (await page.locator(".grid4").first().innerText()).replace(/\s+/g, " ");
     check("[세차장] 실행 화면의 통과·실패 수가 다시 내린 판정을 따른다", /PASS 2 .*FAIL 1 .*BLOCKED 0 .*100%/.test(stats), stats);
+    const redo = await page.getByRole("button", { name: /만 다시/ }).innerText();
+    check("[세차장] 통과로 다시 판정한 TC는 '실패만 다시'에 넣지 않는다", redo.includes("1건") && (await page.getByLabel(/건만 보기/).locator("..").innerText()).includes("1건"), redo);
     // (세차장 화면 끝)
   } finally {
     await browser.close();
