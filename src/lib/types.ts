@@ -242,6 +242,8 @@ export interface Defect {
   reopenedRunId?: string;
   /** 같은 TC에서 전에 기각한 결함. 또 기각할지 QA가 견주어 본다 */
   waivedId?: string;
+  /** 직접 찾은 결함의 근거가 된 요구사항 문장. 기획서를 고쳐 번호가 밀려도 이 문장으로 찾는다 */
+  rule?: string;
   /** 기획서가 바뀌어 근거가 된 TC가 없어졌거나 내용이 달라졌다 */
   outdated?: boolean;
   /** 근거가 된 문장이 지금 기획서에서 무엇이 되었는지. 없어졌으면 빈 글 */

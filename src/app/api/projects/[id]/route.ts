@@ -491,7 +491,7 @@ export async function POST(req: Request, { params }: Ctx) {
           if (!title || !actual) throw new HttpError(400, "제목과 실제 결과를 적어 주세요.");
           const req = p.design?.requirements.find((r) => r.id === f.reqId);
           p.defects.unshift({
-            id: uid("DEF"), runId: "-", tcId: DIRECT, reqId: req?.id ?? "-", title, actual,
+            id: uid("DEF"), runId: "-", tcId: DIRECT, reqId: req?.id ?? "-", rule: req?.description, title, actual,
             severity: "Major", priority: "Medium", environment: `${p.platforms.join(", ")} / QA가 직접 발견`, precondition: "",
             steps: Array.isArray(f.steps) ? f.steps.map(String).filter((s) => s.trim()) : [], expected: String(f.expected ?? "").trim() || (req ? req.description : ""),
             status: "draft", createdAt: now(),

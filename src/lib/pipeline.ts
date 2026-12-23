@@ -71,6 +71,8 @@ export async function analyze(id: string) {
     carryChoices(before, a.questions, texts, past && specChange(splitRequirements(past.spec), texts).edited);
     x.analysis = { ...a, parkedAnswers, createdAt: now() };
     stashTcs(x);
+    // 전에 만든 결함에는 문장이 없으므로, 설계를 비우기 전에 적어 둔다
+    for (const d of x.defects) if (d.tcId === DIRECT) d.rule ??= x.design?.requirements.find((r) => r.id === d.reqId)?.description;
     // 앞 단계가 바뀌면 뒤 단계 산출물은 무효
     x.design = undefined;
     closeRuns(x);
@@ -120,6 +122,7 @@ export async function design(id: string) {
   return updateProject(id, (x) => {
     stashTcs(x);
     x.design = { ...d, gate, engine, createdAt: now() };
+    moveDirect(x);
     closeRuns(x);
     x.tcs = [];
     x.tcGate = undefined;
@@ -258,22 +261,30 @@ function closeRuns(p: Project) {
   }
 }
 
+/** 직접 찾은 결함은 TC가 없으므로, 근거로 적어 둔 문장을 새 설계에서 찾아 번호를 맞춘다 */
+function moveDirect(p: Project) {
+  const reqs = p.design?.requirements ?? [];
+  const find = (text?: string) => reqs.find((r) => text !== undefined && plain(r.description) === plain(text));
+  const past = p.specHistory?.[0];
+  const { edited } = specChange(past ? splitRequirements(past.spec) : [], reqs.map((r) => r.description));
+  for (const d of p.defects) {
+    if (d.tcId !== DIRECT || d.rule === undefined) continue;
+    const same = find(d.rule);
+    const to = same ?? find(edited.find((e) => plain(e.from) === plain(d.rule!))?.to);
+    d.reqId = to?.id ?? "-";
+    if (!same && isOpenDefect(d)) Object.assign(d, { outdated: true, nowRule: to?.description ?? "" });
+    // 뺐던 규칙이 되돌아왔다
+    if (same && d.nowRule === "") d.outdated = d.nowRule = undefined;
+    if (to) d.rule = to.description;
+  }
+}
+
 /** TC를 다시 만들면 번호가 바뀐다. 이어받은 TC의 결함은 새 번호로 옮겨, 다시 실패해도 같은 결함으로 이어지게 한다. */
 function moveDefects(p: Project, moved: Record<string, string>, was: { id: string; description: string }[] = []) {
   const now = (p.design?.requirements ?? []).map((r) => r.description);
   const { edited } = specChange(was.map((r) => r.description), now);
-  const idOf = (text?: string) => p.design?.requirements.find((r) => text !== undefined && plain(r.description) === plain(text))?.id;
   for (const d of p.defects) {
-    // 직접 찾은 결함은 TC가 없으므로 요구사항 문장으로 찾는다
-    if (d.tcId === DIRECT) {
-      const rule = was.find((r) => r.id === d.reqId)?.description;
-      if (rule === undefined) continue;
-      const same = idOf(rule);
-      const to = same ? undefined : edited.find((e) => e.from === rule)?.to;
-      d.reqId = same ?? idOf(to) ?? "-";
-      if (!same && isOpenDefect(d)) Object.assign(d, { outdated: true, nowRule: to ?? "" });
-      continue;
-    }
+    if (d.tcId === DIRECT) continue; // 설계할 때 옮겼다
     if (d.tcVersion !== p.tcVersion) continue;
     const tc = p.tcs.find((t) => t.id === moved[d.tcId]);
     if (!tc) {

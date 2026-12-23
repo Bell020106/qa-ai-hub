@@ -2153,6 +2153,16 @@ async function drivingSchool() {
   const made = (await w.act("design")).project.design.requirements;
   const now = (s) => { const r = made.find((x) => x.description.includes(s)); return `${r?.risk} ${r?.scope}`; };
   check("[운전학원] 말투만 고친 규칙은 정한 범위와 리스크를 지키고, 내용이 바뀐 규칙은 다시 시험한다", now("안전벨트를") === "R1 진행" && now("기사의") === "R1 보류" && now("7일 뒤에") === "R1 진행", `${now("안전벨트를")} / ${now("기사의")} / ${now("7일 뒤에")}`);
+  await w.act("addDefect", { patch: { reqId: made.find((r) => r.description.includes("고장 나면")).id, title: "TC 없이 찾음", actual: "이상함" } });
+  const head = "- 수업은 앱에서만 신청한다.\n- 필기시험에";
+  const place = async (text) => {
+    await w.act("reviseSpec", { spec: text, policy: "" });
+    const { design, defects } = (await w.act("design")).project;
+    return `${design.requirements.find((r) => r.id === defects[0].reqId)?.description ?? "없음"}${defects[0].outdated ? " (확인 필요)" : ""}`;
+  };
+  const moved = [];
+  for (const text of [spec.replace("- 필기시험에", head), spec.replace(/- 차가 고장 나면.*\n/, ""), spec]) moved.push(await place(text));
+  check("[운전학원] TC를 만들기 전에 직접 찾은 결함도 제 규칙을 따라가고, 뺐던 규칙이 돌아오면 다시 잇는다", moved[0] === "차가 고장 나면 다른 차로 바꿔 준다." && moved[1] === "없음 (확인 필요)", moved.join(" → "));
   // (운전학원 흐름 끝)
   // (운전학원 점검 끝)
 }
