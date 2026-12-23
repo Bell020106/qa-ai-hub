@@ -1,4 +1,4 @@
-import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, outsideOf } from "./bounds";
+import { boundPoints, extractBounds, rateTable, isFork, isNegative, openLimits, outsideOf, plainNumbers } from "./bounds";
 import { answerGap, bareAnswer, withoutYes } from "../answers";
 import { parseSpec, plain, policyLines } from "./parse";
 import { MASKED, josa, situationsOf, withoutLabel } from "./situations";
@@ -503,9 +503,11 @@ function revalued(text: string, answer: string) {
     // "8명이요": 값만 말했다
     const only = m || allow ? null : answer.trim().match(new RegExp(`^(?:최대\\s*)?(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지)?(?:이요|요|입니다|이에요|예요)?[\\s.!~]*$`));
     const now = m?.[1] ?? m?.[2] ?? allow?.[1] ?? only?.[1];
-    if (!was || !now || was.replace(/\s/g, "") === now.replace(/\s/g, "") || !text.includes(was)) continue;
+    // "다섯 개까지"처럼 말로 적은 값은 숫자로 바꾼 문장에서 고친다
+    const base = was && text.includes(was) ? text : plainNumbers(text);
+    if (!was || !now || was.replace(/\s/g, "") === now.replace(/\s/g, "") || !base.includes(was)) continue;
     const rest = only ? "" : answer.slice((m ?? allow)!.index! + (m ?? allow)![0].length).replace(/^[\s,.]+/, "");
-    return { text: text.replace(was, now), rest: rest.length >= 4 ? rest : undefined };
+    return { text: base.replace(was, now), rest: rest.length >= 4 ? rest : undefined };
   }
   return undefined;
 }

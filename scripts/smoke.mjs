@@ -2164,6 +2164,14 @@ async function foodTruck() {
   check("[푸드트럭] '일주일 안에', '두 시간 안에', '보름 안에'를 경계로 확인한다", has(inside, [["6일", "7일", "8일"], ["1시간", "2시간", "3시간"], ["14일", "15일", "16일"], ["4분", "5분", "6분"]]), inside.join(" | "));
   const days = await values(["쿠폰은 2026년 12월까지 쓸 수 있다.", "신청은 12/24까지 할 수 있다."]);
   check("[푸드트럭] '12월까지'는 12월 31일, '12/24까지'는 12월 24일로 확인한다", has(days, [["12월 31일", "1월 1일"], ["12월 24일", "12월 25일"]]), days.join(" | "));
+  const raised = [];
+  for (const [line, answer] of [["한 사람이 다섯 개까지 주문할 수 있다.", "7개로 늘려 주세요"], ["만 원까지 낼 수 있다.", "20,000원까지로 바꿔 주세요"]]) {
+    const x = await start("# 규칙\n- " + line);
+    const q = (await x.act("analyze")).project.analysis.questions.find((y) => y.category === "경계값");
+    await x.act("answerQuestion", { qid: q.id, answer });
+    raised.push((await x.act("design")).project.design.requirements[0].description);
+  }
+  check("[푸드트럭] 말로 적은 한도도 PM이 답한 값으로 바꾼다", raised.join("|") === "한 사람이 7개까지 주문할 수 있다.|20,000원까지 낼 수 있다.", raised.join(" | "));
   // (푸드트럭 읽기 끝)
   // (푸드트럭 점검 끝)
 }
