@@ -2167,6 +2167,7 @@ async function marathon() {
     for (const id of made) await send(`/${id}`, undefined, "DELETE");
   }
   check("[마라톤] 대회 한 달 전 마감을 전날, 다음 날, 적는 사이로 확인한다", want("한 달 전에", "하루 전").includes("수 있다") && want("한 달 전에", "하루 뒤").includes("마감되었다고") && asked("한 달 전에").includes("몇 시까지"), `${data("한 달 전에")} | ${asked("한 달 전에")}`);
+  check("[마라톤] 종목을 하나씩, 둘 함께, 고르지 않은 때, 자리가 찬 때로 확인한다", want("하나만 고른다", "차례로").includes("마지막에") && want("하나만 고른다", "두 가지를").includes("하나만") && want("하나만 고른다", "모두 참").includes("풀만") === false && want("하나만 고른다", "모두 참").includes("나머지"), data("하나만 고른다"));
   // (마라톤 점검 끝)
 }
 
