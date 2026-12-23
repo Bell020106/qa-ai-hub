@@ -2179,6 +2179,9 @@ async function carWash() {
   const csv = (await (await fetch(`${HUB}/api/projects/${p.id}/export?type=tc-csv`)).text()).split("\r\n");
   const cells = [a, b, c].map((id) => csv.find((l) => l.includes(id))?.match(/"?(PASS|FAIL|BLOCKED)"?/)?.[1]);
   check("[세차장] TC 엑셀의 최근 결과도 다시 내린 판정을 따른다", cells.join() === "PASS,FAIL,PASS", cells.join());
+  const html = await (await fetch(`${HUB}/api/projects/${p.id}/export?type=report-html&runId=${runId}`)).text();
+  const cards = judged.defects.filter((d) => html.includes(d.title)).map((d) => d.tcId);
+  check("[세차장] 결과 리포트에 결함이 아니라고 판정한 것을 싣지 않는다", cards.join() === b, cards.join() || "없음");
   // (세차장 점검 끝)
 }
 

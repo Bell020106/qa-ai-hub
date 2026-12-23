@@ -4,7 +4,8 @@ import { SCREEN_DIR } from "./db";
 import { resolveDomain } from "./domains";
 import { tcMetrics } from "./pipeline";
 import { compareRuns } from "./runs";
-import type { Project, Run, RunResult } from "./types";
+import { finalStatus } from "./trace";
+import type { Defect, Project, Run, RunResult } from "./types";
 import { DIRECT, isOpenDefect } from "./types";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -19,7 +20,7 @@ function image(url?: string) {
 
 export function reportHtml(p: Project, run: Run) {
   // QA가 다시 판정했으면 그 판정을 결과로 본다
-  const final = (r?: RunResult) => (!r ? undefined : r.verdict === "false-fail" || r.verdict === "reclassified-pass" ? "PASS" : r.verdict === "reclassified-fail" ? "FAIL" : r.status);
+  const final = (r?: RunResult) => r && finalStatus(r);
   const count = (s: string) => run.results.filter((r) => final(r) === s).length;
   const total = run.tcIds.length;
   const m = tcMetrics(p);
@@ -32,7 +33,9 @@ export function reportHtml(p: Project, run: Run) {
   const roots = new Set([...failed].flatMap((id) => own(id).flatMap((d) => d.duplicateOf ?? [])));
   const LEVEL = ["Critical", "Major", "Minor", "Trivial"];
   // TC 없이 직접 찾은 결함은 가장 최근 실행의 리포트에 함께 싣는다
-  const defects = p.defects.filter((d) => d.status !== "dismissed" && ((d.tcId === DIRECT && isOpenDefect(d) && run.id === p.runs[0]?.id) || d.runId === run.id || roots.has(d.id) || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
+  // 이 실행에서는 실패가 아니라고 판정한 것은 싣지 않는다
+  const cleared = (d: Defect) => d.tcId !== DIRECT && !roots.has(d.id) && final(run.results.find((r) => r.tcId === d.tcId)) === "PASS";
+  const defects = p.defects.filter((d) => d.status !== "dismissed" && !cleared(d) && ((d.tcId === DIRECT && isOpenDefect(d) && run.id === p.runs[0]?.id) || d.runId === run.id || roots.has(d.id) || (d.tcVersion === run.tcVersion && failed.has(d.tcId))))
     // 화면과 글은 이 실행에서 본 것으로
     .map((d) => { const r = d.runId === run.id ? undefined : run.results.find((x) => x.tcId === d.tcId); return r ? { ...d, actual: r.message, screenshot: r.screenshot } : d; })
     .sort((a, b) => LEVEL.indexOf(a.severity) - LEVEL.indexOf(b.severity));
