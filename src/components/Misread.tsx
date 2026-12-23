@@ -14,7 +14,7 @@ export default function Misread({ view, act, busy, go }: StageProps) {
       <summary>예전 버전이 기획서의 값을 잘못 읽은 요구사항이 <b>{list.length}개</b> 있습니다. 이 과제의 TC에 틀린 값이 남아 있을 수 있습니다.</summary>
       <ul style={{ margin: "8px 0", paddingLeft: 18 }}>
         {list.map(({ req, was, now }) => (
-          <li key={req.id}>{req.id} {req.description}<br /><span className="muted">예전: {was.join(", ")} → 지금: <b>{now.join(", ")}</b></span></li>
+          <li key={req.id}>{req.id} {req.description}<br /><span className="muted">예전: {was.join(", ").replace("기본 조건", "읽지 못함")} → 지금: <b>{now.join(", ")}</b></span></li>
         ))}
       </ul>
       <div className="row">
