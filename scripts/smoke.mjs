@@ -2170,6 +2170,7 @@ async function sauna() {
   const wrong = Object.entries(said).filter(([x, y]) => plainTone(x) !== y).map(([x]) => `${x} → ${plainTone(x)}`);
   check("[찜질방] '~해요'로 끝난 문장을 '~한다'와 같은 규칙으로 읽는다", !wrong.length, wrong.join(" / ") || `${Object.keys(said).length}가지`);
   check("[찜질방] '너무 뜨거우면'의 기준을 묻는다", asked("불가마").includes("너무"), asked("불가마"));
+  check("[찜질방] 시간이 지난 요금을 12시간, 13시간, 15시간으로 계산한다", want("12시간이", "12시간 0분").includes("더 받지") && want("12시간이", "15시간 0분").includes("6,000원") && want("12시간이", "12시간 1분").includes("PM에게") && asked("12시간이").includes("채우지 못했을"), `${data("12시간이")} | ${asked("12시간이")}`);
   // (찜질방 점검 끝)
 }
 
