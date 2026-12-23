@@ -500,9 +500,11 @@ function revalued(text: string, answer: string) {
     const m = answer.match(new RegExp(`(?:아니(?:라|고)\\s*)(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지|이하|이내)?(?:입니다|이에요|예요|이요|으로|로)?|(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지|이하|이내)?(?:으로|로)\\s*(?:늘|줄|변경|바꾸|바꿔|바꿀|바뀌|바뀝|수정|올려|올리|낮추|낮춰|고쳐|정정|확대|축소)[가-힣]*(?: ?(?:주세요|합니다|했습니다|됩니다|해요|할게요))?`));
     // "8명까지 가능하고 넘으면 막아요": 묻지 않은 한도를 새로 말했다
     const allow = m || !/까지|이하|이내|최대/.test(text) ? null : answer.match(new RegExp(`^(?:최대\\s*)?(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})까지(?:는|만)?\\s*(?:가능|허용|됩니다|돼요|되고|됨|할 수 있|받)(?:합니다|해요|하고|하며|함|습니다|어요|고)?`));
-    const now = m?.[1] ?? m?.[2] ?? allow?.[1];
+    // "8명이요": 값만 말했다
+    const only = m || allow ? null : answer.trim().match(new RegExp(`^(?:최대\\s*)?(\\d[\\d,.]*(?:\\s*[천만억])?\\s*${unit})(?:까지)?(?:이요|요|입니다|이에요|예요)?[\\s.!~]*$`));
+    const now = m?.[1] ?? m?.[2] ?? allow?.[1] ?? only?.[1];
     if (!was || !now || was.replace(/\s/g, "") === now.replace(/\s/g, "") || !text.includes(was)) continue;
-    const rest = answer.slice((m ?? allow)!.index! + (m ?? allow)![0].length).replace(/^[\s,.]+/, "");
+    const rest = only ? "" : answer.slice((m ?? allow)!.index! + (m ?? allow)![0].length).replace(/^[\s,.]+/, "");
     return { text: text.replace(was, now), rest: rest.length >= 4 ? rest : undefined };
   }
   return undefined;
@@ -586,7 +588,11 @@ export function rulesDesign(spec: string, platforms: Platform[], dom: ResolvedDo
         r.conditions = [...new Set(extractBounds(fixed.text).map((b) => b.text))];
         r.risk = riskOf(fixed.text, dom);
         r.outside = fixed.rest;
-      } else if (q.category === "경계값") r.outside = answer;
+      } else if (q.category === "경계값") {
+        // "6명까지 가능합니다"는 적힌 한도를 되풀이한 것이라, 넘었을 때의 동작이 아니다
+        const again = openLimits(extractBounds(r.description)).some((b) => new RegExp(`^(?:최대\\s*)?${b.text.replace(/까지.*$/, "").replace(/^최대\s*/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:까지)?(?:만)?\\s*(?:이요|요|입니다|이에요|예요|가능|허용|됩니다|돼요|맞)[가-힣]{0,4}[\\s.!~]*$`).test(answer));
+        if (!again) r.outside = answer;
+      }
       else if (q.category === "예외 처리") r.failure = answer;
       else {
         r.expected = answer;
