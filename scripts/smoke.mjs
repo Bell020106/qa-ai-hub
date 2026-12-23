@@ -2162,7 +2162,7 @@ async function drivingSchool() {
   };
   const moved = [];
   for (const text of [spec.replace("- 필기시험에", head), spec.replace(/- 차가 고장 나면.*\n/, ""), spec]) moved.push(await place(text));
-  check("[운전학원] TC를 만들기 전에 직접 찾은 결함도 제 규칙을 따라가고, 뺐던 규칙이 돌아오면 다시 잇는다", moved[0] === "차가 고장 나면 다른 차로 바꿔 준다." && moved[1] === "없음 (확인 필요)", moved.join(" → "));
+  check("[운전학원] TC를 만들기 전에 직접 찾은 결함도 제 규칙을 따라가고, 뺐던 규칙이 돌아오면 다시 잇는다", moved[0] === "차가 고장 나면 다른 차로 바꿔 준다." && moved[1] === "없음 (확인 필요)" && moved[2] === moved[0], moved.join(" → "));
   const [t1, t2, t3, t4] = project.tcs.map((t) => t.id);
   const run = (await p.act("startManualRun", { tcIds: [t1, t2, t3, t4] })).project.runs[0].id;
   await p.act("recordManual", { runId: run, tcId: t1, status: "PASS" });
