@@ -9,7 +9,7 @@ import { plainTone } from "./tone.ts";
 // "-40℃", "영하 10도"의 부호까지. "10-20자"의 하이픈은 부호가 아니다.
 const NUM = "(?:(?<![\\w가-힣)\\]%℃.])[-−]|영하\\s*)?(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)";
 export const toNumber = (s: string) => Number(s.replace(/,/g, "").replace(/^(?:[-−]|영하\s*)/, "-"));
-const UNIT = "봉지|바구니|병(?![가-힣]*(?:원|실|동))|가지(?!고)|팀(?!장)|판(?![매단정])|일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
+const UNIT = "살(?![균림])|봉지|바구니|병(?![가-힣]*(?:원|실|동))|가지(?!고)|팀(?!장)|판(?![매단정])|일치|회분|인분|문제|문항|과목|학점|페이지|쪽|차시|챕터|원|달러|개월|개|글자|자리|자|회|번|주|일|시간|초|분|년|%p|%|퍼센트|부|통|종(?!류)|좌석|석|칸|줄|벌|잔|켤레|마리|매|건|대|박스|상자|박|권|편|곡|곳|배|명|인|세|살|점|단계|레벨|층|장|(?:MB|GB|KB|km|cm|mm|mg|kg|m|g|ml|L)(?![A-Za-z/])|℃|°C|도|밀리초|(?:ms|MHz|kHz|Hz|rpm|kPa|MPa|bar|kWh|mAh|mA|A|V|kW|W|dB|bpm|mmHg|km/h|m/s|fps|px|Mbps)(?![A-Za-z/])";
 const SCALE: Record<string, number> = { 천: 1e3, 만: 1e4, 억: 1e8 };
 const VALUE = `(${NUM})\\s*([천만억])?\\s*(${UNIT})?`;
 
@@ -287,12 +287,19 @@ function koreanNumber(s: string) {
   return total + section + num;
 }
 
+/** "열네" → 14, "스무" → 20 */
+function nativeNumber(s: string) {
+  const tens = ["", "열", "스물", "서른", "마흔", "쉰"].findIndex((t) => t && s.startsWith(t));
+  if (s === "스무") return 20;
+  return tens < 0 ? COUNT.indexOf(s) : tens * 10 + Math.max(0, COUNT.indexOf(s.slice(tens === 1 || tens === 5 ? 1 : 2)));
+}
+
 /** 말로 적은 수를 숫자로 바꾼다: "만 오천 원 이상" → "15,000원 이상" */
 export function plainNumbers(text: string): string {
   // "10만 원"은 그대로 읽을 수 있고, "만 19세"의 만은 수가 아니다
   text = text.replace(SCALED, (all, n: string, unit: string) => (!/[십백천만억]/.test(n) || /^\d[\d,.]*\s*[천만억]$/.test(n.trim()) || /^만\s*\d/.test(n) ? all : `${koreanNumber(n).toLocaleString("ko-KR")}${unit}`));
   // "두 번까지", "세 명 이상"
-  text = text.replace(/(?<![가-힣\d])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|스무)\s(번|명|사람|개|장|달|시간|글자|곳|대|칸|권|잔|병|봉지|상자|박스|바구니|가지|마리|벌|켤레|자리|줄|팀|판)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${n === "스무" ? 20 : COUNT.indexOf(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
+  text = text.replace(/(?<![가-힣\d])((?:열|스물|서른|마흔|쉰)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스무|서른|마흔|쉰)\s(살|번|명|사람|개|장|달|시간|글자|곳|대|칸|권|잔|병|봉지|상자|박스|바구니|가지|마리|벌|켤레|자리|줄|팀|판)(?=\s*(?:까지|이상|이하|이내|미만|초과|[을를] (?:넘|초과)|넘게|보다))/g, (_, n: string, u: string) => `${nativeNumber(n)}${{ 사람: "명", 달: "개월" }[u] ?? u}`);
   // "이틀 연속", "사흘 안에". "이틀 전까지"는 시각까지 나눠 보는 dayWord가 맡는다
   text = text.replace(/(?<![가-힣])(이틀|사흘|나흘|열흘)(?=\s*(?:연속|이상|이내|안에|동안|넘게|이 지나|이 넘))/g, (w) => `${{ 이틀: 2, 사흘: 3, 나흘: 4, 열흘: 10 }[w]}일`);
   // "1시간 30분까지"는 90분이지 30분이 아니다
