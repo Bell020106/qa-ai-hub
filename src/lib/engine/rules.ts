@@ -15,6 +15,8 @@ import type { Analysis, Budget, MatrixRow, Platform, Question, Requirement, Test
 const VAGUE = ["너무", "적절히", "적절한", "적당히", "추후", "나중에 정한", "나중에 정할", "나중에 결정", "TBD", "미정", "필요시", "필요 시", "빠르게", "일부", "협의", "검토 예정", "가능하면", "기타"];
 // '학생 등'처럼 열거를 흐리는 '등'만 찾는다 ('등록'·'1등'은 제외)
 const ETC = /[가-힣A-Za-z)]\s+등(?=[을를이의은는에과]|\s|[,.)]|$)/;
+// "서너 개까지", "많이 다르면"처럼 사람마다 다르게 읽는 정도. 맞은 말 그대로 되묻는다
+const ROUGH = /(?<![가-힣])(?:(?:한두|두세|두서너|서너|네댓|너댓|대여섯|예닐곱|일고여덟)\s?[가-힣]{1,2}?(?=까지|만|이상|이하|안에|이내|\s)|(?:많이|크게|꽤|조금|심하게)\s(?:다르면|늘면|줄면|오르면|내리면|벗어나면|늦으면|바뀌면))/;
 /** 물음의 끝을 앞말에 맞춘다. "돌아오는지에 따라 어떻게 동작하고 …"는 무엇을 답할지 알 수 없다 */
 export function asking(ask: string) {
   if (/어떻게 되는지에 따라$/.test(ask)) return ask.replace(/어떻게 되는지에 따라$/, "어떻게 되나요?");
@@ -56,6 +58,8 @@ export function rulesAnalyze(spec: string, policy: string, dom: ResolvedDomain):
     const ref = `REQ-${String(i + 1).padStart(3, "0")}`;
     const vague = VAGUE.filter((w) => (w === "기타" ? /기타(?!\s*(\(|,|$))/.test(r) : w === "일부" ? /일부(?!터)/.test(r) : noChoice(plainTone(r)).includes(w))); // 선택지로 나열한 '기타'는 모호한 표현이 아니다
     if (ETC.test(r)) vague.push("등");
+    const rough = plainTone(r).match(ROUGH)?.[0];
+    if (rough) vague.push(rough);
     if (vague.some((w) => ["추후", "나중에 정한", "나중에 정할", "나중에 결정", "TBD", "미정", "협의", "검토 예정"].includes(w))) {
       push({ priority: "P0", category: "정의 누락", reqRef: ref, question: `"${titleOf(r)}"의 미정 부분을 정의해 주세요.`, reason: `'${vague.join("', '")}' 표현이 있어 기대 결과를 확정할 수 없습니다.` });
     } else if (vague.length) {
